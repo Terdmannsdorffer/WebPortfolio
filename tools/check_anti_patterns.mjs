@@ -26,7 +26,7 @@ const RULES = [
   ['all-caps label', /text-transform:\s*uppercase/i, (f, l) => (/!important/.test(l) && /none/.test(l) ? 'reset' : null)],
   ['tracked letter-spacing', /letter-spacing:\s*0?\.[1-9]\d*em|letter-spacing:\s*[1-9]px/],
   ['px font-size ladder', /font-size:\s*(12|14|16|18|24|30|36|48|60|72)px/, (f) => (f.includes(join('src', 'demos')) || f.includes(join('dist', 'projects')) ? 'demo-page internals, M4' : null)],
-  ['gradient', /(linear|radial|conic)-gradient\(/, (f, l) => (/colorbar|#2950DB,#FFFFFF,#0B1B4F/i.test(l) ? 'data legend' : null)],
+  ['gradient', /(linear|radial|conic)-gradient\(/, (f, l) => (/colorbar|#2950DB,#FFFFFF,#0B1B4F/i.test(l) ? 'data legend' : /mask-image/.test(l) ? 'halftone dot mask (hard-edged, never seen as a gradient)' : null)],
   ['glow / shadow', /(text-shadow|drop-shadow)\(|box-shadow:\s*(?!none)[^;]*[0-9]/, (f, l) => (/!important/.test(l) ? 'reset' : null)],
   ['glassmorphism', /backdrop-filter/],
   ['coloured left border', /border-left:\s*\d/],

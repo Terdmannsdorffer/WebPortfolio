@@ -4,6 +4,62 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-01 · The page evolves as you scroll (Tomás: "I don't like the cards")
+
+### What he asked
+
+After seeing M1 locally: no cards; the page should evolve as you scroll; investigate how.
+
+### Investigation
+
+- **The two references he liked** (observed in Chrome, frames at 10/30/55/80% of the scroll, plus DOM and library detection):
+  - *illoca.unseen.co*: one fixed full-screen WebGL canvas with one persistent object (an architect's sketch that becomes a building, then floor plans, then the interior) while the camera travels; fixed corner readouts (coordinates, email); fixed "hole" masks framing the canvas; tall sections (400 to 500 dvh) supply the scroll distance. The document itself is 100vh: it scrolls inside a Lenis container, which the brief rules out (it breaks the native scrollbar and anchors).
+  - *unitedcarriers.com*: native document scroll (3,136vh) through a chain of sticky stages (hero pinned for 250vh, intro 292vh, services ~1,350vh in two sticky screens), several WebGL canvases, about 300 elements transformed per scroll, and one recurring object (a container lifted by a crane, then on a truck, then seen from above on a ship).
+  - Neither uses cards. Both keep one object on screen and let scrolling advance time inside it.
+- **The platform:** CSS scroll-driven animations are now in every engine (Chrome and Edge 115, Safari 26, Firefox 159 by default; web.dev, October 2026), so a sticky stage can be driven with `position: sticky` and `animation-timeline` and no scroll-jacking.
+
+### What was built
+
+One sticky stage for the whole story and the demos, and one plate in it that never leaves the screen:
+
+1. The hero is the banner. Scrolling, the heart plate grows over the text plate and the header until it fills the screen (`clip-path: inset(... round)` on the story's view timeline).
+2. Each scene arrives through a **halftone dissolve**: the new layer is masked by a 12px grid of dots whose radius the scroll grows until they touch (`mask-image` with a registered `--dot`), so the transition itself is drawn in the site's dots.
+3. The helix-angle readout scrubs the mesh's measured angle as you move through the fibres beat.
+4. After the PINN scene the plate shrinks into a frame on the right; the four demos dissolve in one after another in that frame, live, while their text passes on the Mist to the left. No demo cards.
+5. The Paper (work, about, CV) slides up over the pinned plate like a sheet.
+
+One DOM serves both modes, so every word exists once and in reading order: the stage holds the header, the plate and its decorative layers (`aria-hidden`); the beats hold all the text. Without scroll-driven animations, or with reduced motion, the stage is just the banner hero and each beat shows its own poster, as in M1.
+
+Where things live: `src/lib/stage-plan.ts` (beat heights, ranges, the generated CSS and the numbers the script reads), `src/scripts/stage.ts` (scene pictures, readout, which demo runs), `src/pages/index.astro`.
+
+### Problems found while checking, and the fixes
+
+- The dive text scrolled in over the hero heart while the plate was still growing: delayed until the plate has grown.
+- Engravings read as light rectangles on the blue (the card feel again): stage mode uses inverted duotones, Ice lines drawn straight on the Plate.
+- The demos heading arrived while the plate was still shrinking, dark text on blue: shown only once the left side is Mist.
+- **Under 1024px** text has to scroll up through the art to leave. No timing avoids it, so every text block carries a Plate backing (invisible on the plate, it stops the dots under the words), and the plate stays full screen through the demos (each demo in the top half, its text below) instead of shrinking to a frame.
+- All ten masked full-screen layers were painted every frame (the capture of one scroll position timed out): each layer is now hidden before its dissolve, drops its mask once whole, and is hidden again when the next one has covered it. At any depth one or two layers are painted.
+- **The production build didn't animate at all.** The CSS minifier folded `animation: linear both; animation-timeline: --story` into `animation: none` and dropped the timeline. The dev server serves CSS unminified, so it worked there. All animation wiring now lives as longhands in the inline, unprocessed stylesheet generated from the plan.
+- **Mobile LCP regressed to 2.66 s:** the stage script loaded the next scene's picture at startup, and that layer, transparent but painted, became the LCP element. Scene pictures now wait for load + idle or the first scroll, and every layer is `visibility: hidden` until its own animation shows it.
+- The dive text overflowed its 120svh beat and the next scene's backing cut its caption: dive beat 150svh, and a script now checks every beat's text fits (desktop: tightest 125 of 150svh; phones: 61 of 66svh).
+- Lighthouse matched a stage picture to a hidden static-layout figure with the same URL (best practices 96 on mobile): stage pictures carry `?stage`; each mode loads only its own set.
+- Desktop accessibility 96: axe read the scene text against Mist, because the blue behind it is a separate clipped element. Scene text now carries its own Plate backing on desktop too, so legibility no longer depends on scroll timing.
+
+### Measured (production build, compressed)
+
+| Check | Result |
+|---|---|
+| Mobile LCP, throttled trace (DPR 3, 4× CPU, Slow 4G) | 1.81 s (M1 static layout: 2.09 s) |
+| Lighthouse performance, home | mobile 99 (LCP 2.0 s, TBT 10 ms), desktop 100 (LCP 0.6 s) |
+| Lighthouse a11y / best practices / SEO, home | 100 / 100 / 100 on mobile and desktop |
+| CLS | 0.00 |
+| Scroll through the whole story, frame times | desktop median 4.2 ms, p95 4.3 ms, 2 frames over 20 ms; phone (DPR 2, 4× CPU) median 4.2 ms, p95 6.9 ms, 3 frames over 20 ms (worst 25 ms) |
+| Anti-pattern checklist | clean (the dot mask's `radial-gradient` allowed by name in DESIGN.md) |
+
+The live heart (M2) and the camera scenes (M3) go inside this same stage: the WebGPU canvas becomes the plate's first layer and the posters become its fallbacks.
+
+---
+
 ## 2026-12-01 · M1: Astro skeleton, all content, posters, no 3D
 
 ### What exists now

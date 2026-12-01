@@ -42,6 +42,10 @@ lower = duotone(Image.open(SRC / "lower-1669.jpg"), PLATE, ICE, gamma=0.9)
 save(lower, "lower-1669.avif", 960)
 save(lower, "lower-1669-480.avif", 480)
 save(duotone(Image.open(SRC / "pettigrew-1860.jpg"), PLATE, ICE, gamma=0.9), "pettigrew-1860.avif", 720)
+# for the stage, where the text sits on the Plate: the paper becomes Plate and the lines Ice,
+# so the engraving is drawn on the blue instead of sitting on it as a light rectangle
+save(duotone(Image.open(SRC / "lower-1669.jpg"), ICE, PLATE, gamma=1.6), "lower-1669-on-plate.avif", 960)
+save(duotone(Image.open(SRC / "pettigrew-1860.jpg"), ICE, PLATE, gamma=1.6), "pettigrew-1860-on-plate.avif", 720)
 me = Image.open(SRC / "me.jpg")
 s = min(me.size)
 me = me.crop(((me.width - s) // 2, (me.height - s) // 2, (me.width + s) // 2, (me.height + s) // 2))

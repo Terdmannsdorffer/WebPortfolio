@@ -440,15 +440,18 @@ function makeOptim(canvas: HTMLCanvasElement): Demo {
 
 const MAKERS: Record<string, (c: HTMLCanvasElement) => Demo> = { rag: makeRag, fno: makeFno, fluid: makeFluid, optim: makeOptim };
 
-export function initDemoPlates() {
+export function initDemoPlates(opts: { manual?: boolean } = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   type Entry = { canvas: HTMLCanvasElement; make: (c: HTMLCanvasElement) => Demo; inst: Demo | null; active: boolean; drawn: boolean; t: number; acc: number };
   const list: Entry[] = [];
+  const byName = new Map<string, Entry>();
   document.querySelectorAll<HTMLCanvasElement>('canvas[data-demo]').forEach((canvas) => {
     const make = MAKERS[canvas.dataset.demo!];
     if (!make) return;
     const e: Entry = { canvas, make, inst: null, active: false, drawn: false, t: 0, acc: 0 };
     list.push(e);
+    byName.set(canvas.dataset.demo!, e);
+    if (opts.manual) return;                    // the stage decides which one runs (scripts/stage.ts)
     new IntersectionObserver(([en]) => {
       e.active = en.isIntersecting;
       if (e.active && !e.inst) e.inst = make(canvas);
@@ -478,7 +481,19 @@ export function initDemoPlates() {
   function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 
-  // posters are captured from these same renderers (tools/capture_demo_posters.mjs)
+  return {
+    setActive(name: string, on: boolean) {
+      const e = byName.get(name);
+      if (!e || e.active === on) return;
+      e.active = on;
+      if (on && !e.inst) e.inst = e.make(e.canvas);
+      if (on) kick();
+    },
+  };
+}
+
+function devHooks() {
+  // posters are captured from these same renderers (see README, demo-plate posters)
   if (import.meta.env.DEV) {
     (window as any).__demoStill = async (name: string, w: number, h: number) => {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -492,3 +507,4 @@ export function initDemoPlates() {
     };
   }
 }
+devHooks();
