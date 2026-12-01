@@ -1,0 +1,12 @@
+---
+// Ported from the old static page by tools/port_demos.py; edit freely from here on.
+import Demo from '../../../layouts/Demo.astro';
+import body from '../../../demos/pinn-playground/body.html?raw';
+import css from '../../../demos/pinn-playground/page.css?raw';
+---
+<Demo title={"PINN Playground, Tom\u00e1s Erdmannsd\u00f6rffer"} description={"Train a physics-informed neural network in your browser. Solves the 1D viscous Burgers equation in real time using TensorFlow.js."} css={css} slug="pinn-playground">
+  <Fragment set:html={body} />
+</Demo>
+<script>
+  import '../../../demos/pinn-playground/script.ts';
+</script>

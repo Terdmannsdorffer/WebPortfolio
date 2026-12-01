@@ -1,0 +1,36 @@
+---
+title: Smaller PINNs for Carbopol flow
+context: Undergraduate thesis, Universidad de los Andes, 2024 to 2025.
+summary: I built a physics-informed network for the flow of Carbopol, a gel that only flows once it's pushed hard enough, and then took most of it away. The compressed network is 90% smaller and keeps about 90% of the original's accuracy on velocity.
+description: A physics-informed neural network for Carbopol flow, compressed with distillation, pruning and quantization to 10% of its size while keeping about 90% of its velocity accuracy.
+order: 1
+numbers:
+  - value: 90% smaller
+    source: Tomás, 2026-12-01 (thesis result)
+  - value: about 90% of the original's velocity accuracy
+    source: Tomás, 2026-12-01 (thesis result)
+---
+
+import CompressionFigure from '../../components/CompressionFigure.astro';
+
+## The problem
+
+Carbopol is a yield-stress gel. Below a certain stress it holds its shape like a soft solid; above it, it flows. That threshold makes its flow hard to simulate and a good test for a physics-informed network, which learns the flow from the governing equations rather than from labelled data.
+
+A network that gets the flow right ends up larger than it needs to be to run cheaply. My thesis asked how much of it could be removed, and what each way of removing it costs.
+
+## What I did
+
+I wrote the baseline PINN for the Carbopol flow first, then compressed it three ways:
+
+- **Knowledge distillation:** a small student network is trained to reproduce the large one.
+- **Pruning:** the weights that matter least are removed.
+- **Quantization:** the remaining weights are stored with fewer bits.
+
+For each, I measured the accuracy lost against the size saved, on the quantity the simulation is for: the velocity field.
+
+## The result
+
+The compressed network is **90% smaller** and keeps **about 90%** of the original's accuracy on velocity.
+
+<CompressionFigure />

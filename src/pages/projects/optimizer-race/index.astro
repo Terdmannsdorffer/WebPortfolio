@@ -1,0 +1,12 @@
+---
+// Ported from the old static page by tools/port_demos.py; edit freely from here on.
+import Demo from '../../../layouts/Demo.astro';
+import body from '../../../demos/optimizer-race/body.html?raw';
+import css from '../../../demos/optimizer-race/page.css?raw';
+---
+<Demo title={"Optimizer Race, Tom\u00e1s Erdmannsd\u00f6rffer"} description={"SGD, Momentum, RMSProp and Adam race down interactive 3D loss landscapes. Click the surface to restart them anywhere."} css={css} slug="optimizer-race">
+  <Fragment set:html={body} />
+</Demo>
+<script>
+  import '../../../demos/optimizer-race/script.ts';
+</script>

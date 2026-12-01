@@ -1,0 +1,37 @@
+---
+// Drawn from the one published number and nothing else: the compressed network is 90%
+// smaller and keeps about 90% of the original's velocity accuracy.
+interface Props { id?: string }
+const { id = 'compression' } = Astro.props;
+const pitch = 22, r = 7.2;
+const size = Array.from({ length: 100 }, (_, i) => ({ x: (i % 10) * pitch + pitch / 2, y: Math.floor(i / 10) * pitch + pitch / 2, kept: i >= 90 }));
+const acc = Array.from({ length: 10 }, (_, i) => ({ x: i * pitch + pitch / 2, y: pitch / 2, kept: i < 9 }));
+const W = 10 * pitch;
+---
+<figure class="compression" aria-labelledby={`${id}-cap`}>
+  <div class="panels">
+    <svg viewBox={`0 0 ${W} ${10 * pitch + 30}`} role="img" aria-label="Network size: 100 dots, of which 10 remain after compression.">
+      <g>
+        {size.map((d) => <circle cx={d.x} cy={d.y} r={r} class={d.kept ? 'kept' : 'gone'} />)}
+      </g>
+      <text x="0" y={10 * pitch + 24}>Network size, 10 of 100 left</text>
+    </svg>
+    <svg viewBox={`0 0 ${W} ${pitch + 30}`} role="img" aria-label="Velocity accuracy: 9 of 10 dots kept.">
+      <g>
+        {acc.map((d) => <circle cx={d.x} cy={d.y} r={r} class={d.kept ? 'kept' : 'gone'} />)}
+      </g>
+      <text x="0" y={pitch + 24}>Velocity accuracy, about 9 of 10 kept</text>
+    </svg>
+  </div>
+  <figcaption id={`${id}-cap`} class="caption muted">Each dot on the left is 1% of the original network; each dot on the right, 10% of its accuracy on velocity.</figcaption>
+</figure>
+
+<style>
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: start; }
+  svg { width: 100%; height: auto; overflow: visible; }
+  .kept { fill: var(--signal); }
+  .gone { fill: var(--mist); }
+  text { font: 400 12.5px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); }
+  figcaption { margin-top: var(--space-s); max-width: 52ch; }
+  @media (max-width: 559px) { .panels { grid-template-columns: 1fr; } }
+</style>

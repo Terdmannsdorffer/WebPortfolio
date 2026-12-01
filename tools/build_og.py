@@ -1,0 +1,108 @@
+"""Open Graph images, 1200x630, one per page: a small copy of the LinkedIn banner (the heart
+plate on the left, a title plate on the right, Mist around, the halftone band below).
+
+  python tools/build_og.py
+"""
+import json
+import sys
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from halftone import COL, ROOT, hex_rgb  # noqa: E402
+
+CACHE = ROOT / "tools" / ".cache" / "fonts"
+VAR = CACHE / "Archivo[wdth,wght].ttf"
+OUT = ROOT / "public" / "og"
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def static(wdth, wght):
+    p = CACHE / f"archivo-{wdth}-{wght}.ttf"
+    if not p.exists():
+        instancer.instantiateVariableFont(TTFont(VAR), {"wdth": wdth, "wght": wght}).save(p)
+    return str(p)
+
+
+DISPLAY, BODY = static(68, 250), static(100, 400)
+W, H, M, G, R = 1200, 630, 28, 20, 26
+heart = Image.open(ROOT / "public" / "posters" / "hero-mobile.avif").convert("RGB")
+
+
+def band(img, top):
+    d = ImageDraw.Draw(img)
+    sig = hex_rgb(COL["signal"])
+    rows = (H - top) // 6
+    for i in range(rows):
+        t = (i + 0.5) / rows
+        r = min(3.7, 3.7 * t ** 1.6)
+        if r < 0.3:
+            continue
+        y = top + i * 6 + 3
+        for x in range(3 if i % 2 == 0 else 0, W + 6, 6):
+            d.ellipse((x - r, y - r, x + r, y + r), fill=sig)
+
+
+def wrap(draw, text, font, width):
+    words, lines = text.split(), [""]
+    for w in words:
+        t = (lines[-1] + " " + w).strip()
+        if draw.textlength(t, font=font) > width and lines[-1]:
+            lines.append(w)
+        else:
+            lines[-1] = t
+    return lines
+
+
+def make(name, title, sub):
+    img = Image.new("RGB", (W, H), hex_rgb(COL["mist"]))
+    band(img, int(H * 0.72))
+    d = ImageDraw.Draw(img)
+    plate = hex_rgb(COL["plate"])
+    lw = int((W - 2 * M - G) * 0.47)
+    top, bot = M, H - M - 36
+    d.rounded_rectangle((M, top, M + lw, bot), radius=R, fill=plate)
+    d.rounded_rectangle((M + lw + G, top, W - M, bot), radius=R, fill=plate)
+    # the poster's ground is Plate, so fit it inside the plate and clip it to the rounded shape
+    k = min((lw - 24) / heart.width, (bot - top - 24) / heart.height)
+    hw, hh = int(heart.width * k), int(heart.height * k)
+    hp = heart.resize((hw, hh), Image.LANCZOS)
+    layer = Image.new("RGB", (W, H), plate)
+    layer.paste(hp, (M + (lw - hw) // 2, top + (bot - top - hh) // 2))
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((M, top, M + lw, bot), radius=R, fill=255)
+    img.paste(layer, (0, 0), mask)
+    tx = M + lw + G + 40
+    tw = W - M - 40 - tx
+    ice, peri = hex_rgb(COL["ice"]), hex_rgb(COL["periwinkle"])
+    size = 70
+    f = ImageFont.truetype(DISPLAY, size)
+    lines = wrap(d, title, f, tw)
+    while len(lines) > 3 and size > 44:
+        size -= 4
+        f = ImageFont.truetype(DISPLAY, size)
+        lines = wrap(d, title, f, tw)
+    fs = ImageFont.truetype(BODY, 26)
+    sub_lines = wrap(d, sub, fs, tw)
+    block = len(lines) * size * 1.05 + 22 + len(sub_lines) * 34
+    y = top + (bot - top - block) / 2
+    for ln in lines:
+        d.text((tx, y), ln, font=f, fill=ice)
+        y += size * 1.05
+    y += 22
+    for ln in sub_lines:
+        d.text((tx, y), ln, font=fs, fill=peri)
+        y += 34
+    p = OUT / f"{name}.png"
+    img.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(p, optimize=True)
+    print(p.relative_to(ROOT), round(p.stat().st_size / 1024), "KB")
+
+
+make("home", "I teach physics to neural networks.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Chile")
+make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% smaller, about 90% of the velocity accuracy kept")
+for slug, title in json.loads('''{"pinn-playground": "PINN Playground", "rag-scientific-ml": "Ask Research",
+    "fno-vs-solver": "FNO vs. Solver", "fluid-playground": "Fluid Playground", "optimizer-race": "Optimizer Race"}''').items():
+    make(f"demo-{slug}", title, "A demo that runs in your browser. Tomás Erdmannsdörffer")

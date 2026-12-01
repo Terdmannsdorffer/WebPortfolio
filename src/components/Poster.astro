@@ -1,0 +1,16 @@
+---
+// A scene poster: the AVIF baked by tools/bake_posters.py, one per breakpoint.
+import posters from '../data/posters.json';
+interface Props { name: string; alt: string; eager?: boolean; class?: string }
+const { name, alt, eager = false, class: cls } = Astro.props;
+const P = posters.posters as Record<string, { src: string; width: number; height: number; small?: string }>;
+const d = P[`${name}-desktop`], m = P[`${name}-mobile`];
+---
+<picture class={cls}>
+  <source media="(max-width: 767px)" srcset={m.src} width={m.width} height={m.height} />
+  <img src={d.src} srcset={d.small ? `${d.small} 800w, ${d.src} ${d.width}w` : undefined}
+       sizes={d.small ? '(min-width: 1024px) 52vw, 100vw' : undefined}
+       width={d.width} height={d.height} alt={alt}
+       loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'}
+       fetchpriority={eager ? 'high' : 'auto'} />
+</picture>

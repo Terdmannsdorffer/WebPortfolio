@@ -1,0 +1,16 @@
+---
+import '../styles/demo.css';
+import Base from './Base.astro';
+import Contact from '../components/Contact.astro';
+import Band from '../components/Band.astro';
+interface Props { title: string; description: string; css: string; slug: string }
+const { title, description, css, slug } = Astro.props;
+---
+<Base title={title} description={description} page="demo" ogImage={`/og/demo-${slug}.png`}>
+  <Fragment slot="head" set:html={`<style>${css}</style>`} />
+  <div class="demo-page">
+    <slot />
+  </div>
+  <Contact compact />
+  <Band slot="after" />
+</Base>

@@ -1,0 +1,292 @@
+{
+ "version": 1,
+ "source": {
+  "mesh": "Average four-chamber heart, Rodero et al. 2021, PLOS Comput Biol, doi:10.1371/journal.pcbi.1008851",
+  "data": "https://doi.org/10.5281/zenodo.4593739",
+  "licence": "CC BY 4.0",
+  "changes": "Boundary surface resampled into Poisson-disk dots; fibres traced into streamlines; quantised.",
+  "built": "tools/build_heart_points.py"
+ },
+ "frame": {
+  "centreMm": [
+   -4.226,
+   -2.384,
+   8.792
+  ],
+  "mmPerUnit": 64.6785,
+  "note": "positions are int16 / 32767 in this frame (bounding box centred, half-extent 1)"
+ },
+ "surface": {
+  "levels": [
+   {
+    "file": "p030.bin",
+    "count": 29232,
+    "first": 0,
+    "rawBytes": 321552,
+    "bytes": 263514
+   },
+   {
+    "file": "p080.bin",
+    "count": 49173,
+    "first": 29232,
+    "rawBytes": 540903,
+    "bytes": 425405
+   },
+   {
+    "file": "p200.bin",
+    "count": 117138,
+    "first": 78405,
+    "rawBytes": 1288518,
+    "bytes": 953696
+   }
+  ],
+  "fields": [
+   "x:i16 zigzag-delta lo/hi planes",
+   "y:i16 ...",
+   "z:i16 ...",
+   "nx:i8",
+   "ny:i8",
+   "fx:i8",
+   "fy:i8",
+   "label:u8"
+  ],
+  "label": {
+   "regionMask": 31,
+   "cavityBit": 128,
+   "regions": {
+    "0": {
+     "tag": 1,
+     "name": "left ventricle"
+    },
+    "1": {
+     "tag": 2,
+     "name": "right ventricle"
+    },
+    "2": {
+     "tag": 3,
+     "name": "left atrium"
+    },
+    "3": {
+     "tag": 4,
+     "name": "right atrium"
+    },
+    "4": {
+     "tag": 5,
+     "name": "tag 5"
+    },
+    "5": {
+     "tag": 6,
+     "name": "tag 6"
+    },
+    "6": {
+     "tag": 7,
+     "name": "tag 7"
+    },
+    "7": {
+     "tag": 8,
+     "name": "tag 8"
+    },
+    "8": {
+     "tag": 9,
+     "name": "tag 9"
+    },
+    "9": {
+     "tag": 10,
+     "name": "tag 10"
+    },
+    "10": {
+     "tag": 11,
+     "name": "tag 11"
+    },
+    "11": {
+     "tag": 12,
+     "name": "tag 12"
+    },
+    "12": {
+     "tag": 13,
+     "name": "tag 13"
+    },
+    "13": {
+     "tag": 14,
+     "name": "tag 14"
+    },
+    "14": {
+     "tag": 15,
+     "name": "tag 15"
+    },
+    "15": {
+     "tag": 16,
+     "name": "tag 16"
+    },
+    "16": {
+     "tag": 17,
+     "name": "tag 17"
+    },
+    "17": {
+     "tag": 18,
+     "name": "tag 18"
+    },
+    "18": {
+     "tag": 19,
+     "name": "tag 19"
+    },
+    "19": {
+     "tag": 20,
+     "name": "tag 20"
+    },
+    "20": {
+     "tag": 21,
+     "name": "tag 21"
+    },
+    "21": {
+     "tag": 22,
+     "name": "tag 22"
+    },
+    "22": {
+     "tag": 23,
+     "name": "tag 23"
+    },
+    "23": {
+     "tag": 24,
+     "name": "tag 24"
+    }
+   }
+  },
+  "phone": 29232
+ },
+ "wall": {
+  "files": [
+   {
+    "file": "wall-a.bin",
+    "count": 12051,
+    "first": 0,
+    "bytes": 64973
+   },
+   {
+    "file": "wall-b.bin",
+    "count": 26272,
+    "first": 12051,
+    "bytes": 137892
+   }
+  ],
+  "count": 38323,
+  "phoneCount": 12051,
+  "trails": 693,
+  "fields": [
+   "x:i16 zigzag-delta lo/hi planes",
+   "y:i16 ...",
+   "z:i16 ...",
+   "tx:i8",
+   "ty:i8",
+   "rho:u8"
+  ]
+ },
+ "occluder": {
+  "file": "occluder.bin",
+  "verts": 3006,
+  "tris": 6000,
+  "layout": "u32 nV, u32 nT, i16 x nV*3, u16 x nT*3"
+ },
+ "anatomy": {
+  "apex": [
+   0.80356,
+   -0.43529,
+   -0.83418
+  ],
+  "base": [
+   0.06952,
+   0.36044,
+   0.04827
+  ],
+  "axis": [
+   -0.52556,
+   0.56973,
+   0.63182
+  ],
+  "lengthMm": 90.34,
+  "lv": [
+   0.4377,
+   0.0324,
+   -0.26917
+  ],
+  "rv": [
+   -0.0851,
+   -0.43785,
+   -0.23154
+  ],
+  "la": [
+   -0.14924,
+   0.52983,
+   0.39471
+  ],
+  "ra": [
+   -0.62201,
+   0.06578,
+   0.07825
+  ],
+  "sinusNode": [
+   -0.7465,
+   0.24005,
+   0.45902
+  ],
+  "freeWall": [
+   0.72025,
+   0.69323,
+   -0.02598
+  ]
+ },
+ "helix": {
+  "rho": [
+   0.0,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.25,
+   0.3,
+   0.35,
+   0.4,
+   0.45,
+   0.5,
+   0.55,
+   0.6,
+   0.65,
+   0.7,
+   0.75,
+   0.8,
+   0.85,
+   0.9,
+   0.95,
+   1.0
+  ],
+  "deg": [
+   80.9,
+   80.6,
+   78.9,
+   76.6,
+   73.5,
+   69.2,
+   64.7,
+   59.0,
+   52.8,
+   46.0,
+   38.4,
+   30.2,
+   20.8,
+   -40.3,
+   -41.7,
+   -43.6,
+   -45.8,
+   -48.7,
+   -52.1,
+   -55.8,
+   -57.3
+  ],
+  "fit": {
+   "endo": 104.6,
+   "epi": -68.4
+  },
+  "note": "median helix angle of the left-ventricular free wall's fibres at each transmural depth (rho 0 = inside, the endocardium); the mesh's rule sets +80 inside and -60 outside"
+ },
+ "areaCm2": 1094.9
+}

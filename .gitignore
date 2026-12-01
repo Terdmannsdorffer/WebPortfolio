@@ -20,3 +20,9 @@ draft/
 
 # Source material, not shipped
 cara.jpg
+
+# Build output and caches
+dist/
+.astro/
+tools/.cache/
+__pycache__/

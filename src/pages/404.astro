@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import Band from '../components/Band.astro';
+// A flat ECG in dots. The beat that the button triggers is drawn too, hidden until then.
+const n = 120;
+const beat = (i: number) => {
+  const x = (i - 60) / 2.2;
+  return -38 * Math.exp(-(x * x) / 1.2) + 14 * Math.exp(-((x - 2.4) ** 2) / 0.9) + 8 * Math.exp(-((x + 9) ** 2) / 6);
+};
+const dots = Array.from({ length: n }, (_, i) => ({ x: 10 + i * 10, y: 60, by: 60 + beat(i) }));
+---
+<Base title="No pulse at this address, Tomás Erdmannsdörffer" description="This page doesn't exist." path="/404" page="404">
+  <section class="nf wrap" aria-labelledby="nf-title">
+    <div class="plate ecg" aria-hidden="true">
+      <svg viewBox="0 0 1220 120" preserveAspectRatio="xMidYMid meet">
+        <g class="flat">{dots.map((d) => <circle cx={d.x} cy={d.y} r="3.2" />)}</g>
+        <g class="beat">{dots.map((d) => <circle cx={d.x} cy={d.by} r="3.2" />)}</g>
+      </svg>
+    </div>
+    <h1 id="nf-title" class="display">No pulse at this address.</h1>
+    <p>This page doesn't exist, or it moved when the site was rebuilt.</p>
+    <p class="act"><a class="button" href="/" id="defib">Defibrillate</a> <span>takes you to the home page</span></p>
+  </section>
+  <Band slot="after" />
+</Base>
+
+<script is:inline>
+  (function () {
+    var a = document.getElementById('defib');
+    if (!a || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    a.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      document.querySelector('.ecg').classList.add('shock');
+      setTimeout(function () { location.href = a.href; }, 520);
+    });
+  })();
+</script>
+
+<style>
+  .nf { padding-block: var(--space-m) clamp(48px, 8vw, 120px); }
+  .ecg { padding: clamp(24px, 5vw, 72px) clamp(16px, 3vw, 48px); }
+  .ecg svg { width: 100%; height: auto; fill: var(--halftone); }
+  .beat { opacity: 0; }
+  .ecg.shock .flat { opacity: 0; transition: opacity 0.12s; }
+  .ecg.shock .beat { opacity: 1; transition: opacity 0.12s; }
+  h1 { font-size: var(--step-6); margin-top: clamp(32px, 5vw, 72px); color: var(--ink); max-width: 14ch; }
+  .nf > p { margin-top: var(--space-l); max-width: 44ch; }
+  .act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s) var(--space-m); }
+  @media (max-width: 767px) { h1 { font-size: var(--step-4); } }
+</style>

@@ -1,0 +1,10 @@
+---
+// The banner's lower edge: Signal dots on Mist growing into a solid Signal strip.
+// A pre-rendered SVG tile, so it costs no request and no WebGL context.
+import { halftoneTile } from '../lib/tokens';
+const tile = halftoneTile(96, 6);
+---
+<div class="band-wrap" aria-hidden="true">
+  <div class="band" style={`--tile:${tile}`}></div>
+  <div class="band-strip"></div>
+</div>

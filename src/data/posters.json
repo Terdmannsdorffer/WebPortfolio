@@ -1,0 +1,116 @@
+{
+ "posters": {
+  "hero-desktop": {
+   "src": "/posters/hero-desktop.avif",
+   "width": 1400,
+   "height": 1240,
+   "bytes": 171895,
+   "small": "/posters/hero-desktop-800.avif"
+  },
+  "dive-desktop": {
+   "src": "/posters/dive-desktop.avif",
+   "width": 1400,
+   "height": 900,
+   "bytes": 97151,
+   "small": "/posters/dive-desktop-800.avif"
+  },
+  "fibres-desktop": {
+   "src": "/posters/fibres-desktop.avif",
+   "width": 1400,
+   "height": 900,
+   "bytes": 120291,
+   "small": "/posters/fibres-desktop-800.avif"
+  },
+  "motion-desktop": {
+   "src": "/posters/motion-desktop.avif",
+   "width": 1400,
+   "height": 900,
+   "bytes": 133341,
+   "small": "/posters/motion-desktop-800.avif"
+  },
+  "drain-desktop": {
+   "src": "/posters/drain-desktop.avif",
+   "width": 1400,
+   "height": 900,
+   "bytes": 78234,
+   "small": "/posters/drain-desktop-800.avif"
+  },
+  "pinn-desktop": {
+   "src": "/posters/pinn-desktop.avif",
+   "width": 1400,
+   "height": 900,
+   "bytes": 77819,
+   "small": "/posters/pinn-desktop-800.avif"
+  },
+  "hero-mobile": {
+   "src": "/posters/hero-mobile.avif",
+   "width": 720,
+   "height": 680,
+   "bytes": 56559
+  },
+  "dive-mobile": {
+   "src": "/posters/dive-mobile.avif",
+   "width": 720,
+   "height": 800,
+   "bytes": 24781
+  },
+  "fibres-mobile": {
+   "src": "/posters/fibres-mobile.avif",
+   "width": 720,
+   "height": 800,
+   "bytes": 52184
+  },
+  "motion-mobile": {
+   "src": "/posters/motion-mobile.avif",
+   "width": 720,
+   "height": 800,
+   "bytes": 83751
+  },
+  "drain-mobile": {
+   "src": "/posters/drain-mobile.avif",
+   "width": 720,
+   "height": 800,
+   "bytes": 43192
+  },
+  "pinn-mobile": {
+   "src": "/posters/pinn-mobile.avif",
+   "width": 720,
+   "height": 800,
+   "bytes": 50339
+  }
+ },
+ "numbers": {
+  "pinn": {
+   "step": 1500,
+   "loss": 0.0037687928415834904,
+   "nu": 0.02,
+   "grid": [
+    64,
+    32
+   ],
+   "gridPhone": [
+    48,
+    24
+   ],
+   "net": "2-20-20-20-1 tanh, Adam 3e-3",
+   "ic": "-sin(pi x)"
+  },
+  "fibres": {
+   "rho": 0.42,
+   "helix": 50
+  },
+  "motion": {
+   "ed": 47,
+   "es": 22,
+   "frames": 50,
+   "arrows": 112
+  },
+  "drain": {
+   "landed": 1152,
+   "grid": [
+    48,
+    24
+   ]
+  }
+ }
+}

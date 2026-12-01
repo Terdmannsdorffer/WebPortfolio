@@ -1,0 +1,166 @@
+<div class="shell">
+
+
+
+<h1>Watch a neural network <em>learn physics</em>.</h1>
+<p class="lede">
+  This page trains a <b>Physics-Informed Neural Network</b> in your browser to solve the 1D viscous
+  Burgers equation, the canonical benchmark from Raissi et al. (2019). <b>No data labels, no ground
+  truth</b>: the network learns purely from the PDE residual, boundary and initial conditions.
+  Hit a preset and watch it converge.
+</p>
+<div class="tagrow">
+  <span class="tag">PINN</span><span class="tag">Burgers equation</span><span class="tag">TensorFlow.js</span>
+  <span class="tag">WebGL</span><span class="tag">Autodiff</span><span class="tag">Zero data</span>
+</div>
+
+<div class="strip">
+  <div class="s"><b><span class="n">1</span>A net guesses u(t, x)</b> A small MLP maps any point in spacetime to a solution value. At first it's nonsense.</div>
+  <div class="s"><b><span class="n">2</span>Autodiff grades it</b> Exact derivatives ∂u/∂t, ∂u/∂x are plugged into the PDE. The violation <i>is</i> the loss.</div>
+  <div class="s"><b><span class="n">3</span>Adam fixes it</b> Each step nudges the weights until the heatmap below satisfies the physics everywhere.</div>
+</div>
+
+<div class="workspace">
+
+  <!-- CONTROLS -->
+  <div class="panel">
+    <h2 data-h="3">controls</h2>
+
+    <div class="presets">
+      <button class="preset" data-preset="quick">quick<br>demo</button>
+      <button class="preset" data-preset="shock">shock<br>wave</button>
+      <button class="preset" data-preset="tiny">tiny<br>net</button>
+    </div>
+
+    <div class="ctrl">
+      <label for="visc">Viscosity ν <span class="val" id="visc-val">0.01/π</span></label>
+      <input type="range" id="visc" min="0" max="4" step="1" value="1">
+      <div class="hint">smaller ν sharper shock</div>
+    </div>
+    <div class="ctrl">
+      <label for="width">Hidden width <span class="val" id="width-val">32</span></label>
+      <input type="range" id="width" min="8" max="64" step="8" value="32">
+    </div>
+    <div class="ctrl">
+      <label for="depth">Hidden layers <span class="val" id="depth-val">4</span></label>
+      <input type="range" id="depth" min="2" max="6" step="1" value="4">
+    </div>
+    <div class="ctrl">
+      <label for="lr">Learning rate <span class="val" id="lr-val">1e-3</span></label>
+      <input type="range" id="lr" min="0" max="4" step="1" value="2">
+    </div>
+    <div class="ctrl">
+      <label for="nf">Collocation pts <span class="val" id="nf-val">2000</span></label>
+      <input type="range" id="nf" min="500" max="5000" step="500" value="2000">
+    </div>
+    <div class="ctrl">
+      <label for="lam">PDE weight λ <span class="val" id="lam-val">1.0</span></label>
+      <input type="range" id="lam" min="0" max="6" step="1" value="3">
+    </div>
+
+    <div class="btns">
+      <button class="btn primary" id="btn-train">▶ train</button>
+      <button class="btn" id="btn-reset">reset</button>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="btn-rebuild">rebuild model</button>
+    </div>
+
+    <div class="pde-box">
+      <b>∂u/∂t + u·∂u/∂x = ν·∂²u/∂x²</b><br>
+      x ∈ [−1, 1], t ∈ [0, 1]<br>
+      u(0, x) = −sin(πx)<br>
+      u(t, ±1) = 0
+    </div>
+  </div>
+
+  <!-- VIZ -->
+  <div>
+    <div class="status" id="status">
+      <span class="dot"></span>
+      <span id="status-text">Loading TensorFlow.js…</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">iteration</div><div class="v" id="stat-iter">0</div></div>
+      <div class="stat"><div class="k">total loss</div><div class="v hl" id="stat-loss">-</div></div>
+      <div class="stat"><div class="k">pde residual</div><div class="v" id="stat-pde">-</div></div>
+      <div class="stat"><div class="k">boundary + ic</div><div class="v" id="stat-bc">-</div></div>
+    </div>
+
+    <div class="viz-card">
+      <div class="head">
+        <span class="ttl">Predicted solution u(t, x)</span>
+        <span class="sub">x horizontal, t vertical (0 top, 1 bottom)</span>
+      </div>
+      <canvas id="sol-canvas"></canvas>
+      <div class="colorbar"><span>u = −1</span><div class="grad"></div><span>u = +1</span></div>
+    </div>
+
+    <div class="viz-card">
+      <div class="head">
+        <span class="ttl">Solution slices u(x) over time</span>
+        <span class="sub" id="slice-sub">t = 0 1, grey red</span>
+      </div>
+      <canvas id="slice-canvas"></canvas>
+    </div>
+
+    <div class="viz-card">
+      <div class="head">
+        <span class="ttl">Loss curves (log scale)</span>
+        <span class="sub" id="loss-sub">- total ·, pde ·, boundary</span>
+      </div>
+      <canvas id="loss-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- EXPLAINER -->
+<section class="explain">
+  <h2>What's a <em>Physics-Informed Neural Network</em>?</h2>
+  <p>
+    A standard neural network learns from input/output pairs. A <b>PINN</b> learns from a differential
+    equation. Instead of asking <i>"what's the right answer for this input?"</i> it asks
+    <i>"how badly does my prediction violate the laws of physics?"</i>, and uses that violation as the loss.
+  </p>
+  <p>
+    We build a network u<sub>θ</sub>(t, x) that maps a point in spacetime to a solution value, use
+    automatic differentiation to get its partial derivatives, exactly, not numerically, and plug
+    them into the PDE residual:
+  </p>
+  <div class="eq">r(t, x) = ∂u/∂t + u, ∂u/∂x − ν, ∂²u/∂x²</div>
+  <p>
+    A perfect solution has r = 0 everywhere, so the loss is the mean squared residual at random
+    collocation points, plus penalties for the initial and boundary conditions:
+  </p>
+  <div class="eq">L = λ, ‖r‖² + ‖u(0, x) + sin(πx)‖² + ‖u(t, ±1)‖²</div>
+
+  <h3 data-h="4">why this matters</h3>
+  <p>
+    <b>No training data is required</b>: the "supervision" is the physics itself. That makes PINNs
+    valuable for inverse problems, high-dimensional PDEs where meshes explode, and domains where the
+    governing equations are known but measurements are scarce, like <b>cardiac biomechanics</b>,
+    my MSc research area.
+  </p>
+
+  <h4>things to try</h4>
+  <p>
+   , Hit <b>shock wave</b> and watch a discontinuity form near t ≈ 0.4.<br>
+   , Set the PDE weight λ to 0.01, the network only learns the boundaries and ignores the physics.<br>
+   , Hit <b>tiny net</b>: an 8×2 MLP simply can't represent the solution. Underfitting, live.<br>
+   , Push collocation points to 5000 for cleaner residuals at a higher cost per step.
+  </p>
+
+  <h4>implementation notes</h4>
+  <p>
+    Fully-connected tanh MLP. First derivatives via <b>tf.grad</b>; the second derivative u<sub>xx</sub>
+    uses a central difference of u<sub>x</sub> at x ± ε, since TensorFlow.js can't differentiate through
+    tf.grad like PyTorch's <b>create_graph=True</b> or JAX's <b>jacfwd/jacrev</b>: gradients still flow
+    correctly because each u<sub>x</sub> is itself a full autodiff result. Adam optimizer, WebGL backend,
+    and the training loop adapts how many steps it runs per frame to keep the page smooth on your device.
+  </p>
+</section>
+
+
+
+</div>

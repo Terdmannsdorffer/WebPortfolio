@@ -1,106 +1,83 @@
 # tdorffer.com
 
-Personal site: a landing page and five ML demos that run in the browser. Static files, no build step, no framework.
+Personal site: a story told with one population of dots (the average adult heart, its fibres, a cine MRI, a PINN's collocation points), five ML demos that run in the browser, a case study, about and CV. Astro, static output, deployed on Cloudflare.
+
+- Design system: [`DESIGN.md`](DESIGN.md) (tokens in [`design/tokens.json`](design/tokens.json))
+- Decisions, checks and measurements per milestone: [`DESIGN_LOG.md`](DESIGN_LOG.md)
+- The plan the rebuild follows: [`docs/plan.md`](docs/plan.md)
+
+## Running it
+
+```
+npm install
+npm run dev          # http://localhost:4321
+npm run build        # static site in dist/
+npm run check:anti   # the DESIGN.md anti-pattern checklist, over src/ and dist/ (run after a build)
+```
+
+Node 22.23.4 or later (Astro 7). The version is pinned in `.node-version` for the Cloudflare build.
 
 ## Layout
 
 ```
-index.html              landing page
-css/main.css            landing page styles
-css/demo.css            shared styles for the demo pages
-js/main.js              module entry: one render loop for everything that moves
-js/figure.js            the heart on the stage: the beat, the fibres, the scan plane (its own WebGL context)
-js/chapters.js          four demo chapters drawn in plain 2D canvas, each running its demo's own physics
-js/scenes.js            the optimizer chapter, through one shared WebGL context
-js/site.js              smooth scroll, nav, heading reveals, the stage's scroll state (plain script)
-heart.bin               the heart's surface, ~40k triangles, with ventricular coordinates per vertex
-fibres.bin              1,154 streamlines of the heart's fibre field
-tools/heartfibres.py    makes heart.bin and fibres.bin from the Rodero et al. mesh
-media/                  the cine MRI loop and two engravings used in Research
-fonts/                  Bricolage Grotesque (display) and Source Serif 4 (text), self-hosted
-projects/
-  pinn-playground/      PINN for 1D Burgers, trained live with TensorFlow.js
-  rag-scientific-ml/    BM25 retrieval over 24 chunks, optional LLM for the answer
-  fno-vs-solver/        Cole-Hopf operator vs. a finite-difference solver
-  fluid-playground/     Stam's stable fluids in plain JS
-  optimizer-race/       SGD, momentum, RMSProp and Adam on a 3D loss surface
-me.jpg, og.jpg, cv.pdf
-_og.html                renders og.jpg (screenshot .card at 1200x630 once the fibres have loaded)
+design/tokens.json        colours, type scale, shape, motion: the single source for CSS, 3D and the Python tools
+src/
+  layouts/Base.astro      head, meta, preloads, skip link, header
+  layouts/Demo.astro      the five demo pages' frame
+  pages/index.astro       the home page
+  pages/work/[slug].astro case studies, from src/content/work/*.mdx
+  pages/projects/*/       the five demos (URLs unchanged from the old site)
+  pages/404.astro
+  components/             Header, Band (the halftone edge), Poster, Contact, CompressionFigure
+  demos/<slug>/           each demo page's markup, CSS and script
+  scripts/boot.ts         the home page's only up-front script (1.4 KB gzip)
+  scripts/demo-plates.ts  the four live demo plates on the home page (loaded when near)
+  styles/                 global.css, demo.css, fonts.css (generated)
+  data/                   posters.json, demo-posters.json (generated)
+public/
+  data/heart/             the dots: p030/p080/p200.bin, wall-a/b.bin, occluder.bin, manifest.json
+  posters/                AVIF posters of every scene and demo
+  fonts/                  Archivo, one variable woff2 + OFL
+  media/                  duotone engravings, avatar, the cine MRI
+  og/                     Open Graph images
+  _headers                security headers (including the framing protection) and caching
+tools/                    the Python and Node scripts that make everything generated
+media/                    source pictures (not deployed)
+brand/linkedin_banner.png the banner the design is measured from (not deployed)
 ```
 
-## Running it locally
+## Regenerating the data
 
-Any static server works. The RAG demo and the landing page fetch `corpus.json`, which browsers block on `file://`, so don't just double-click `index.html`.
+Everything in `public/data`, `public/posters`, `public/og`, `public/fonts` and `src/data` is generated. Python 3.12 with numpy, scipy, Pillow (with AVIF), fonttools, brotli, fast-simplification, opencv-python and PyTorch.
 
-```
-python -m http.server 5173
-```
+1. **Font.** Download Archivo's variable font from google/fonts and build the subset and the metric-matched fallbacks:
 
-Then open http://localhost:5173.
+   ```
+   curl -L -o "tools/.cache/fonts/Archivo[wdth,wght].ttf" "https://github.com/google/fonts/raw/main/ofl/archivo/Archivo%5Bwdth,wght%5D.ttf"
+   python tools/build_fonts.py
+   ```
+
+2. **The heart's dots.** Download `average.tar.gz` (58 MB, md5 `992f31e20c1aa73c10c5d9a6b6ac903a`) from [Zenodo 4593739](https://doi.org/10.5281/zenodo.4593739) into `tools/.cache/rodero/`, then:
+
+   ```
+   python tools/build_heart_points.py tools/.cache/rodero/average.tar.gz
+   ```
+
+   This reads the tetrahedral mesh (fibres per element, universal ventricular coordinates per point), samples the surface into nested Poisson-disk levels of ~30k, ~80k and ~200k dots, traces fibre trails through the left ventricle's free wall, measures the helix angle by depth, decimates an occluder mesh, and writes `public/data/heart/` plus an unquantised cache for the posters. About 40 s; the first run also caches the parsed VTK as `.npy`.
+
+3. **Posters.** `python tools/bake_posters.py` renders every scene's poster (desktop, a DPR-1 variant, mobile) from the same dots and camera keys, trains the PINN shown in scene 6 (PyTorch, CUDA if present) and writes `src/data/posters.json` with the real numbers the page quotes.
+
+4. **Pictures and share images.** `python tools/prepare_media.py` (duotones, avatar) and `python tools/build_og.py`.
+
+5. **Demo-plate posters** are captured from the live renderers: run `npm run dev`, open the home page, and call `window.__demoStill(name, w, h)` (dev only) for `rag`, `fno`, `fluid`, `optim`; save as AVIF into `public/posters/demos/` and update `src/data/demo-posters.json`.
 
 ## Deploying
 
-Cloudflare Pages, connected to this repo: production branch `main`, no build command, output directory `/`. A push to `main` is live in about half a minute.
-
-## The page
-
-A split stage. The heart is pinned on the right half for the whole visit; the left half is a reading column. The demos break the split and run full width over it, and the page ends on a red field with the name set across its whole width. Below 900px the stage moves to the top half of the screen and lets go after Research.
-
-The scroll has one idea: in Research, a scan plane square to the heart's long axis rises from the apex, and below it the muscle is shown as its own fibre field. `STATES` in `js/figure.js` holds the four states (the organ, half muscle and half fibres, the fibres alone, the organ again from the left); `js/site.js` turns the scroll position into a progress between them and publishes it on `window.__stage`, and the figure eases toward it every frame.
-
-Only headings move as they arrive (a masked line rise, once). Body text, figures and lists are simply there.
-
-## The heart
-
-A real one. `heart.bin` is the surface of the *average* four-chamber heart from Rodero et al. 2021, "Linking statistical shape models and simulated function in the healthy adult human heart" (Zenodo record 4593739, CC BY 4.0): a tetrahedral mesh built from CT scans of healthy adults for electro-mechanics simulations. Because it was built for simulation it carries more than its shape: a rule-based fibre direction per element and universal ventricular coordinates per point (Z from apex to base, RHO from the inner wall to the outer one). `tools/heartfibres.py` keeps all of it:
-
-- the boundary surface, oriented outward and decimated to ~40k triangles, with each vertex's region, Z, RHO and an activation time, plus the long axis;
-- streamlines traced through the ventricular wall along the fibre field (vectorised RK2, 0.55 mm steps, stopping where they leave the wall or kink), seeded evenly through the wall's thickness, so every layer of the helix shows.
-
-The beat is a kinematic model in the vertex shader, not a simulation, but every term is something a ventricle does: an activation front runs from the apical endocardium up and out (it lights the surface as it passes), then the base pulls toward the apex by 13% of the long axis, the wall thickens inward (more inside than out), and apex and base twist in opposite directions, the wringing of systole. The atria squeeze first, and everything above the valve plane is carried by it. Clicking the stage raises the pace from 52 to 112 bpm, decaying over 4.5 s.
-
-To rebuild the data: download `average.tar.gz` from the record, extract, then
-
-```
-pip install numpy scipy fast-simplification
-python tools/heartfibres.py average.vtk . 40000 1200
-```
-
-`?yaw=&tilt=&rx=` on the URL override the resting orientation while tuning; `?wire=0` drops the faint wireframe pass.
-
-## The demo chapters
-
-Each chapter's background is its demo's own physics, not an illustration of it:
-
-- PINN Playground: the exact viscous Burgers solution (Cole-Hopf transform, nu = 0.008) the network is trained toward, sampled at 4,600 random collocation points and swept through time, with the slice u(x, t) drawn at the sweep.
-- Ask Research: the 24 passages as a wall of text; the demo's own tokenizer and BM25 (same boosts) run on four of the demo's suggested questions and light up what they retrieve.
-- FNO vs. Solver: the demo's finite-difference solver marching step by step against the Cole-Hopf operator answering in one call.
-- Fluid Playground: Stam's stable fluids on a 128x128 grid, stirred by two slow emitters and by dragging.
-- Optimizer Race: the demo's bumpy bowl with its four optimizers, same update rules, same start.
-
-A returning visitor sees their own numbers from the demos under the matching chapter (the demos keep them in `localStorage` under `demoStats`).
-
-## Keeping it smooth
-
-- Chapters build one screen early and run only while on screen. The PINN and RAG chapters are capped at 30 fps; they change slowly and were the two most expensive per frame.
-- The heart stops rendering while the demos or the closing scene cover the stage.
-- Two WebGL contexts in total: the stage, and the shared renderer in `scenes.js`. `fibres.bin` is fetched after first paint.
-- Measured on an RTX 3090 at 1440x900: 4.2 ms per frame on the stage and most chapters; PINN and RAG were 8.3 and 12.4 ms before the 30 fps cap.
-- `?fx=off` turns off WebGL and the chapters in one go, `?grain=off` the film grain.
-
-## Motion and accessibility
-
-Under `prefers-reduced-motion` nothing moves: the heart is still, the scroll states snap, the chapters draw one frame and the MRI shows its poster. "Pause the motion" in the stage's caption stops everything that moves by itself for anyone, and the scroll still turns the stage's states, so the figure always matches the text beside it.
+Cloudflare, connected to this repo. The build command is `npm run build` and the output directory is `dist`. `public/_headers` carries the security headers, including `frame-ancestors 'none'` and `X-Frame-Options: DENY`, so the site refuses to be framed.
 
 ## Credits and licences
 
-- Heart mesh and fibres: Rodero et al. 2021, Zenodo 4593739, CC BY 4.0.
-- Cine MRI, four-chamber view: Doregan, Wikimedia Commons, CC BY-SA 4.0 (re-encoded from GIF to MP4).
-- Engravings: Richard Lower, Tractatus de Corde, 1669, Wellcome Collection, CC BY 4.0; James Bell Pettigrew, 1860, public domain.
-
-Attribution is in the footer; keep it if you keep the pictures and the mesh.
-
-## Notes
-
-- The RAG demo's API key lives in `localStorage` and is only ever sent to the endpoint you configure.
-- `og.jpg` is rendered from `_og.html`; regenerate it after changing the stage.
+- Heart mesh and fibres: Rodero et al. 2021, "Linking statistical shape models and simulated function in the healthy adult human heart", PLOS Comput Biol; average mesh on Zenodo 4593739, CC BY 4.0; resampled into points.
+- Cine MRI, four-chamber view, chronic inferior infarction: Doregan, Wikimedia Commons, CC BY-SA 4.0; re-encoded and redrawn in dots.
+- Engravings: Richard Lower, *Tractatus de Corde*, 1669, Wellcome Collection, CC BY 4.0; James Bell Pettigrew, 1860, public domain; both tinted.
+- Type: Archivo, SIL Open Font License 1.1 (`public/fonts/OFL.txt`).

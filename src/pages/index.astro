@@ -1,0 +1,408 @@
+---
+import Base from '../layouts/Base.astro';
+import Band from '../components/Band.astro';
+import Poster from '../components/Poster.astro';
+import Contact from '../components/Contact.astro';
+import CompressionFigure from '../components/CompressionFigure.astro';
+import posters from '../data/posters.json';
+import demoPosters from '../data/demo-posters.json';
+import { getCollection } from 'astro:content';
+
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const N = posters.numbers;
+const sup: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+const sci = (v: number) => {
+  const e = Math.floor(Math.log10(v)), m = v / 10 ** e;
+  return `${m.toFixed(1)} × 10${String(e).replace('-', '−').split('').map((c) => (c === '−' ? '⁻' : sup[c])).join('')}`;
+};
+const steps = new Intl.NumberFormat('en').format(N.pinn.step);
+const helix = N.fibres.helix;
+const gaugePos = 1 - N.fibres.rho;      // 0 = outside, 1 = inside
+const P = posters.posters as Record<string, { src: string }>;
+const D = demoPosters as Record<string, { src: string; width: number; height: number; mobile?: { src: string } }>;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Tomás Erdmannsdörffer',
+  jobTitle: 'Machine learning engineer',
+  url: 'https://tdorffer.com/',
+  image: 'https://tdorffer.com/media/me.avif',
+  address: { '@type': 'PostalAddress', addressLocality: 'Santiago', addressCountry: 'CL' },
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Universidad de los Andes' },
+    { '@type': 'CollegeOrUniversity', name: 'Pontificia Universidad Católica de Chile' },
+  ],
+  knowsAbout: ['Physics-informed neural networks', 'Cardiac mechanics', 'Scientific machine learning', 'JAX', 'PyTorch', 'Model compression'],
+  sameAs: ['https://github.com/Terdmannsdorffer', 'https://www.linkedin.com/in/tomas-erdmannsdorffer'],
+};
+---
+<Base
+  title="Tomás Erdmannsdörffer, ML engineer"
+  description="ML engineer in Santiago, Chile. I build physics-informed neural networks for heart mechanics. Five demos that run in your browser."
+  path="/"
+  page="home"
+  jsonLd={jsonLd}
+  preloads={[
+    { href: P['hero-mobile'].src, as: 'image', media: '(max-width: 767px)', type: 'image/avif' },
+    { href: P['hero-desktop'].src, as: 'image', media: '(min-width: 768px)', type: 'image/avif', srcset: (P['hero-desktop'] as any).small ? `${(P['hero-desktop'] as any).small} 800w, ${P['hero-desktop'].src} 1400w` : undefined, sizes: '(min-width: 1024px) 52vw, 100vw' },
+  ]}
+>
+  <!-- 1. The plate -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="plate heart-plate" id="heart-plate">
+      <Poster name="hero" eager class="hero-poster"
+        alt="The average adult heart drawn in light dots on blue, seen from the front and a little to the left." />
+      <p class="heart-cap">
+        <span>The average adult heart, from 19 CT scans.</span>
+        <span class="live-only" hidden> Click it; it's simulated.</span>
+        <span class="bpm readout live-only" hidden>60 bpm</span>
+      </p>
+    </div>
+    <div class="plate text-plate">
+      <p class="name heading" translate="no">Tomás Erdmannsdörffer</p>
+      <h1 id="hero-title" class="display">I teach physics to neural networks.</h1>
+      <p class="intro">I'm an ML engineer in Santiago, Chile, and I build physics-informed neural networks for heart mechanics.</p>
+      <p class="ctas">
+        <a class="button" href="#demos">See the demos</a>
+        <a href="#cv">Read the CV</a>
+      </p>
+    </div>
+  </section>
+  <Band />
+
+  <!-- 2–6. The story. Without the 3D (and under reduced motion) each scene is its poster and its text. -->
+  <div class="story" id="story">
+    <section class="scene wrap grid" id="dive" aria-labelledby="dive-title">
+      <div class="scene-text">
+        <h2 id="dive-title" class="display">A heart is a pump made of fibres.</h2>
+        <p>Its muscle cells are wound in sheets around the ventricles. When they shorten together, the wall thickens, the base pulls down toward the apex and the whole organ wrings itself out.</p>
+        <figure class="engraving">
+          <img src="/media/lower-1669.avif" srcset="/media/lower-1669-480.avif 480w, /media/lower-1669.avif 960w" sizes="(min-width: 1024px) 30rem, 100vw" width="960" height="334" loading="lazy" decoding="async"
+               alt="Engraving of three hearts with their great vessels, the muscle fibres drawn across their surfaces." />
+          <figcaption class="caption">Richard Lower drew the fibres on the surface of the heart in 1669, in Tractatus de Corde. Wellcome Collection, CC BY 4.0, tinted.</figcaption>
+        </figure>
+      </div>
+      <div class="plate scene-plate">
+        <Poster name="dive" alt="Close on the heart's left ventricle, its dots parting around the point of view." />
+      </div>
+    </section>
+
+    <section class="scene wrap grid" id="fibres" aria-labelledby="fibres-title">
+      <div class="scene-text">
+        <h2 id="fibres-title" class="display">−60° outside, +80° inside.</h2>
+        <p>Through the thickness of the wall, the fibres turn by about 140 degrees. These trails follow the fibre field that comes with this mesh, the same one a simulation of it would use. My MSc at PUC Chile, with Francisco Sahli, models these fibres with physics-informed networks.</p>
+        <div class="helix" aria-label={`Helix angle at this depth: ${helix > 0 ? '+' : ''}${helix} degrees`}>
+          <p class="helix-label">Helix angle</p>
+          <p class="helix-value readout">{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
+          <div class="gauge" aria-hidden="true">
+            <span>Outside</span>
+            <svg viewBox="0 0 200 12" preserveAspectRatio="none">
+              {Array.from({ length: 21 }, (_, i) => <circle cx={5 + i * 9.5} cy="6" r={Math.abs(i / 20 - gaugePos) < 0.03 ? 5.5 : 2} />)}
+            </svg>
+            <span>Inside</span>
+          </div>
+        </div>
+        <figure class="engraving narrow">
+          <img src="/media/pettigrew-1860.avif" width="502" height="324" loading="lazy" decoding="async"
+               alt="Two drawings of the apex of a left ventricle, its fibres whirling into a vortex, beside a diagram of their spiral paths." />
+          <figcaption class="caption">James Bell Pettigrew dissected the vortex at the apex in 1860 and drew its spirals by hand. Public domain, tinted.</figcaption>
+        </figure>
+      </div>
+      <div class="plate scene-plate">
+        <Poster name="fibres" alt="Trails of dots running diagonally across the view: the fibres of the left ventricle's wall at about half its depth." />
+      </div>
+    </section>
+
+    <section class="scene wrap grid" id="motion" aria-labelledby="motion-title">
+      <div class="scene-text">
+        <h2 id="motion-title" class="display">From images to motion.</h2>
+        <p>From February to August 2026 I was a visiting researcher in Federica Caforio's group at the University of Graz, and we still work together. I worked on PINN architectures that estimate how the heart moves from images like this one, in JAX.</p>
+        <p class="caption">A cine MRI of a heart with an old inferior infarct: four chambers in one slice, drawn in dots. The arrows are optical flow measured on this MRI between the frames where the left ventricle is fullest and emptiest, not a model's output. MRI: Doregan, Wikimedia Commons, CC BY-SA 4.0, redrawn in dots.</p>
+      </div>
+      <div class="plate scene-plate">
+        <Poster name="motion" alt="The heart cut along its four-chamber plane, the plane showing a cardiac MRI in dots with short arrows of motion." />
+      </div>
+    </section>
+
+    <section class="scene wrap grid" id="drain" aria-labelledby="drain-title">
+      <div class="scene-text">
+        <h2 id="drain-title" class="display">Every dot on this page was a sample point.</h2>
+        <p>Here's what they're for. A physics-informed network is trained at collocation points: places where its output has to satisfy the equation. <span class="count">2,048</span> of these dots are about to become them.</p>
+      </div>
+      <div class="plate scene-plate">
+        <Poster name="drain" alt="The heart's dots falling from the bottom up and landing on a regular grid." />
+      </div>
+    </section>
+
+    <section class="scene wrap grid" id="pinn" aria-labelledby="pinn-title">
+      <div class="scene-text">
+        <h2 id="pinn-title" class="display">PINN Playground</h2>
+        <p>A small network learns Burgers' equation with no data at all: its loss is the equation itself, checked at every dot. Each dot shrinks as the equation's error there goes to zero.</p>
+        <p class="ctas"><a class="button" href="/projects/pinn-playground/">Open the PINN demo</a></p>
+      </div>
+      <figure class="plate scene-plate">
+        <Poster name="pinn" alt="A grid of 64 by 32 dots in x and t, their sizes showing the PDE residual, under a row of dots tracing the solution at t = 0.42." />
+        <figcaption class="caption on-plate">One training run, saved after {steps} steps, loss {sci(N.pinn.loss)}. Dot size is the equation's error at that point.</figcaption>
+      </figure>
+    </section>
+  </div>
+
+  <!-- Demos -->
+  <section class="demos wrap" id="demos" aria-labelledby="demos-title">
+    <div class="demos-intro">
+      <h2 id="demos-title" class="heading">Four more demos, running in your browser.</h2>
+      <p>No server and nothing recorded: each is a solver or a model running on your machine.</p>
+    </div>
+
+    <article class="demo demo-rag grid" aria-labelledby="d-rag">
+      <div class="plate demo-plate">
+        {D.rag && <picture>{D.rag.mobile && <source media="(max-width: 767px)" srcset={D.rag.mobile.src} />}<img src={D.rag.src} width={D.rag.width} height={D.rag.height} alt="" loading="lazy" decoding="async" /></picture>}
+        <canvas data-demo="rag" aria-hidden="true"></canvas>
+      </div>
+      <div class="demo-text">
+        <h3 id="d-rag" class="heading">Ask Research</h3>
+        <p>Ask anything about the 24 passages I keep from scientific-ML papers: BM25 finds the right ones in the page, and a model you choose can answer from them.</p>
+        <p><a href="/projects/rag-scientific-ml/">Open Ask Research</a></p>
+      </div>
+    </article>
+
+    <article class="demo demo-fno grid" aria-labelledby="d-fno">
+      <div class="demo-text">
+        <h3 id="d-fno" class="heading">FNO vs. Solver</h3>
+        <p>One Burgers problem, two methods: a finite-difference solver steps through time while an operator jumps straight to the answer (an exact Cole-Hopf operator, standing in for a trained FNO), and your machine times both.</p>
+        <p><a href="/projects/fno-vs-solver/">Open FNO vs. Solver</a></p>
+      </div>
+      <div class="plate demo-plate">
+        {D.fno && <picture>{D.fno.mobile && <source media="(max-width: 767px)" srcset={D.fno.mobile.src} />}<img src={D.fno.src} width={D.fno.width} height={D.fno.height} alt="" loading="lazy" decoding="async" /></picture>}
+        <canvas data-demo="fno" aria-hidden="true"></canvas>
+      </div>
+    </article>
+
+    <article class="demo demo-fluid grid" aria-labelledby="d-fluid">
+      <div class="plate demo-plate">
+        {D.fluid && <picture>{D.fluid.mobile && <source media="(max-width: 767px)" srcset={D.fluid.mobile.src} />}<img src={D.fluid.src} width={D.fluid.width} height={D.fluid.height} alt="" loading="lazy" decoding="async" /></picture>}
+        <canvas data-demo="fluid" aria-label="Fluid simulation drawn as dots; drag across it to stir."></canvas>
+      </div>
+      <div class="demo-text">
+        <h3 id="d-fluid" class="heading">Fluid Playground</h3>
+        <p>Jos Stam's stable fluids in plain JavaScript; drag across the plate to stir it.</p>
+        <p><a href="/projects/fluid-playground/">Open the Fluid Playground</a></p>
+      </div>
+    </article>
+
+    <article class="demo demo-optim grid" aria-labelledby="d-optim">
+      <div class="plate demo-plate">
+        {D.optim && <picture>{D.optim.mobile && <source media="(max-width: 767px)" srcset={D.optim.mobile.src} />}<img src={D.optim.src} width={D.optim.width} height={D.optim.height} alt="" loading="lazy" decoding="async" /></picture>}
+        <canvas data-demo="optim" aria-hidden="true"></canvas>
+      </div>
+      <div class="demo-text">
+        <h3 id="d-optim" class="heading">Optimizer Race</h3>
+        <p>SGD, momentum, RMSProp and Adam start from one point on the same bumpy loss surface; momentum is the one that rolls out of the first dip.</p>
+        <p><a href="/projects/optimizer-race/">Open the Optimizer Race</a></p>
+      </div>
+    </article>
+  </section>
+
+  <!-- Paper: work, about, CV -->
+  <div class="paper reading">
+    {work.map((w) => (
+      <section class="work wrap grid" id="work" aria-labelledby="work-title">
+        <div class="work-text">
+          <h2 id="work-title" class="heading">{w.data.title}</h2>
+          <p class="context muted">{w.data.context}</p>
+          <p>Carbopol is a gel that only flows once it's pushed hard enough. I built a physics-informed network for its flow, then compressed it with distillation, pruning and quantization, measuring what each one costs.</p>
+          <p>The compressed network is <strong>90% smaller</strong> and keeps <strong>about 90%</strong> of the original's accuracy on velocity.</p>
+          <p><a href={`/work/${w.id}/`}>Read the case study</a></p>
+        </div>
+        <div class="work-figure"><CompressionFigure id="home-compression" /></div>
+      </section>
+    ))}
+
+    <section class="about wrap grid" id="about" aria-labelledby="about-title">
+      <h2 id="about-title" class="heading">About</h2>
+      <div class="letter">
+        <img class="avatar" src="/media/me.avif" width="64" height="64" alt="Tomás, in a cap and round glasses" loading="lazy" decoding="async" />
+        <div class="measure">
+          <p>I came to machine learning through scientific computing, and most of what I've done since is about making neural networks respect the physics they approximate.</p>
+          <p>My undergraduate thesis at Universidad de los Andes compressed physics-informed networks for non-Newtonian flow. Since 2025 I've been doing an MSc at PUC Chile with Francisco Sahli, which took me to Federica Caforio's group in Graz from February to August 2026.</p>
+          <p>The rest of the time I build things to find out whether they work: the demos on this page, and a file-transfer system that still runs at a mining company.</p>
+          <p>I'm open to ML and AI roles, remote or in Santiago: part-time while I finish the MSc, full-time after. Spanish is my first language and English my second; my German is A1.</p>
+          <p class="sign">Tomás<span class="muted">Santiago, Chile</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cv wrap grid" id="cv" aria-labelledby="cv-title">
+      <h2 id="cv-title" class="heading">Where I've been.</h2>
+      <ol class="cv-list">
+        <li><p class="when muted readout">Feb to Aug 2026</p><div><h3>Visiting researcher</h3><p class="where">University of Graz, Federica Caforio's group</p><p>PINN architectures for cardiac mechanics in JAX: anisotropic hyperelastic models of the myocardium, evaluated across cardiac views with MSE and SSIM.</p></div></li>
+        <li><p class="when muted readout">Since 2025</p><div><h3>MSc in Engineering Sciences, Mechanical Engineering</h3><p class="where">Pontificia Universidad Católica de Chile, advised by Francisco Sahli</p><p>Physics-informed networks for cardiac fibre modelling.</p></div></li>
+        <li><p class="when muted readout">Jan to Feb 2025</p><div><h3>DevOps intern</h3><p class="where">Citi, Chile Tech Center</p><p>Kept three legacy applications running and reworked the production CI/CD pipeline so deployments took less time and fewer steps.</p></div></li>
+        <li><p class="when muted readout">2024 to 2025</p><div><h3>Undergraduate thesis</h3><p class="where">Universidad de los Andes</p><p>Distillation, pruning and quantization of PINN surrogates of Carbopol flow. <a href={`/work/${work[0].id}/`}>The case study</a></p></div></li>
+        <li><p class="when muted readout">Sep 2024</p><div><h3>Turbo Files</h3><p class="where">In production at a mining company</p><p>Fault-tolerant transfer of large files in Django: files travel as fragments, so a flaky connection doesn't kill the transfer.</p></div></li>
+        <li><p class="when muted readout">2023 to 2024</p><div><h3>Teaching assistant, six courses</h3><p class="where">Universidad de los Andes, computer science</p></div></li>
+        <li><p class="when muted readout">Dec 2023 to Feb 2024</p><div><h3>AI research intern</h3><p class="where">Falabella Retail</p><p>A prototype that writes product descriptions, which the team kept developing after the internship.</p></div></li>
+        <li><p class="when muted readout">2020 to 2025</p><div><h3>BSc in Computer Science engineering</h3><p class="where">Universidad de los Andes, minor in innovation</p></div></li>
+      </ol>
+      <p class="tools"><strong>Day to day:</strong> Python, PyTorch, JAX, CUDA; HuggingFace and TensorFlow when a project lives there. <strong>Also:</strong> JavaScript, C and C++, SQL, Django, React, Docker, AWS, Linux.</p>
+      <p class="download"><a href="/cv.pdf">Download the CV (PDF, 84 KB)</a></p>
+    </section>
+  </div>
+
+  <Contact />
+  <Band slot="after" />
+</Base>
+
+<script>
+  import '../scripts/boot';
+</script>
+
+<style>
+  /* ---------- hero: the banner, live ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: var(--gutter);
+    padding: var(--space-2xs) var(--edge) 0;
+    height: max(540px, calc(100svh - 3.4rem - 124px));
+    max-height: 1040px;
+  }
+  .heart-plate { position: relative; overflow: hidden; }
+  /* the poster sits above a clear strip that holds the caption; its ground is Plate, so
+     'contain' leaves no seam, and the heart is never cropped or under the text */
+  .heart-plate :global(.hero-poster) { position: absolute; inset: 0 0 var(--cap-h) 0; }
+  .heart-plate :global(.hero-poster img) {
+    /* sized by its own aspect ratio to the largest box that fits, centred */
+    position: absolute; inset: 0; margin: auto;
+    width: auto; height: auto; max-width: 100%; max-height: 100%;
+  }
+  .heart-plate { --cap-h: calc(var(--step-m1) * 2.8 + clamp(16px, 2vw, 32px)); }
+  .heart-cap {
+    position: absolute; left: clamp(20px, 2.4vw, 40px); bottom: clamp(14px, 1.8vw, 28px); right: clamp(20px, 2.4vw, 40px);
+    font-size: var(--step-m1); line-height: 1.4;
+  }
+  .heart-cap .bpm { margin-left: 0.8em; }
+  .text-plate {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: clamp(24px, 3.6vw, 64px);
+    min-width: 0;
+  }
+  .name { font-size: var(--step-3); font-stretch: 75%; color: var(--ice); contain: layout; }
+  h1 { font-size: var(--step-6); margin-top: var(--space-m); }
+  .intro { margin-top: var(--space-xl); max-width: 36ch; }
+  .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s) var(--space-xl); margin-top: var(--space-2xl); }
+  .ctas a:not(.button) { padding-block: 0.5em; }
+
+  @media (max-width: 1023px) {
+    .hero { grid-template-columns: 1fr; height: auto; max-height: none; }
+    .heart-plate { height: 46svh; min-height: 300px; }
+  }
+  @media (max-width: 767px) {
+    .heart-plate { height: 40svh; min-height: 260px; }
+    .heart-cap { right: var(--space-l); }
+    .name { font-size: var(--step-2); }
+    h1 { font-size: var(--step-4); margin-top: var(--space-s); }
+    .intro { margin-top: var(--space-m); }
+    .ctas { margin-top: var(--space-l); }
+  }
+
+  /* ---------- the story, as posters ---------- */
+  .scene { padding-block: clamp(56px, 9vw, 144px) 0; row-gap: var(--space-xl); align-items: center; }
+  .scene-text { grid-column: 1 / span 5; }
+  .scene-plate { grid-column: 6 / -1; overflow: hidden; margin: 0; }
+  .scene-plate :global(img) { width: 100%; height: auto; }
+  .scene h2 { font-size: var(--step-5); color: var(--ink); }
+  .scene-text > p { margin-top: var(--space-l); max-width: 44ch; }
+  .scene-text > p.caption { max-width: 52ch; }
+  figure.scene-plate { position: relative; }
+  figure.scene-plate figcaption { padding: var(--space-s) clamp(20px, 2.4vw, 40px) var(--space-l); }
+  .engraving { margin-top: var(--space-2xl); max-width: 30rem; }
+  .engraving.narrow { max-width: 20rem; }
+  .engraving img { width: 100%; height: auto; }
+  .engraving figcaption { margin-top: var(--space-xs); max-width: 44ch; }
+
+  .helix { margin-top: var(--space-2xl); }
+  .helix-label { font-size: var(--step-m1); }
+  .helix-value { font-size: var(--step-4); font-weight: 300; line-height: 1.05; }
+  .gauge { display: flex; align-items: center; gap: var(--space-s); margin-top: var(--space-xs); font-size: var(--step-m1); max-width: 26rem; }
+  .gauge svg { flex: 1; height: 12px; fill: var(--plate); }
+
+  @media (max-width: 1023px) {
+    .scene-text, .scene-plate { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px) {
+    .scene h2 { font-size: var(--step-3); }
+  }
+
+  /* ---------- demos ---------- */
+  .demos { padding-block: clamp(72px, 11vw, 176px) clamp(56px, 8vw, 128px); }
+  .demos-intro { max-width: 40rem; margin-bottom: clamp(40px, 6vw, 96px); }
+  .demos-intro h2 { font-size: var(--step-4); }
+  .demos-intro p { margin-top: var(--space-m); }
+  .demo { row-gap: var(--space-l); align-items: end; margin-bottom: clamp(48px, 7vw, 112px); }
+  .demo-plate { position: relative; overflow: hidden; }
+  .demo-plate :global(img), .demo-plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .demo-plate canvas { opacity: 0; }
+  .demo-plate canvas[data-live] { opacity: 1; }
+  .demo-fluid canvas { touch-action: pan-y; cursor: crosshair; }
+  .demo-text h3 { font-size: var(--step-3); }
+  .demo-text p { margin-top: var(--space-s); max-width: 40ch; }
+  .demo-rag .demo-plate { grid-column: 1 / span 8; aspect-ratio: 16 / 9; }
+  .demo-rag .demo-text { grid-column: 9 / -1; }
+  .demo-fno .demo-text { grid-column: 1 / span 4; }
+  .demo-fno .demo-plate { grid-column: 5 / -1; aspect-ratio: 3 / 1; }
+  .demo-fluid .demo-plate { grid-column: 1 / span 5; aspect-ratio: 1; }
+  .demo-fluid .demo-text { grid-column: 6 / span 5; }
+  .demo-optim .demo-plate { grid-column: 1 / -1; aspect-ratio: 2.4 / 1; }
+  .demo-optim .demo-text { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 52ch) auto; gap: var(--space-xl); align-items: baseline; }
+  .demo-optim .demo-text p { margin-top: 0; }
+  @media (max-width: 1023px) {
+    .demo .demo-plate, .demo .demo-text { grid-column: 1 / -1; }
+    .demo-fno .demo-text { order: 2; }
+    .demo-fluid .demo-plate { grid-column: 1 / span 6; }
+    .demo-optim .demo-text { display: block; }
+    .demo-optim .demo-text p { margin-top: var(--space-s); }
+  }
+  @media (max-width: 767px) {
+    .demos-intro h2 { font-size: var(--step-3); }
+    .demo-rag .demo-plate { aspect-ratio: 4 / 3; }
+    .demo-fno .demo-plate { aspect-ratio: 2 / 1; }
+    .demo-fluid .demo-plate { grid-column: 1 / -1; }
+    .demo-optim .demo-plate { aspect-ratio: 4 / 3; }
+    .demo-text h3 { font-size: var(--step-2); }
+  }
+
+  /* ---------- Paper ---------- */
+  .reading { padding-block: clamp(56px, 9vw, 144px); }
+  .reading h2 { font-size: var(--step-4); }
+  .work { row-gap: var(--space-2xl); align-items: start; }
+  .work-text { grid-column: 1 / span 5; }
+  .work-text .context { margin-top: var(--space-xs); }
+  .work-text p:not(.context) { margin-top: var(--space-m); max-width: 46ch; }
+  .work-figure { grid-column: 7 / -1; }
+  .about, .cv { margin-top: clamp(72px, 11vw, 176px); row-gap: var(--space-xl); }
+  .about h2, .cv h2 { grid-column: 1 / span 3; }
+  .letter { grid-column: 4 / span 7; display: grid; grid-template-columns: 64px 1fr; gap: var(--space-xl); align-items: start; }
+  .avatar { border-radius: 0; }
+  .letter p + p { margin-top: var(--space-m); }
+  .sign { display: flex; flex-direction: column; font-weight: 500; }
+  .sign span { font-weight: 400; }
+  .cv-list { grid-column: 4 / span 8; }
+  .cv-list li { display: grid; grid-template-columns: 11rem 1fr; gap: var(--gutter); padding-block: var(--space-m); }
+  .cv-list h3 { font-size: var(--step-0); font-weight: 600; }
+  .cv-list .where { color: var(--muted); }
+  .cv-list .where + p { margin-top: var(--space-2xs); max-width: 60ch; }
+  .when { font-size: var(--step-m1); padding-top: 0.2em; }
+  .tools, .download { grid-column: 4 / span 8; }
+  .tools { margin-top: var(--space-l); max-width: 66ch; }
+  .download { margin-top: var(--space-m); }
+  @media (max-width: 1023px) {
+    .work-text, .work-figure, .about h2, .cv h2, .letter, .cv-list, .tools, .download { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px) {
+    .reading h2 { font-size: var(--step-3); }
+    .letter { grid-template-columns: 1fr; gap: var(--space-m); }
+    .cv-list li { grid-template-columns: 1fr; gap: var(--space-3xs); }
+  }
+</style>

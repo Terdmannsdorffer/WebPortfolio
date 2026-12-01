@@ -1,0 +1,62 @@
+<div class="shell">
+
+
+
+<h1>The <em>Optimizer</em> Race</h1>
+<p class="lede">
+  Four gradient-descent variants minimize the same loss surface from the same start -
+  <b>click anywhere on the surface to drop them somewhere new</b>. Drag to orbit, scroll to zoom.
+  Watch where each one settles: on the bumpy bowl the others tend to stop in the first dip they fall
+  into while momentum carries straight through it. Drop them somewhere else and the order changes,
+  which is the point. Implemented from scratch: <code>θ θ − η·∇L(θ)</code> and friends.
+</p>
+
+<div class="controls">
+  <button class="btn fn on" data-fn="bumps">bumpy bowl</button>
+  <button class="btn fn" data-fn="ravine">ravine</button>
+  <button class="btn fn" data-fn="saddle">saddle</button>
+  <label class="lr">η <input type="range" id="lr" min="0.004" max="0.08" step="0.002" value="0.024"><span class="val" id="lrVal">0.024</span></label>
+  <button class="btn" id="restart">↺ restart</button>
+</div>
+
+<div class="stage">
+  <canvas id="race" aria-label="3D loss landscape with four optimizers racing downhill, click to restart them at a new point"></canvas>
+  <div class="foot">
+    <span id="formula">L(x,y) = 0.15(x²+y²) + 0.7·sin(1.5x)·cos(1.5y)</span>
+    <span>click surface = new start point</span>
+  </div>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="explain">
+  <div class="card">
+    <h2 data-h="3">What you're seeing</h2>
+    <p>
+      The surface is a 2-parameter loss function, a toy stand-in for the millions-dimensional
+      landscapes real networks train on. Each ball runs its update rule on the <b>analytic gradient</b>,
+      a few steps per frame:
+    </p>
+    <p>
+      <b>SGD</b> follows the raw gradient. <b>Momentum</b> (β=0.92) accumulates velocity, faster in
+      ravines, prone to overshooting. <b>RMSProp</b> divides by a running RMS of the gradient,
+      equalizing step sizes across dimensions. <b>Adam</b> combines both with bias correction.
+    </p>
+  </div>
+  <div class="card">
+    <h3>Why it matters to me</h3>
+    <p>
+      Training <b>physics-informed neural networks</b> is an optimization nightmare: PDE-residual and
+      data terms can sit <b>seven orders of magnitude apart</b> (I've measured it), producing exactly
+      these pathological ravines and saddles.
+    </p>
+    <p>
+      Picking and tuning the optimizer isn't a detail there, it's the difference between a heart
+      model that converges and one that doesn't. This toy is how I explain that problem in one picture.
+    </p>
+  </div>
+</div>
+
+
+
+</div>

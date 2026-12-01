@@ -1,0 +1,55 @@
+<div class="shell">
+
+
+
+<h1>The <em>Fluid</em> Playground</h1>
+<p class="lede">
+  A <b>real-time incompressible Navier-Stokes solver</b>: Jos Stam's <i>Stable Fluids</i> (1999) -
+  running in pure JavaScript, no libraries. <b>Drag anywhere on the canvas</b> to stir ink into the
+  velocity field; the solver advects it, keeps the field divergence-free
+  (<code>∇·u = 0</code>), and adds vorticity confinement so the small swirls don't dissipate.
+</p>
+
+<div class="controls">
+  <button class="btn" id="btnPause">⏸ pause</button>
+  <button class="btn" id="btnClear">clear</button>
+  <button class="btn on" id="btnVort">vorticity: on</button>
+  <span class="hint">ink color cycles on its own, works with touch</span>
+</div>
+
+<div class="stage">
+  <canvas id="fluid" aria-label="Interactive fluid simulation, drag to stir colored ink"></canvas>
+  <div class="foot">
+    <span>semi-Lagrangian advection, Gauss-Seidel pressure projection (20 iters), vorticity confinement</span>
+    <span id="fps">- fps</span>
+  </div>
+</div>
+
+<div class="explain">
+  <div class="card">
+    <h2 data-h="3">How it works</h2>
+    <p>Each frame solves the incompressible Navier-Stokes equations on a 120×120 staggered-ish grid:</p>
+    <ul class="steps">
+      <li><b>Add forces</b>: your pointer injects momentum and three dye channels (RGB).</li>
+      <li><b>Vorticity confinement</b>: measures the curl and pushes energy back into swirls lost to numerical diffusion.</li>
+      <li><b>Advect</b>: semi-Lagrangian backtrace, unconditionally stable (the "stable" in Stable Fluids).</li>
+      <li><b>Project</b>: solves a pressure Poisson equation with Gauss-Seidel to make the field divergence-free.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Why I built it</h3>
+    <p>
+      My undergrad thesis trained and <b>compressed PINN surrogates for non-Newtonian (Carbopol)
+      fluid simulation</b>: so classical CFD solvers and their costs are close to home.
+    </p>
+    <p>
+      This is the other end of the spectrum: a coarse but <b>fully interactive solver at 60&nbsp;fps</b>,
+      the kind of resolution/speed trade-off that makes learned surrogates (PINNs, neural operators)
+      so attractive for the expensive cases. See the <a href="../fno-vs-solver/" style="color:var(--accent-soft)">FNO vs. Solver demo</a> for that story.
+    </p>
+  </div>
+</div>
+
+
+
+</div>

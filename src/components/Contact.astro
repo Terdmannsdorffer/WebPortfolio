@@ -1,0 +1,79 @@
+---
+// Back on the plate. The address is the one large thing; the heart returns small.
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+---
+<section id="contact" class:list={['contact', 'wrap', { compact }]} aria-labelledby="contact-title">
+  <div class="plate contact-plate">
+    <div class="contact-main">
+      <h2 id="contact-title" class="lead">Write to me.</h2>
+      <p class="email-line"><a class="email" href="mailto:terdmannsdorffer@gmail.com" translate="no">terdmannsdorffer@gmail.com</a></p>
+      <ul class="links">
+        <li><a href="https://github.com/Terdmannsdorffer" rel="me">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/tomas-erdmannsdorffer" rel="me">LinkedIn</a></li>
+        <li><a href="/cv.pdf">CV (PDF)</a></li>
+      </ul>
+    </div>
+    {!compact && (
+      <div class="small-heart" aria-hidden="true">
+        <img src="/posters/heart-small.avif" width="280" height="264" alt="" loading="lazy" decoding="async" />
+      </div>
+    )}
+    <p class="credits">
+      © 2026 Tomás Erdmannsdörffer. Heart and fibres: the average four-chamber mesh of Rodero et al. 2021,{' '}
+      <a href="https://doi.org/10.5281/zenodo.4593739">Zenodo 4593739</a>, CC BY 4.0, resampled into points.{' '}
+      MRI: Doregan, <a href="https://commons.wikimedia.org/wiki/File:4CH_cine_infarct.gif">Wikimedia Commons</a>, CC BY-SA 4.0, redrawn in dots.{' '}
+      Engravings: Richard Lower, 1669, <a href="https://commons.wikimedia.org/wiki/File:R._Lower,_Tractatus_de_Corde,_1669_Wellcome_L0020408.jpg">Wellcome Collection</a>, CC BY 4.0;{' '}
+      James Bell Pettigrew, 1860, public domain; both tinted. Type: Archivo, SIL Open Font License.{' '}
+      <a href="#top">Back to top</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .contact { padding-block: clamp(40px, 6vw, 96px) var(--gutter); }
+  .contact-plate {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-xl) var(--gutter);
+    padding: clamp(24px, 4vw, 64px);
+  }
+  .contact-main { min-width: 0; }
+  .lead {
+    font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
+    font-size: var(--step-2); font-stretch: 75%; font-weight: 300; line-height: 1.1;
+    color: var(--periwinkle);
+  }
+  .email-line { margin-top: var(--space-l); }
+  .email {
+    font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
+    font-stretch: 62%; font-weight: 200; line-height: 1;
+    font-size: var(--step-1);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+    overflow-wrap: anywhere;
+  }
+  .email:hover { text-decoration-thickness: 2px; }
+  /* the largest scale step that fits the plate: the address measures 10.9em at wdth 62 */
+  @container (min-width: 306px) { .email { font-size: var(--step-2); } }
+  @container (min-width: 430px) { .email { font-size: var(--step-3); } }
+  @container (min-width: 535px) { .email { font-size: var(--step-4); } }
+  @container (min-width: 668px) { .email { font-size: var(--step-5); } }
+  @container (min-width: 835px) { .email { font-size: var(--step-6); } }
+  @container (min-width: 1045px) { .email { font-size: var(--step-7); } }
+  .links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-xl); margin-top: var(--space-xl); }
+  .links a { display: inline-block; padding-block: 0.4em; }
+  .small-heart { width: clamp(96px, 14vw, 200px); align-self: center; }
+  .small-heart img { width: 100%; height: auto; border-radius: 0; }
+  .credits {
+    grid-column: 1 / -1;
+    font-size: var(--step-m1); line-height: 1.45;
+    max-width: 92ch;
+  }
+  .compact .contact-plate { grid-template-columns: 1fr; }
+  @media (max-width: 767px) {
+    .contact-plate { grid-template-columns: 1fr; }
+    .small-heart { order: -1; width: 112px; }
+  }
+</style>

@@ -1,0 +1,53 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Contact from '../../components/Contact.astro';
+import Band from '../../components/Band.astro';
+
+export async function getStaticPaths() {
+  const items = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+  return items.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, next: items[(i + 1) % items.length] } }));
+}
+const { entry, next } = Astro.props;
+const { Content } = await render(entry);
+const showNext = next.id !== entry.id;
+---
+<Base title={`${entry.data.title}, Tomás Erdmannsdörffer`} description={entry.data.description}
+      ogImage={`/og/work-${entry.id}.png`} page="case">
+  <article class="paper case wrap" aria-labelledby="case-title">
+    <div class="case-in">
+      <h1 id="case-title" class="heading">{entry.data.title}</h1>
+      <p class="context muted">{entry.data.context}</p>
+      <div class="prose measure">
+        <Content />
+      </div>
+      <p class="back">
+        {showNext && <a href={`/work/${next.id}/`}>Next: {next.data.title}</a>}
+        <a href="/#work">Back to the home page</a>
+      </p>
+    </div>
+  </article>
+  <Contact compact />
+  <Band slot="after" />
+</Base>
+
+<style>
+  .case { padding-block: clamp(40px, 7vw, 112px); }
+  .case-in { max-width: 72rem; }
+  h1 { font-size: var(--step-6); max-width: 18ch; }
+  .context { margin-top: var(--space-s); font-size: var(--step-1); max-width: 40ch; }
+  .prose { margin-top: clamp(32px, 5vw, 72px); }
+  .prose :global(h2) {
+    font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
+    font-stretch: 75%; font-weight: 300; line-height: 1.1;
+    font-size: var(--step-3); margin: 1.6em 0 0.5em;
+  }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  .prose :global(p), .prose :global(ul) { margin: 0 0 1em; }
+  .prose :global(ul) { padding-left: 1.1em; list-style: disc; }
+  .prose :global(li) { margin-bottom: 0.4em; }
+  .prose :global(li::marker) { color: var(--muted); }
+  .prose :global(figure) { margin: 2em 0 0; }
+  .back { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: clamp(40px, 6vw, 80px); }
+  @media (max-width: 767px) { h1 { font-size: var(--step-4); } }
+</style>

@@ -1,0 +1,116 @@
+/* The five demo pages: their own layouts, in the site's system. The old pages named their
+   colours --bg, --surface, --text and so on; those names are mapped onto the tokens here, so the
+   pages' own rules keep working, and the few rules below override what the system bans
+   (radii off plates, borders on cards, mono labels, tracked caps, pulsing dots). */
+
+.demo-page {
+  --bg: var(--mist);
+  --bg-2: var(--paper);
+  --surface: var(--paper);
+  --surface-2: var(--paper);
+  --line: transparent;
+  --line-2: var(--mist);
+  --text: var(--ink);
+  --dim: var(--ink);
+  --faint: var(--ink);
+  /* Muted fails on Mist (3.59:1): on the demo pages it is Ink, except inside Paper panels */
+  --muted: var(--ink);
+  --accent: var(--signal);
+  --accent-soft: var(--signal);
+  --cool: var(--plate);
+  --sans: Archivo, 'Archivo Fallback', Arial, sans-serif;
+  --serif: Archivo, 'Archivo Fallback', Arial, sans-serif;
+  --mono: Archivo, 'Archivo Fallback', Arial, sans-serif;
+  --body: var(--sans);
+  --display: var(--sans);
+  --shell: 1240px;
+  padding-bottom: clamp(32px, 5vw, 64px);
+}
+.demo-page .shell { max-width: var(--shell); margin: 0 auto; padding: 0 var(--edge); }
+
+/* one shape: nothing is rounded but the plates; no borders, no shadows, no tracked caps */
+.demo-page *:not(.plate) { border-radius: 0 !important; }
+.demo-page * { box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; font-style: normal; }
+.demo-page .status .dot { display: none; }
+.demo-page [class*="badge"], .demo-page .chip { border: 0 !important; }
+
+/* title block */
+.demo-page h1 {
+  font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
+  font-stretch: 68%; font-weight: 250; line-height: 1.02;
+  font-size: var(--step-6);
+  margin: clamp(16px, 3vw, 40px) 0 var(--space-l);
+  max-width: 18ch;
+  text-wrap: balance;
+}
+.demo-page h1 em, .demo-page h2 em { font-style: normal; color: inherit; }
+.demo-page h2, .demo-page h3 {
+  font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
+  font-stretch: 75%; font-weight: 300; letter-spacing: normal;
+}
+.demo-page .lede { color: var(--ink); max-width: 64ch; margin: 0 0 var(--space-xl); font-size: var(--step-0); line-height: 1.5; }
+.demo-page .lede b { color: var(--ink); font-weight: 600; }
+.demo-page .lede a { text-decoration: underline; text-underline-offset: 0.2em; }
+.demo-page .tagrow { display: flex; flex-wrap: wrap; margin-bottom: var(--space-xl); color: var(--ink); font-size: var(--step-m1); }
+.demo-page .tag + .tag::before { content: ', '; }
+.demo-page code { font-family: inherit; font-size: inherit; background: none; padding: 0; color: inherit; }
+
+/* panels are Paper rectangles on Mist; visualisations sit on Plate */
+.demo-page .panel, .demo-page .viz-card, .demo-page .stat, .demo-page .card {
+  background: var(--paper); border: 0 !important;
+}
+.demo-page canvas { border: 0 !important; background: var(--plate); }
+.demo-page :is(.panel, .viz-card, .stat, .card, .racer, .chat, .side, .verdict, .modal .box, .pde-box) { --muted: #5B6B99; }
+
+/* buttons: Signal fill for the main action, Mist fill for the rest */
+.demo-page .btn, .demo-page button.btn, .demo-page .preset, .demo-page .modal button, .demo-page .settings-bar button {
+  border: 0 !important;
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 500;
+  min-height: 40px;
+  padding: 0.5em 1em;
+  cursor: pointer;
+}
+.demo-page .btn:hover, .demo-page .preset:hover, .demo-page .modal button:hover { background: var(--halftone); }
+.demo-page .btn.primary, .demo-page button.btn.primary, .demo-page .modal button.primary {
+  background: var(--signal); color: var(--paper);
+}
+.demo-page .btn.primary:hover, .demo-page .modal button.primary:hover { background: var(--plate); color: var(--paper); }
+.demo-page .btn.on { background: var(--plate); color: var(--paper); }
+.demo-page .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* form controls */
+.demo-page input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--muted); outline: none; cursor: pointer;
+}
+.demo-page input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: var(--signal); border: 0; cursor: pointer;
+}
+.demo-page input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var(--signal); border: 0; cursor: pointer; }
+.demo-page input[type=range]:focus-visible { outline-offset: 8px; }
+.demo-page select, .demo-page input[type=text], .demo-page input[type=password], .demo-page textarea {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--muted) !important;
+  padding: 8px 10px; font: inherit; font-size: var(--step-m1);
+}
+.demo-page select:focus-visible, .demo-page input:focus-visible, .demo-page textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* explainer */
+.demo-page .explain { border: 0 !important; padding: clamp(32px, 5vw, 64px) 0 0; margin: var(--space-xl) 0 0; max-width: 72ch; }
+.demo-page .explain h2 { font-size: var(--step-4); line-height: 1.1; margin: 0 0 var(--space-m); }
+.demo-page .explain p { color: var(--ink); margin: 0 0 1em; max-width: 66ch; font-size: var(--step-0); line-height: 1.55; }
+.demo-page .explain p b, .demo-page .explain ul li b { color: var(--ink); font-weight: 600; }
+.demo-page .explain .eq { background: var(--paper); padding: 0.8em 1em; margin: 1em 0; color: var(--ink); overflow-x: auto; font-variant-numeric: tabular-nums; }
+.demo-page .explain :is(h4,[data-h="4"]) { font-size: var(--step-1); font-weight: 500; color: var(--ink); margin: 1.4em 0 0.4em; }
+.demo-page .explain ul { color: var(--ink); padding-left: 1.1em; margin: 0 0 1em; list-style: disc; }
+
+/* labels in sentence case, tabular readouts, no mono */
+.demo-page .stat .v, .demo-page .ctrl label .val, .demo-page .ctrl label .v, .demo-page .lr .val { font-variant-numeric: tabular-nums; color: var(--ink); }
+.demo-page .stat .k, .demo-page .panel h3, .demo-page .panel-h, .demo-page .verdict .lbl, .demo-page .viz-card .sub, .demo-page .ctrl .hint {
+  font-size: var(--step-m1); color: var(--muted);
+}
+.demo-page .strip .s .n { display: none; }
+.demo-page a { color: var(--signal); }
+
+@media (prefers-reduced-motion: reduce) { .demo-page * { animation: none !important; } }

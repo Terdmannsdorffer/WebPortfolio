@@ -1,0 +1,42 @@
+{
+ "rag": {
+  "src": "/posters/demos/rag-desktop.avif",
+  "width": 1280,
+  "height": 720,
+  "mobile": {
+   "src": "/posters/demos/rag-mobile.avif",
+   "width": 720,
+   "height": 540
+  }
+ },
+ "fno": {
+  "src": "/posters/demos/fno-desktop.avif",
+  "width": 1440,
+  "height": 480,
+  "mobile": {
+   "src": "/posters/demos/fno-mobile.avif",
+   "width": 720,
+   "height": 360
+  }
+ },
+ "fluid": {
+  "src": "/posters/demos/fluid-desktop.avif",
+  "width": 900,
+  "height": 900,
+  "mobile": {
+   "src": "/posters/demos/fluid-mobile.avif",
+   "width": 600,
+   "height": 600
+  }
+ },
+ "optim": {
+  "src": "/posters/demos/optim-desktop.avif",
+  "width": 1680,
+  "height": 700,
+  "mobile": {
+   "src": "/posters/demos/optim-mobile.avif",
+   "width": 720,
+   "height": 540
+  }
+ }
+}

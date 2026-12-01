@@ -1,0 +1,18 @@
+---
+// Not sticky, no blur: it sits on Mist and scrolls away. On phones the links wrap under the
+// name, so there is no menu button and nothing needs JavaScript.
+const home = Astro.url.pathname === '/';
+const h = (id: string) => (home ? `#${id}` : `/#${id}`);
+---
+<header class="site-header" id="top">
+  <a class="brand" href="/" translate="no">Tomás Erdmannsdörffer</a>
+  <nav aria-label="Site">
+    <ul>
+      <li><a href={h('demos')}>Demos</a></li>
+      <li><a href={h('work')}>Work</a></li>
+      <li><a href={h('about')}>About</a></li>
+      <li><a href={h('contact')}>Contact</a></li>
+      <li><a href={h('cv')}>CV</a></li>
+    </ul>
+  </nav>
+</header>
