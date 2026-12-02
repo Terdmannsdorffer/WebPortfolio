@@ -38,8 +38,29 @@ export function plan(scale: number) {
   const height = (id: string) => hs[at(id)];
   const p = (s: number) => Math.max(0, Math.min(1, s / L));
   const reveal = (id: string): [number, number] => [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
+  const at_ = (id: string, f: number) => top(id) + height(id) * f;          // svh, a fraction into a beat
+  const r = (a: number, b: number): [number, number] => [p(a), p(b)];
+  // The live scenes (WebGPU): one set of dots carried from scene to scene. Each range is where one
+  // change happens, as p; the canvas reads them (src/three/heart.ts) and the CSS hands over to the
+  // PINN poster at `exit`. Phones compress the beats, so the ranges are fractions of each beat.
+  // On phones each text block sits in the lower half (sticky at 54svh) and then scrolls up across
+  // the scene, which owns the upper half; their beats are short and the texts long, so the
+  // later scenes peak earlier there, while their text is still low.
+  const lead = scale < 1 ? 46 : 0;
+  const live = {
+    dive: r(top('dive') - 60, at_('dive', 0.62)),              // the camera flies in; the dots part around its path
+    hold: r(top('dive') - 30, at_('dive', 0.4)),               // the beat settles to a hold
+    through: r(at_('dive', 0.5), at_('fibres', 0.12)),         // the surface blows open; the fibre trails grow
+    fibresCam: r(at_('dive', 0.6), at_('fibres', 0.15)),
+    back: r(at_('fibres', 0.62) - lead, at_('motion', 0.2) - lead),   // the trails go, the surface returns, the camera backs out
+    cut: r(top('motion') - 30 - lead, at_('motion', 0.25) - lead),    // the front half flows off the four-chamber plane
+    mri: r(top('motion') - 10 - lead, at_('motion', 0.35) - lead),    // the MRI arrives on the plane, in dots that move with it
+    out: r(at_('motion', 0.7) - lead / 2, top('drain') - lead / 2),  // the MRI goes, the heart closes, the camera squares up
+    fall: r(at_('drain', 0.05), top('pinn') - 18),             // every dot falls; the collocation set lands on its grid
+    exit: r(top('pinn') - 18, at_('pinn', 0.12)),              // the canvas hands over to the PINN poster
+  };
   return {
-    hs, tops, H, L, top, height, p, reveal,
+    hs, tops, H, L, top, height, p, reveal, live,
     expand: [p(0), p(72)] as [number, number],                               // hero plate -> full screen
     chromeOff: p(64),                                                          // header, text plate, band hidden under it
     shrink: [p(top('demos') - 5), p(top('demos') + 35)] as [number, number],  // full screen -> demo frame, after the PINN text has gone
@@ -84,9 +105,14 @@ export function stageCss(scale: number, media: string, name: string): string {
   const heart = `#story .heart-canvas{animation-range:contain ${pc(d0)} contain ${pc(d1)},contain ${pc(d1)} contain ${pc(d1 + 0.002)}}`;
   const chrome = `@keyframes chrome-${name}{0%,${pc(P.chromeOff)}{visibility:visible}${pc(P.chromeOff + 0.0001)},100%{visibility:hidden}}`;
   const intro = `@keyframes intro-${name}{0%,${pc(P.introOn)}{visibility:hidden}${pc(P.introOn + 0.0001)},100%{visibility:visible}}`;
+  // with the live scenes running, the canvas stays until the PINN poster takes over from it
+  const [x0, x1] = P.live.exit;
+  const ragWhole = P.reveal('rag')[1];
+  const scenes = `#story .stage[data-scenes] .heart-canvas{animation-range:contain ${pc(x0)} contain ${pc(x1)},contain ${pc(x1)} contain ${pc(x1 + 0.002)}}` +
+    `#story .stage[data-scenes] .layer-pinn{animation-range:contain ${pc(x0)} contain ${pc(x1)},contain ${pc(ragWhole)} contain ${pc(ragWhole + 0.002)}}`;
   const hud = `@keyframes helix-${name}{0%,${pc(h0)}{visibility:hidden}${pc(h0 + 0.0001)},${pc(h1)}{visibility:visible}${pc(h1 + 0.0001)},100%{visibility:hidden}}`;
   return `@media ${media}{${beats}${layers}` +
-    `#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart +
+    `#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart + scenes +
     `#story + .sheet{margin-top:-${P.hs[P.hs.length - 1]}svh}}` +
     plate + probe + chrome + hud + intro;
 }
@@ -115,6 +141,8 @@ export function stageJson() {
       H: P.H, L: P.L,
       layers: Object.fromEntries(BEATS.filter((b) => b.layer).map((b) => [b.layer, P.reveal(b.id)])),
       helix: P.helix,
+      expand: P.expand,
+      live: P.live,
     };
   }
   return out;

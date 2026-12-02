@@ -4,6 +4,53 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-01 · M3, scenes 2 to 5 live: the dots flow
+
+### What Tomás asked
+
+"If you reduce things to dots, use the dots: make them flow." Until now scenes 2 to 5 were still halftone posters, dissolving in through a dot mask. They are now drawn live by the same canvas, using the same dots as the hero.
+
+### What was built
+
+One set of dots is carried through the story. Every position is a pure function of the scroll position and the clock, so scrolling back plays the story backwards. The ranges live in `lib/stage-plan.ts` (`live`), shared with the CSS that hands over at the end.
+
+- **Dive.** The camera flies from the hero view to the left ventricle's free wall. Ahead of it the dots part around its path (d' = √(d² + R²) in the plane across the view axis: a clean opening with no pile-up), and the beat settles to a hold.
+- **Fibres.** The surface blows open past the camera, each dot on its own delay. The wall's 693 fibre trails (12k dots on phones, 38k on desktop) grow outer layers first. Their dots **flow along each fibre** like a conveyor: every dot moves one spacing (1 mm) along its trail and hands over to the next, so trails stream without any dot blinking. All trails flow the same way round, oriented against a direction at +10° of helix angle, which no fibre between −60° and +80° is perpendicular to. The depth peels from the outside of the wall to the inside, and the readout follows the same range.
+- **Images to motion.** The camera backs out. The half in front of the four-chamber plane flows off toward the viewer. On the plane the cine MRI is redrawn as **material points**: `tools/build_scenes.py` lays 3,020 dots on the frame where the left ventricle is fullest and carries them through the clip's single cardiac cycle with Farnebäck optical flow. Each path is kept to its first five harmonics, so the loop closes and the jitter goes; each frame's displacement is smoothed over its neighbours, so tissue moves together instead of clumping; and each dot's brightness is read from the clip where the dot now is. 16 frames go into a float texture and the vertex stage interpolates them. 101 comets (the dots that travel furthest, one per 26 px cell) trail four ghosts behind them along their own paths, Ice over a Plate halo. 59 KB gzipped.
+- **Drain.** The MRI goes and the heart closes. Every dot falls on its own arc, the lowest first. 2,048 of them (1,152 on phones) **land exactly where the PINN poster draws its grid**: the canvas reads that picture's box, `object-fit` and `object-position`, unprojects each cell onto a plane facing the camera, and sizes each landed dot to that poster's residual dot. A 50/50 blend of the canvas and the poster at the hand-over shows single, sharp dots, so the hand-over doesn't jump; the labels and the u(x) row arrive with the poster.
+- **The text and the dots.** The dots shrink to nothing as they near each block of text (a 96 px halftone ramp, computed per dot from its projected position) instead of stopping at the edge of a box. The text keeps its Plate backing for legibility (and for axe, which can't see the clipped plate behind it), but with no dots left at its edge the backing never shows as a box.
+- The scene posters (dive, fibres, motion, drain) are neither fetched nor shown once the live scenes are ready; they stay the fallback (reduced motion, no WebGPU or WebGL, data not loaded yet). The MRI caption has a second version for the live scene: "dots that move with the optical flow … frame by frame; the comets follow the dots that move most". The poster's caption still describes its end-diastole-to-end-systole arrows.
+
+### Problems found while checking, and the fixes
+
+- **Every dot on the site was a square**, the hero's included since M2: the round-dot alpha did nothing without alpha-to-coverage. All dot materials now use it (MSAA 4×). Round dots carry less ink than squares (the hero measured 0.092 of full coverage against the poster's 0.133), so the surface dots grew by √(0.133/0.092) ≈ 1.2: the live hero now measures 0.131 against the poster's 0.133, and the hand-over from poster to live doesn't change its tone.
+- **The story's data was fetched every frame** (one test fired 588 requests and took the local server down with "too many open files"). The first-frame check read `canvas.dataset.live`, which is an empty string, so it never became true. It's a boolean now; the data loads once.
+- **The plate went Mist** in the scenes: its blue had come from the poster layers' own backgrounds. The plate carries Plate in live mode.
+- **The text's Plate backing cut a hard rectangle into the dots** (the card look again). Replaced by the ramp above.
+- **The helix readout sat under the dots**: it moved above the canvas.
+- **A 124 ms frame on first sight of the trails and the MRI** (shader pipelines compiling mid-scroll): all scene pipelines are compiled when the story loads. Worst frame afterwards: 32 ms on a phone at 4× CPU.
+- **On phones the MRI was never seen.** The beats are compressed there and the texts long, so the slice peaked after its text had scrolled up over the scene's half of the screen. Phones run the later scenes 46svh earlier, while their text is still low.
+- **The phone text lost its side padding** (the desktop scene-text rule outranked the stacked one): restored.
+- The motion camera sat too close (the slice overflowed the top): 45% further back. Trail dots were bubbly (smaller now, and capped near the camera). The MRI's tone curve drops the grey around the heart, so the chambers and the septum read.
+
+### Measured (production build)
+
+| Check | Result |
+|---|---|
+| Lighthouse, home | mobile 99 (LCP 1.8 s, TBT 80 ms, CLS 0.001), desktop 100 (LCP 0.5 s); a11y / BP / SEO 100 on both |
+| Transfer, home, as loaded by Lighthouse | mobile 1,225 KB (budget 1.5 MB), desktop 1,529 KB (budget 3 MB); the story adds 4.8 KB (scenes.json), 61 KB (motion), 65 KB (trails, plus 138 KB on desktop), after the hero has drawn |
+| Frame times, scrolling the whole story through the drain | desktop median 4.2 ms, p95 4.8 ms, max 17.6 ms, none over 20 ms; phone (DPR 3, 4× CPU) median 11.7 ms, p95 19.4 ms, max 32 ms, 17 of 480 frames over 20 ms |
+| Anti-pattern checklist | clean |
+
+### Deviations and what's left
+
+- The camera path is the poster bake's keyframes (hero, dive, fibres, motion, drain), eased between: no Blender export.
+- Not built yet from the plan's scene notes: combing the fibre trails with the pointer, and dragging the base along the long axis to scrub the MRI's phase. The MRI loops at 1.5 s per cycle.
+- Scene 6 (the PINN grid) is still the poster after the hand-over; it becomes the live trainer in M4.
+- On phones the scenes share the screen with long text blocks; the MRI shows between two texts and is small there.
+
+---
+
 ## 2026-12-01 · M2, the live heart
 
 ### What was built

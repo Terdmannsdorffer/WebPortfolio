@@ -8,7 +8,12 @@
 import { initDemoPlates } from './demo-plates';
 
 type Range = [number, number];
-interface Timeline { H: number; L: number; layers: Record<string, Range>; helix: Range }
+interface Timeline {
+  H: number; L: number; layers: Record<string, Range>; helix: Range; expand: Range;
+  live: { dive: Range; hold: Range; through: Range; fibresCam: Range; back: Range; cut: Range; mri: Range; out: Range; fall: Range; exit: Range };
+}
+// scenes 2 to 5 drawn live by the canvas: their posters are neither shown nor fetched
+const LIVE_SCENES = ['dive', 'fibres', 'motion', 'drain'];
 
 const plan = JSON.parse(document.getElementById('stage-plan')!.textContent!) as { wide: Timeline; narrow: Timeline; helix: { rho: number[]; deg: (number | null)[] } };
 const story = document.getElementById('story')!;
@@ -56,7 +61,7 @@ else addEventListener('load', whenSettled, { once: true });
 // ---------------------------------------------------------------- the live heart
 const stageEl = document.querySelector<HTMLElement>('.stage')!;
 const capable = 'gpu' in navigator || !!document.createElement('canvas').getContext('webgl2');
-let heart: { setActive(on: boolean): void } | null = null;
+let heart: { setActive(on: boolean): void; setProgress(p: number, T: Timeline): void; scenes: boolean } | null = null;
 let heartStarted = false;
 function startHeart(T: Timeline) {
   heartStarted = true;
@@ -115,8 +120,10 @@ function update() {
   const p = Math.max(0, Math.min(1, -r.top / span));
   const inView = r.bottom > 0 && r.top < innerHeight;
 
+  const live = !!heart?.scenes;
   for (const l of layers) {
     const range = T.layers[l.name];
+    if (live && LIVE_SCENES.includes(l.name)) continue;
     if (mayLoad && !l.loaded && l.img && range && p > range[0] - 0.08) {
       const img = l.img;
       l.el.querySelectorAll<HTMLSourceElement>('source[data-srcset]').forEach((so) => { so.srcset = so.dataset.srcset!; });
@@ -127,9 +134,12 @@ function update() {
   }
 
   // the heart starts once the page may load more, while the hero can still be seen
+  // and runs while the hero can be seen, or, once the live scenes are ready, until the PINN poster
+  // has taken over from it
   const heroUntil = T.layers.dive[1];
   if (mayLoad && !heartStarted && capable && p < heroUntil) startHeart(T);
-  heart?.setActive(inView && p <= heroUntil + 0.002);
+  heart?.setProgress(p, T);
+  heart?.setActive(inView && p <= (live ? T.live.exit[1] : heroUntil) + 0.002);
 
   if (hud && hudValue) {
     const [a, b] = T.helix;

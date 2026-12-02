@@ -213,7 +213,8 @@ const jsonLd = {
         <div class="beat-text">
           <h2 id="motion-title" class="display">From images to motion.</h2>
           <p>From February to August 2026 I was a visiting researcher in Federica Caforio's group at the University of Graz, and we still work together. I worked on PINN architectures that estimate how the heart moves from images like this one, in JAX.</p>
-          <p class="caption">A cine MRI of a heart with an old inferior infarct: four chambers in one slice, drawn in dots. The arrows are optical flow measured on this MRI between the frames where the left ventricle is fullest and emptiest, not a model's output. MRI: Doregan, Wikimedia Commons, CC BY-SA 4.0, redrawn in dots.</p>
+          <p class="caption poster-caption">A cine MRI of a heart with an old inferior infarct: four chambers in one slice, drawn in dots. The arrows are optical flow measured on this MRI between the frames where the left ventricle is fullest and emptiest, not a model's output. MRI: Doregan, Wikimedia Commons, CC BY-SA 4.0, redrawn in dots.</p>
+          <p class="caption live-caption">A cine MRI of a heart with an old inferior infarct: four chambers in one slice, drawn in dots that move with the optical flow measured on this MRI, frame by frame; the comets follow the dots that move most. None of it is a model's output. MRI: Doregan, Wikimedia Commons, CC BY-SA 4.0, redrawn in dots.</p>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="motion" alt={SCENES[2].alt} /></figure>
       </section>
@@ -378,6 +379,7 @@ const jsonLd = {
   .beat h2.display { font-size: var(--step-5); }
   .beat-text > p { margin-top: var(--space-l); max-width: 44ch; }
   .beat-text > p.caption { max-width: 52ch; }
+  .live-caption { display: none; }
   .engraving { margin-top: var(--space-2xl); max-width: 26rem; }
   .engraving.narrow { max-width: 20rem; }
   .engraving img { width: 100%; height: auto; }
@@ -456,6 +458,14 @@ const jsonLd = {
       }
       .heart-canvas[data-live] { opacity: 1; }
       .stage[data-live] .hero-frame { visibility: hidden; }
+      /* with the live scenes running, their posters never show: the canvas draws scenes 2 to 5 */
+      .stage[data-scenes] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain) { visibility: hidden !important; }
+      .stage[data-scenes] .stage-plate { background: var(--plate); }
+      #story[data-scenes] .poster-caption { display: none; }
+      #story[data-scenes] .live-caption { display: block; }
+      /* the live dots make room for the words themselves: they shrink to nothing at the edge of each
+         text block (a halftone ramp, src/three/heart.ts), so the Plate backing the words keep for
+         legibility has no dots left to cut and never shows as a box */
       .plate-probe { display: block; position: absolute; visibility: hidden; pointer-events: none; inset: var(--hy0) var(--hx1) var(--hy1) var(--hx0); }
       .layer-hero .heart-cap { left: calc(var(--hx0) + clamp(20px, 2.4vw, 40px)); right: auto; bottom: calc(var(--hy1) + clamp(14px, 1.8vw, 28px)); max-width: 27ch; }
       .art { position: absolute; top: 0; bottom: 0; left: 34%; right: 0; }
@@ -468,7 +478,7 @@ const jsonLd = {
       .layer-fluid canvas { touch-action: pan-y; cursor: crosshair; }
 
       .hud-helix {
-        display: block; position: absolute; right: var(--edge); bottom: 8svh; z-index: 2;
+        display: block; position: absolute; right: var(--edge); bottom: 8svh; z-index: 6;
         color: var(--ice); width: min(26rem, 40%);
         background: var(--plate); padding: 14px 18px 16px; margin: -14px -18px;   /* a knock-out: the dots stop under the readout */
       }
@@ -532,6 +542,7 @@ const jsonLd = {
           padding: 18px var(--edge) 22px;
         }
         .beat-text :focus-visible { outline-color: var(--ice); }
+        .beat-scene .beat-text { padding: 18px var(--edge) 22px; }
         .beat-demo .beat-text, .beat-intro .beat-text { color: var(--ice); }
         .beat-demo .button { background: var(--ice); color: var(--plate); }
         .beat-intro .beat-text { top: 58svh; padding-top: 22px; }

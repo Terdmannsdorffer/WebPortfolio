@@ -21,8 +21,8 @@ async function inflate(buf: ArrayBuffer): Promise<ArrayBuffer> {
   return new Response(stream).arrayBuffer();
 }
 
-export async function fetchBytes(file: string, signal?: AbortSignal): Promise<Uint8Array> {
-  const res = await fetch(BASE + file, { signal });
+export async function fetchBytes(file: string, signal?: AbortSignal, base = BASE): Promise<Uint8Array> {
+  const res = await fetch(base + file, { signal });
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
   return new Uint8Array(await inflate(await res.arrayBuffer()));
 }
@@ -68,6 +68,52 @@ export function decodeSurface(raw: Uint8Array, n: number, dots: Dots, offset: nu
     dots.kind[(offset + i) * 2] = kind;
     dots.kind[(offset + i) * 2 + 1] = l & 128 ? 1 : 0;
   }
+}
+
+export interface Wall { pos: Float32Array; tan: Float32Array; rho: Float32Array; count: number }
+
+/** Decode one file of wall trails (fibres scene): positions, the fibre tangent, depth rho
+ *  (0 inside, 1 outside). `flip` orients each tangent so that all trails flow the same way. */
+export function decodeWall(raw: Uint8Array, n: number, w: Wall, offset: number, flip: [number, number, number]) {
+  positions(raw, n, w.pos, offset);
+  const i8 = new Int8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  const base = 6 * n;
+  for (let i = 0; i < n; i++) {
+    const j = offset + i;
+    octDecode(i8[base + i], i8[base + n + i], w.tan, j);
+    if (w.tan[j * 3] * flip[0] + w.tan[j * 3 + 1] * flip[1] + w.tan[j * 3 + 2] * flip[2] < 0) {
+      w.tan[j * 3] *= -1; w.tan[j * 3 + 1] *= -1; w.tan[j * 3 + 2] *= -1;
+    }
+  }
+  const r = base + 2 * n;
+  for (let i = 0; i < n; i++) w.rho[offset + i] = raw[r + i] / 255;
+}
+
+/** The MRI's material points (motion scene, see tools/build_scenes.py): rest positions in image
+ *  pixels, and a texture's worth of (dx, dy, brightness) per dot (rows) and frame (columns). */
+export function decodeMotion(raw: Uint8Array, N: number, F: number) {
+  const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const i8 = new Int8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  const rest = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) {
+    rest[i * 2] = dv.getUint16(i * 2, true) / 8;
+    rest[i * 2 + 1] = dv.getUint16(2 * N + i * 2, true) / 8;
+  }
+  const tex = new Float32Array(F * N * 4);
+  const ax = new Int32Array(N), ay = new Int32Array(N), al = new Int32Array(N);
+  const wrap = (v: number) => ((v + 128) & 255) - 128;
+  let o = 4 * N;
+  for (let k = 0; k < F; k++) {
+    for (let i = 0; i < N; i++) {
+      ax[i] = wrap(ax[i] + i8[o + i]);
+      ay[i] = wrap(ay[i] + i8[o + N + i]);
+      al[i] = wrap(al[i] + i8[o + 2 * N + i]);
+      const t = (i * F + k) * 4;
+      tex[t] = ax[i] / 2; tex[t + 1] = ay[i] / 2; tex[t + 2] = (al[i] & 255) / 255; tex[t + 3] = 1;
+    }
+    o += 3 * N;
+  }
+  return { rest, tex };
 }
 
 /** The occluder mesh: u32 nV, u32 nT, i16 x nV*3, u16 x nT*3. */

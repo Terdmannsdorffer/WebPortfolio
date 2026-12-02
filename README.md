@@ -67,9 +67,11 @@ Everything in `public/data`, `public/posters`, `public/og`, `public/fonts` and `
 
 3. **Posters.** `python tools/bake_posters.py` renders every scene's poster (desktop, a DPR-1 variant, mobile) from the same dots and camera keys, trains the PINN shown in scene 6 (PyTorch, CUDA if present) and writes `src/data/posters.json` with the real numbers the page quotes.
 
-4. **Pictures and share images.** `python tools/prepare_media.py` (duotones, avatar) and `python tools/build_og.py`.
+4. **Live scenes.** `python tools/build_scenes.py` writes `public/data/scenes.json` and `public/data/motion.bin`: the cine MRI's dots tracked through its one cardiac cycle with optical flow (smoothed in time and space so the loop closes and tissue moves together), the map from the MRI onto the four-chamber plane, the comets, and the PINN grid the drain lands on, with its dot sizes. It re-runs the poster PINN (about 40 s), so the landing matches the PINN poster exactly.
 
-5. **Demo-plate posters** are captured from the live renderers: run `npm run dev`, open the home page, and call `window.__demoStill(name, w, h)` (dev only) for `rag`, `fno`, `fluid`, `optim`; save as AVIF into `public/posters/demos/` and update `src/data/demo-posters.json`.
+5. **Pictures and share images.** `python tools/prepare_media.py` (duotones, avatar) and `python tools/build_og.py`.
+
+6. **Demo-plate posters** are captured from the live renderers: run `npm run dev`, open the home page, and call `window.__demoStill(name, w, h)` (dev only) for `rag`, `fno`, `fluid`, `optim`; save as AVIF into `public/posters/demos/` and update `src/data/demo-posters.json`.
 
 ## Deploying
 

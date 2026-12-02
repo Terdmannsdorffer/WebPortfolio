@@ -1,12 +1,24 @@
-/* The live heart: the Rodero et al. 2021 average heart as halftone dots, three.js
-   WebGPURenderer (WebGL 2 when WebGPU is missing), every material in TSL.
+/* The live heart and the story it carries: the Rodero et al. 2021 average heart as halftone
+   dots, three.js WebGPURenderer (WebGL 2 when WebGPU is missing), every material in TSL.
 
    Dots are PointsNodeMaterial on an instanced Sprite (camera-facing quads; a Points object
-   is limited to 1px points on WebGPU). Their radius follows N.L like the posters, their colour
-   follows where they are on screen (Halftone on the plate and the band, Plate blue on Mist),
-   and the beat is a kinematic model in the vertex stage: the atria first, then the ventricles
-   twist, the base descends toward the apex and the wall thickens inward. A depth-only pass of
-   a decimated surface, deformed by the same function, hides the dots behind.
+   is limited to 1px points on WebGPU). A sprite of size S draws a round dot of radius 0.44 S.
+   Their radius follows N.L like the posters, their colour follows where they are on screen
+   (Halftone on the plate and the band, Plate blue on Mist), and the beat is a kinematic model
+   in the vertex stage: the atria first, then the ventricles twist, the base descends toward the
+   apex and the wall thickens inward. A depth-only pass of a decimated surface, deformed by the
+   same function, hides the dots behind.
+
+   The story (scenes 2 to 5) moves the same dots. Everything is a pure function of the scroll
+   position and the clock, so scrolling back plays it backwards:
+     dive     the camera flies to the left ventricle's free wall; the dots part around its path
+     fibres   the surface blows open; the wall's fibre trails grow, outer layers first, and their
+              dots flow along each fibre; the depth moves from the outside of the wall inward
+     motion   the front half flows off the four-chamber plane; the cine MRI is redrawn on the plane
+              in dots that move with the tissue (optical flow), comets trace the motion
+     drain    every dot falls on its own arc; the collocation set lands on the PINN poster's grid,
+              at that poster's dot sizes, so the hand-over to it doesn't jump
+   Ranges come from lib/stage-plan.ts (`live`), shared with the CSS that hands over at the end.
 
    Interactions (the hit area is a DOM slider in the hero plate):
      click or tap      +10 bpm, relaxing back to 60
@@ -15,14 +27,21 @@
      keyboard          + or - change the rate, Enter squeezes */
 import * as THREE from 'three/webgpu';
 import {
-  Fn, uniform, vec2, vec3, vec4, float, instancedBufferAttribute, positionLocal, normalLocal, uv, screenUV,
+  Fn, uniform, vec3, vec4, float, int, ivec2, instancedBufferAttribute, positionLocal, normalLocal, uv, screenUV,
   normalize, dot, max, min, clamp, smoothstep, mix, length, hash, instanceIndex, select, cos, sin, cross,
-  abs, fract, floor, modelViewMatrix, positionView, step,
+  abs, fract, floor, modelViewMatrix, positionView, step, sqrt, mod, textureLoad, vec2, cameraProjectionMatrix,
 } from 'three/tsl';
-import { decodeOccluder, decodeSurface, fetchBytes, type Dots, type Manifest } from './points';
+import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, type Dots, type Manifest, type Wall } from './points';
 
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
+const DOT = 1 / 0.44;                             // sprite size per px of dot radius (see above)
 const LOG = (...a: unknown[]) => { if (import.meta.env.DEV) console.debug('[heart]', ...a); };
+
+type R = [number, number];
+export interface Timeline {
+  expand: R; helix: R;
+  live: { dive: R; hold: R; through: R; fibresCam: R; back: R; cut: R; mri: R; out: R; fall: R; exit: R };
+}
 
 export interface HeartHost {
   stage: HTMLElement;
@@ -36,6 +55,12 @@ export interface HeartHost {
   name: HTMLElement;
   phone: boolean;
 }
+
+interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number }
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const ramp = (p: number, r: R) => clamp01((p - r[0]) / Math.max(1e-6, r[1] - r[0]));
+const ease = (x: number) => x * x * (3 - 2 * x);
 
 export async function startHeart(host: HeartHost) {
   const { canvas } = host;
@@ -53,7 +78,7 @@ export async function startHeart(host: HeartHost) {
     fetch('/data/camera.json').then((r) => r.json()),
   ]);
   const mmpu = manifest.frame.mmPerUnit;
-  const A = manifest.anatomy;
+  const A = manifest.anatomy as Manifest['anatomy'] & { freeWall: number[] };
   const regions = manifest.surface.label.regions;
   const levels = manifest.surface.levels;
   // detail follows the heart's size on screen: the 200k level only where the plate is tall enough
@@ -67,6 +92,8 @@ export async function startHeart(host: HeartHost) {
   const posAttr = new THREE.InstancedBufferAttribute(dots.pos, 3);
   const nrmAttr = new THREE.InstancedBufferAttribute(dots.nrm, 3);
   const kindAttr = new THREE.InstancedBufferAttribute(dots.kind, 2);
+  const cell = new Float32Array(capacity * 4);    // drain: where a dot lands (xyz) and its size there (w; 0 = it falls through)
+  const cellAttr = new THREE.InstancedBufferAttribute(cell, 4);
   let level = -1, loading = false;
   let onLevel: () => void = () => {};
   async function loadLevel(k: number) {
@@ -107,10 +134,23 @@ export async function startHeart(host: HeartHost) {
   const uBandTop = uniform(1e6);
   const uIn = uniform(new THREE.Color('#C9D1ED'));
   const uOut = uniform(new THREE.Color('#2950DB'));
+  const uIce = uniform(new THREE.Color('#EEF2FF'));
   const uDown = uniform(new THREE.Vector3(0, 0, -1));
   const uFall = uniform(0.3);
   const uDrip = uniform(1);
   const uClip = uniform(0);   // 1 when the plates are stacked: the drips stop at the plate's edge
+  // the story
+  const uCamPos = uniform(new THREE.Vector3());
+  const uCamFwd = uniform(new THREE.Vector3(0, 0, -1));
+  const uPart = uniform(0);                       // the opening around the camera's path, as tan(half-angle)
+  const uSurf = uniform(1);                       // 1: the surface whole; 0: blown away
+  const uCut = uniform(0);                        // the front half flowing off the four-chamber plane
+  const uPlaneN = uniform(new THREE.Vector3(0, -1, 0));
+  const uPlaneC = uniform(new THREE.Vector3());
+  const uDrain = uniform(0);
+  const uUp = uniform(new THREE.Vector3(0, 0, 1));
+  const uUpMin = uniform(-1), uUpMax = uniform(1);
+  const uFallG = uniform(3.6);
 
   // the beat, shared by the dots, the drips and the occluder
   const deform = Fn(([p, kind, cav]: any[]) => {
@@ -150,23 +190,66 @@ export async function startHeart(host: HeartHost) {
     return select(onLight, uIn, uOut);
   });
   const roundDot = Fn(() => smoothstep(0.5, 0.38, length(uv().sub(0.5))));
+  // the text that crosses the scenes: dots shrink to nothing as they near it, a halftone ramp
+  // (no box behind the words). Up to three rectangles in stage px: x0, y0, x1, y1.
+  const OFF = new THREE.Vector4(-1e5, -1e5, -1e5 + 1, -1e5 + 1);
+  const uKO = [0, 1, 2].map(() => uniform(OFF.clone()));
+  const clearOfText = Fn(() => {
+    const clip = cameraProjectionMatrix.mul(vec4(positionView, 1));
+    const ndc = clip.xy.div(clip.w);
+    const px = vec2(ndc.x.mul(0.5).add(0.5).mul(uCanvas.x), float(0.5).sub(ndc.y.mul(0.5)).mul(uCanvas.y));
+    let f: any = float(1);
+    for (const u of uKO) {
+      const q = abs(px.sub(u.xy.add(u.zw).mul(0.5))).sub(u.zw.sub(u.xy).mul(0.5));
+      f = f.mul(smoothstep(0, 96, length(max(q, 0)).add(min(max(q.x, q.y), 0))));
+    }
+    return f;
+  });
 
   // ---------------------------------------------------------------- dots
   const aPos = instancedBufferAttribute(posAttr);
   const aNrm = instancedBufferAttribute(nrmAttr);
   const aKind = instancedBufferAttribute(kindAttr);
-  const dotsMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false });
+  const aCell = instancedBufferAttribute(cellAttr);
+  const dotsMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true });
+  const id = float(instanceIndex);
   const beatPos = deform(aPos, aKind.x, aKind.y);
-  const seed = float(instanceIndex).add(floor(uTime.mul(14)).mul(7919));
+  const seed = id.add(floor(uTime.mul(14)).mul(7919));
   const jitter = vec3(hash(seed), hash(seed.add(101)), hash(seed.add(211))).sub(0.5).mul(0.014).mul(uFib);
-  dotsMat.positionNode = beatPos.sub(uSqDir.mul(dot(beatPos, uSqDir).mul(0.22).mul(uSqueeze))).add(jitter);
+  const P0 = beatPos.sub(uSqDir.mul(dot(beatPos, uSqDir).mul(0.22).mul(uSqueeze))).add(jitter);
+  // dive: the dots part around the camera's path (d' = sqrt(d^2 + R^2), a clean opening with no
+  // pile-up); as the surface blows away, each dot's opening grows past the edge of the view
+  const rel = P0.sub(uCamPos);
+  const ahead = dot(rel, uCamFwd);
+  const lat = rel.sub(uCamFwd.mul(ahead));
+  const dLat = length(lat).add(1e-5);
+  const gone = float(1).sub(smoothstep(hash(id.mul(1.37).add(17)).mul(0.6), hash(id.mul(1.37).add(17)).mul(0.6).add(0.4), uSurf));
+  const open = uPart.add(gone.mul(gone).mul(2.2)).mul(max(ahead, 0));
+  const dOpen = sqrt(dLat.mul(dLat).add(open.mul(open)));
+  const P1 = select(ahead.greaterThan(0), uCamPos.add(uCamFwd.mul(ahead)).add(lat.div(dLat).mul(dOpen)), P0);
+  const partShrink = clamp(dLat.div(dOpen), 0.55, 1);
+  // motion: the half in front of the four-chamber plane flows off toward the viewer
+  const front = step(0, dot(P1.sub(uPlaneC), uPlaneN));
+  const cutK = clamp(uCut.mul(1.6).sub(hash(id.add(311)).mul(0.6)), 0, 1).mul(front);
+  const P2 = P1.add(uPlaneN.mul(cutK.mul(cutK).mul(0.9)));
+  // drain: each dot falls on its own arc, the lowest first; the collocation set lands on its cell
+  const hgt = clamp(dot(P2, uUp).sub(uUpMin).div(uUpMax.sub(uUpMin)), 0, 1);
+  const delay = hgt.mul(0.7).add(hash(id.add(911)).mul(0.12));
+  const tl = clamp(uDrain.mul(1.25).sub(delay).div(0.4), 0, 1);
+  const fallen = P2.sub(uUp.mul(uFallG.mul(tl.mul(tl))));
+  const lands = step(0.001, aCell.w);
+  const e0 = clamp(tl.sub(0.35).div(0.65), 0, 1);
+  const land = e0.mul(e0).mul(float(3).sub(e0.mul(2))).mul(lands);
+  dotsMat.positionNode = mix(fallen, aCell.xyz, land);
   dotsMat.sizeNode = Fn(() => {
     const n = normalize(modelViewMatrix.mul(vec4(aNrm, 0)).xyz);
     const toEye = normalize(positionView.negate());
     const facing = dot(n, toEye);
     const b = clamp(dot(n, uLight), 0, 1).mul(0.86).add(0.14);
     const rim = clamp(facing.mul(2.5).add(0.35), 0, 1);
-    return float(0.95).mul(uSpacing).mul(b).mul(rim).mul(uFocal).div(positionView.z.negate()).mul(step(-0.05, facing));
+    const shaded = float(1.14).mul(uSpacing).mul(b).mul(rim).mul(uFocal).div(positionView.z.negate()).mul(step(-0.05, facing));
+    const story = partShrink.mul(float(1).sub(gone)).mul(float(1).sub(smoothstep(0.25, 1, cutK)));
+    return mix(shaded.mul(story), aCell.w, land).mul(clearOfText());
   })();
   dotsMat.colorNode = placeColour();
   dotsMat.opacityNode = roundDot();
@@ -194,12 +277,12 @@ export async function startHeart(host: HeartHost) {
   const dripSrcAttr = new THREE.InstancedBufferAttribute(dripSrc, 3);
   const dripKindAttr = new THREE.InstancedBufferAttribute(dripKind, 2);
   const dripMetaAttr = new THREE.InstancedBufferAttribute(dripMeta, 2);
-  const dripMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false });
+  const dripMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true });
   const aSrc = instancedBufferAttribute(dripSrcAttr), aDK = instancedBufferAttribute(dripKindAttr), aMeta = instancedBufferAttribute(dripMetaAttr);
   const life = fract(uTime.div(2.8).add(aMeta.x));
   const tt = clamp(life.sub(aMeta.y.mul(0.03)), 0, 1);
   dripMat.positionNode = deform(aSrc, aDK.x, aDK.y).add(uDown.mul(uFall.mul(tt.mul(tt))));
-  dripMat.sizeNode = float(0.95).mul(uSpacing).mul(uFocal).div(positionView.z.negate())
+  dripMat.sizeNode = float(1.14).mul(uSpacing).mul(uFocal).div(positionView.z.negate())
     .mul(float(1).sub(tt).mul(float(1).sub(aMeta.y.mul(0.28)))).mul(uDrip).mul(step(0.002, tt));
   dripMat.colorNode = placeColour();
   dripMat.opacityNode = roundDot().mul(float(1).sub(uClip.mul(step(0, plateDist()))));
@@ -211,16 +294,36 @@ export async function startHeart(host: HeartHost) {
   const scene = new THREE.Scene();
   scene.add(occMesh, dotsMesh, dripMesh);
 
-  // ---------------------------------------------------------------- camera, matched to the poster
-  const key = cams.keys.hero;
-  const camera = new THREE.PerspectiveCamera(key.fov, 1, 0.05, 40);
-  const target = new THREE.Vector3(...key.target);
-  const eye = new THREE.Vector3(...key.pos);
-  if (host.phone) eye.sub(target).multiplyScalar(4.2 / 4.35).add(target);   // the mobile poster's distance
-  camera.position.copy(eye);
-  camera.up.set(...(key.up as [number, number, number]));
-  camera.lookAt(target);
-  camera.updateMatrixWorld();
+  // ---------------------------------------------------------------- camera keys and framing
+  const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+  const keyOf = (k: { pos: number[]; target: number[]; up: number[]; fov: number }, scale = 1): Key => {
+    const target = v3(k.target);
+    return { pos: v3(k.pos).sub(target).multiplyScalar(scale).add(target), target, up: v3(k.up).normalize(), fov: k.fov };
+  };
+  const heroScale = host.phone ? 4.2 / 4.35 : 1;                         // the mobile poster's distance
+  const K = {
+    hero: keyOf(cams.keys.hero, heroScale),
+    dive: keyOf(cams.keys.dive),
+    fibres: keyOf(cams.keys.fibres),
+    motion: keyOf(cams.keys.motion, 1.45),                           // further back than the poster's: the slice whole, under the text's height
+    drain: keyOf(cams.keys.hero, heroScale),
+  };
+  const camera = new THREE.PerspectiveCamera(K.hero.fov, 1, 0.02, 40);
+  const pose: Key = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 30 };
+  function lerpKey(a: Key, b: Key, t: number) {
+    pose.pos.lerpVectors(a.pos, b.pos, t);
+    pose.target.lerpVectors(a.target, b.target, t);
+    pose.up.lerpVectors(a.up, b.up, t).normalize();
+    pose.fov = a.fov + (b.fov - a.fov) * t;
+  }
+  function applyPose(cam: THREE.PerspectiveCamera, k: Key) {
+    cam.position.copy(k.pos);
+    cam.up.copy(k.up);
+    cam.lookAt(k.target);
+    cam.fov = k.fov;
+    cam.updateMatrixWorld();
+  }
+  applyPose(camera, K.hero);
 
   function pickDrips() {
     // the lowest dots on screen, on the outside of the wall, drip
@@ -249,33 +352,243 @@ export async function startHeart(host: HeartHost) {
   pickDrips();
 
   // ---------------------------------------------------------------- layout
+  // The projection is a window onto a virtual picture (like the poster's): in the hero that
+  // picture is exactly the poster's box; once the plate has grown it is the part of the screen
+  // the scenes own (right of the text column, or above the text on stacked layouts).
   const stackedMq = matchMedia('(max-width: 1023px)');
+  const narrowMq = matchMedia('(max-width: 767px)');
+  const box = { w: 1, h: 1, hero: { x: 0, y: 0, w: 1, h: 1 }, scene: { x: 0, y: 0, w: 1, h: 1 } };
   function layout() {
     const c = host.stage.getBoundingClientRect();
     const w = Math.max(1, Math.round(c.width)), h = Math.max(1, Math.round(c.height));
     renderer.setSize(w, h, false);
     uCanvas.value.set(w, h);
+    box.w = w; box.h = h;
     const img = host.poster.getBoundingClientRect();
-    const iw = Math.max(1, img.width), ih = Math.max(1, img.height);
-    camera.aspect = iw / ih;
-    camera.setViewOffset(iw, ih, c.left - img.left, c.top - img.top, w, h);
-    camera.updateProjectionMatrix();
-    uFocal.value = (ih / 2) / Math.tan((camera.fov * Math.PI) / 360);
+    box.hero = { x: img.left - c.left, y: img.top - c.top, w: Math.max(1, img.width), h: Math.max(1, img.height) };
+    box.scene = stackedMq.matches
+      ? { x: 0, y: 0, w, h: h * (narrowMq.matches ? 0.53 : 0.57) }
+      : { x: w * 0.27, y: 0, w: w * 0.73, h };
     // drips fall about a fifth of the stage, toward the band. With the plates stacked, the text
     // plate sits under the heart instead: they fall half as far and stop at the plate's edge
     const stacked = stackedMq.matches;
-    uFall.value = (h * (stacked ? 0.11 : 0.22)) * 4.3 / uFocal.value;
+    const focalHero = (box.hero.h / 2) / Math.tan((K.hero.fov * Math.PI) / 360);
+    uFall.value = (h * (stacked ? 0.11 : 0.22)) * 4.3 / focalHero;
     uClip.value = stacked ? 1 : 0;
     const band = host.stage.querySelector('.band-wrap')?.getBoundingClientRect();
     uBandTop.value = band ? band.top - c.top : 1e6;
+    if (story) story.layout();
+  }
+  function frameCamera(cam: THREE.PerspectiveCamera, k: Key, e: number, lift: number) {
+    const H = box.hero, S = box.scene;
+    const x = H.x + (S.x - H.x) * e, w = H.w + (S.w - H.w) * e;
+    const hh = H.h + (S.h - H.h) * e, y = H.y + (S.y - H.y) * e - lift * hh;
+    applyPose(cam, k);
+    cam.aspect = w / hh;
+    cam.setViewOffset(w, hh, -x, -y, box.w, box.h);
+    cam.updateProjectionMatrix();
+    return (hh / 2) / Math.tan((k.fov * Math.PI) / 360);
   }
   function plateRect() {
     const c = host.stage.getBoundingClientRect(), r = host.probe.getBoundingClientRect();
     uRect.value.set(r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top);
     uRadius.value = parseFloat(getComputedStyle(host.probe).borderTopLeftRadius) || 0;
   }
+
+  // ---------------------------------------------------------------- the story (loaded after the hero runs)
+  let story: { layout(): void; update(s: StoryState): void } | null = null;
+  interface StoryState { trails: number; depth: number; mri: number; phase: number }
+
+  async function loadStory() {
+    const sc = await fetch('/data/scenes.json').then((r) => r.json());
+    const wallFiles = manifest.wall.files.slice(0, host.phone ? 1 : 2);
+    const [motionRaw, ...wallRaw] = await Promise.all([
+      fetchBytes(sc.motion.file, undefined, '/data/'),
+      ...wallFiles.map((f) => fetchBytes(f.file)),
+    ]);
+
+    // the fibre trails: every trail flows the same way round (a direction at +10 degrees of helix
+    // angle is never perpendicular to a fibre between -60 and +80)
+    const axis = v3(A.axis).normalize();
+    const free = v3(A.freeWall).addScaledVector(axis, -v3(A.freeWall).dot(axis)).normalize();
+    const circ = new THREE.Vector3().crossVectors(axis, free);
+    const flowRef = circ.clone().multiplyScalar(Math.cos(0.1745)).addScaledVector(axis, Math.sin(0.1745));
+    const nW = wallFiles.reduce((a, f) => a + f.count, 0);
+    const wall: Wall = { pos: new Float32Array(nW * 3), tan: new Float32Array(nW * 3), rho: new Float32Array(nW), count: nW };
+    wallFiles.forEach((f, i) => decodeWall(wallRaw[i], f.count, wall, f.first, [flowRef.x, flowRef.y, flowRef.z]));
+    const uDepth = uniform(1), uTrails = uniform(0), uWallSp = uniform(sc.fibres.spacing);
+    const aW = instancedBufferAttribute(new THREE.InstancedBufferAttribute(wall.pos, 3));
+    const aT = instancedBufferAttribute(new THREE.InstancedBufferAttribute(wall.tan, 3));
+    const aR = instancedBufferAttribute(new THREE.InstancedBufferAttribute(wall.rho, 1));
+    const wid = float(instanceIndex);
+    // a conveyor: every dot moves one spacing along its fibre and hands over to the next one, so
+    // the trail flows without any dot blinking
+    const phi = fract(uTime.mul(1.3).sub(dot(aW, aT).div(uWallSp)));
+    const wallMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true });
+    wallMat.positionNode = aW.add(aT.mul(uWallSp.mul(phi.sub(0.5))));
+    const depth = uDepth.sub(aR);                                 // > 0: deeper than the current layer
+    const layerVis = smoothstep(-0.05, -0.02, depth).mul(float(1).sub(smoothstep(0.13, 0.17, depth)));
+    const th = float(1).sub(aR).mul(0.55).add(hash(wid.add(5)).mul(0.1));
+    const grow = smoothstep(th, th.add(0.35), uTrails);
+    wallMat.sizeNode = min(float((0.25 / mmpu) * DOT * (host.phone ? 1.15 : 1)).mul(uFocal).div(positionView.z.negate()), 20)
+      .mul(clamp(float(1).sub(depth.div(0.16)), 0.22, 1)).mul(layerVis).mul(grow).mul(clearOfText());
+    wallMat.colorNode = placeColour();
+    wallMat.opacityNode = roundDot();
+    const wallMesh = new THREE.Sprite(wallMat);
+    wallMesh.count = nW;
+    wallMesh.frustumCulled = false;
+    wallMesh.renderOrder = 1;
+    wallMesh.visible = false;
+
+    // the MRI, as material points on the four-chamber plane
+    const M = sc.motion, F = M.frames, N = M.dots;
+    const { rest, tex } = decodeMotion(motionRaw, N, F);
+    const motionTex = new THREE.DataTexture(tex, F, N, THREE.RGBAFormat, THREE.FloatType);
+    motionTex.minFilter = motionTex.magFilter = THREE.NearestFilter;
+    motionTex.needsUpdate = true;
+    const uO = uniform(v3(M.origin)), uU = uniform(v3(M.u)), uV = uniform(v3(M.v));
+    uPlaneN.value.copy(v3(M.normal)); uPlaneC.value.copy(v3(M.centre));
+    const uMri = uniform(0), uPhase = uniform(0);
+    const pitchW = M.pitch * v3(M.u).length();
+    const at = Fn(([node, restUv, phase]: any[]) => {
+      const fk = fract(phase).mul(F);
+      const k0 = floor(fk);
+      const row = int(node);
+      const a = textureLoad(motionTex, ivec2(int(k0), row));
+      const b = textureLoad(motionTex, ivec2(int(mod(k0.add(1), float(F))), row));
+      const m = mix(a, b, fk.sub(k0));
+      const xy = restUv.add(m.xy);
+      return vec4(uO.add(uU.mul(xy.x)).add(uV.mul(xy.y)).add(uPlaneN.mul(0.006)), m.z);
+    });
+    const nodeIdx = new Float32Array(N).map((_, i) => i);
+    const aNode = instancedBufferAttribute(new THREE.InstancedBufferAttribute(nodeIdx, 1));
+    const aRest = instancedBufferAttribute(new THREE.InstancedBufferAttribute(rest, 2));
+    const mriMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true });
+    const here = at(aNode, aRest, uPhase);
+    mriMat.positionNode = here.xyz;
+    // blood is bright on this MRI and muscle dark: the curve drops the grey around the heart so
+    // the four chambers read, with the walls and the septum as the gaps between them
+    const tone = clamp(here.w.sub(0.27).div(0.33), 0, 1);
+    const mth = hash(float(instanceIndex).add(77)).mul(0.5);
+    mriMat.sizeNode = float(pitchW * 0.5 * 0.9 * DOT).mul(uFocal).div(positionView.z.negate())
+      .mul(sqrt(tone)).mul(smoothstep(mth, mth.add(0.5), uMri)).mul(clearOfText());
+    mriMat.colorNode = placeColour();
+    mriMat.opacityNode = roundDot();
+    const mriMesh = new THREE.Sprite(mriMat);
+    mriMesh.count = N;
+    mriMesh.frustumCulled = false;
+    mriMesh.renderOrder = 3;
+    mriMesh.visible = false;
+
+    // comets: the dots that move most, each with four ghosts behind it along its own path, in
+    // Ice over a Plate halo that cuts them out of the MRI
+    const C: number[] = M.comets, TRAILS = 5;
+    const cNode = new Float32Array(C.length * TRAILS), cRest = new Float32Array(C.length * TRAILS * 2), cK = new Float32Array(C.length * TRAILS);
+    C.forEach((node, i) => {
+      for (let k = 0; k < TRAILS; k++) {
+        const j = i * TRAILS + k;
+        cNode[j] = node; cRest[j * 2] = rest[node * 2]; cRest[j * 2 + 1] = rest[node * 2 + 1]; cK[j] = k;
+      }
+    });
+    const aCN = instancedBufferAttribute(new THREE.InstancedBufferAttribute(cNode, 1));
+    const aCR = instancedBufferAttribute(new THREE.InstancedBufferAttribute(cRest, 2));
+    const aCK = instancedBufferAttribute(new THREE.InstancedBufferAttribute(cK, 1));
+    const uComet = uniform(1);
+    const cometPos = at(aCN, aCR, uPhase.sub(aCK.mul(0.035))).xyz;
+    const cometR = float(4.4).sub(aCK.mul(0.62)).mul(uComet).mul(smoothstep(0.5, 1, uMri));
+    const mkComet = (halo: boolean) => {
+      const m = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true, depthTest: false });
+      m.positionNode = cometPos;
+      m.sizeNode = (halo ? cometR.add(2.2) : cometR).mul(DOT).mul(step(0.01, cometR)).mul(clearOfText());
+      m.colorNode = halo ? uOut : uIce;
+      m.opacityNode = roundDot();
+      const s = new THREE.Sprite(m);
+      s.count = C.length * TRAILS; s.frustumCulled = false; s.renderOrder = halo ? 4 : 5; s.visible = false;
+      return s;
+    };
+    const haloMesh = mkComet(true), cometMesh = mkComet(false);
+    scene.add(wallMesh, mriMesh, haloMesh, cometMesh);
+
+    // the drain: the collocation set lands where the PINN poster draws its grid
+    const D = sc.drain;
+    const gridCam = new THREE.PerspectiveCamera();
+    const pinnImg = host.stage.querySelector<HTMLImageElement>('.layer-pinn img');
+    function layoutGrid() {
+      for (let i = 0; i < cell.length; i++) cell[i] = 0;
+      if (!pinnImg) return;
+      const g = narrowMq.matches ? D.mobile : D.desktop;
+      const c = host.stage.getBoundingClientRect(), b = pinnImg.getBoundingClientRect();
+      const [pw, ph] = g.poster;
+      const s = Math.min(b.width / pw, b.height / ph);
+      const op = getComputedStyle(pinnImg).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+      const ox = b.left - c.left + (b.width - pw * s) * (op[0] ?? 0.5);
+      const oy = b.top - c.top + (b.height - ph * s) * (op[1] ?? 0.5);
+      const [fx0, fx1, fy0, fy1] = g.box;
+      const pitch = (fx1 - fx0) * pw / (g.nx - 1);
+      // the camera as it will be when they land
+      frameCamera(gridCam, K.drain, 1, liftOf());
+      const fwd = new THREE.Vector3(); gridCam.getWorldDirection(fwd);
+      const planeD = K.drain.target.clone().sub(gridCam.position).dot(fwd);
+      const v = new THREE.Vector3(), dir = new THREE.Vector3();
+      // the landing dots: level-0 dots facing the camera (they exist at every level), in random order
+      const n0 = levels[0].count, toCam = new THREE.Vector3(), cand: number[] = [];
+      for (let i = 0; i < n0; i++) {
+        toCam.set(gridCam.position.x - dots.pos[i * 3], gridCam.position.y - dots.pos[i * 3 + 1], gridCam.position.z - dots.pos[i * 3 + 2]);
+        if (toCam.x * dots.nrm[i * 3] + toCam.y * dots.nrm[i * 3 + 1] + toCam.z * dots.nrm[i * 3 + 2] > 0) cand.push(i);
+      }
+      let seedR = 1860;
+      const rnd = () => ((seedR = (seedR * 16807) % 2147483647) / 2147483647);
+      for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+      const total = Math.min(g.nx * g.nt, cand.length);
+      for (let k = 0; k < total; k++) {
+        const row = Math.floor(k / g.nx), col = k % g.nx;
+        const sx = ox + (fx0 * pw + col * pitch) * s;
+        const sy = oy + (fy1 * ph - row * (fy1 - fy0) * ph / (g.nt - 1)) * s;
+        v.set((sx / box.w) * 2 - 1, 1 - (sy / box.h) * 2, 0.5).unproject(gridCam);
+        dir.subVectors(v, gridCam.position).normalize();
+        const t = planeD / dir.dot(fwd);
+        const i = cand[k];
+        const rPoster = pitch * 0.5 * (0.16 + 0.84 * g.size[k] / 255) * 0.92;
+        cell[i * 4] = gridCam.position.x + dir.x * t;
+        cell[i * 4 + 1] = gridCam.position.y + dir.y * t;
+        cell[i * 4 + 2] = gridCam.position.z + dir.z * t;
+        cell[i * 4 + 3] = rPoster * s * DOT;
+      }
+      cellAttr.needsUpdate = true;
+      // the fall: "down" is the drain camera's down, heights measured along it
+      uUp.value.copy(K.drain.up);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n0; i++) {
+        const h = dots.pos[i * 3] * K.drain.up.x + dots.pos[i * 3 + 1] * K.drain.up.y + dots.pos[i * 3 + 2] * K.drain.up.z;
+        lo = Math.min(lo, h); hi = Math.max(hi, h);
+      }
+      uUpMin.value = lo; uUpMax.value = hi;
+    }
+    const uCometUnit = Math.min(box.w, box.h) / 900;
+    uComet.value = Math.max(0.7, uCometUnit);
+
+    story = {
+      layout() { layoutGrid(); uComet.value = Math.max(0.7, Math.min(box.w, box.h) / 900); },
+      update(s: StoryState) {
+        uTrails.value = s.trails; uDepth.value = s.depth; uMri.value = s.mri; uPhase.value = s.phase;
+        wallMesh.visible = s.trails > 0.001;
+        mriMesh.visible = haloMesh.visible = cometMesh.visible = s.mri > 0.001;
+      },
+    };
+    layoutGrid();
+    // compile every scene's pipeline now, while nothing depends on it, not on first sight mid-scroll
+    const later = [wallMesh, mriMesh, haloMesh, cometMesh];
+    later.forEach((m) => { m.visible = true; });
+    try { await renderer.compileAsync(scene, camera); } catch { /* compiled on first use instead */ }
+    later.forEach((m) => { m.visible = false; });
+    host.stage.dataset.scenes = '';
+    storyEl?.setAttribute('data-scenes', '');
+    needsFrame = true; kick();
+    LOG('story ready', nW, 'trail dots,', N, 'MRI dots,', C.length, 'comets');
+  }
+
   layout(); plateRect();
-  new ResizeObserver(() => { layout(); plateRect(); needsFrame = true; }).observe(host.stage);
+  new ResizeObserver(() => { layout(); plateRect(); needsFrame = true; kick(); }).observe(host.stage);
 
   // ---------------------------------------------------------------- the beat and its state
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -352,8 +665,64 @@ export async function startHeart(host: HeartHost) {
     needsFrame = true; kick();
   });
 
+  // ---------------------------------------------------------------- where the story is
+  let progress = 0;
+  let T: Timeline | null = null;
+  // lift: the drain frames the heart higher, so it falls into the grid below it
+  const liftOf = () => (stackedMq.matches ? 0.1 : 0.14);
+  function storyAt(p: number) {
+    const L = T?.live;
+    const expand = T ? ease(ramp(p, T.expand)) : 0;
+    if (!L || !story) {
+      frameCameraHero(expand);
+      return { hold: 0, trails: 0, depth: 1, mri: 0, cut: 0, surf: 1, part: 0, drain: 0, hero: true };
+    }
+    const back = ease(ramp(p, L.back)), out = ease(ramp(p, L.out));
+    lerpKey(K.hero, K.dive, ease(ramp(p, L.dive)));
+    const a = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone() };
+    lerpKey(a, K.fibres, ease(ramp(p, L.fibresCam)));
+    const b = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone() };
+    lerpKey(b, K.motion, back);
+    const c = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone() };
+    lerpKey(c, K.drain, out);
+    uFocal.value = frameCamera(camera, pose, expand, liftOf() * out);
+    const through = ease(ramp(p, L.through));
+    return {
+      hold: ease(ramp(p, L.hold)),
+      part: 0.38 * ease(ramp(p, L.dive)) * (1 - back),
+      surf: Math.min(1, 1 - through + back),
+      trails: through * (1 - back),
+      depth: T ? 1 - ramp(p, T.helix) : 1,
+      cut: ease(ramp(p, L.cut)) * (1 - out),
+      mri: ease(ramp(p, L.mri)) * (1 - out),
+      drain: ramp(p, L.fall),
+      hero: p < L.dive[0],
+    };
+  }
+  function frameCameraHero(expand: number) {
+    uFocal.value = frameCamera(camera, K.hero, expand, 0);
+  }
+
+  // ---------------------------------------------------------------- the text the dots make room for
+  const storyEl = host.stage.closest<HTMLElement>('#story');
+  const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene:not([data-beat="pinn"]) .beat-text, .hud-helix')] : [];
+  function knockOut(on: boolean) {
+    let k = 0;
+    if (on) {
+      const c = host.stage.getBoundingClientRect();
+      for (const el of koEls) {
+        if (k >= uKO.length) break;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > c.height || r.width === 0) continue;
+        if (el.classList.contains('hud-helix') && getComputedStyle(el).visibility === 'hidden') continue;
+        uKO[k++].value.set(r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top);
+      }
+    }
+    for (; k < uKO.length; k++) uKO[k].value.copy(OFF);
+  }
+
   // ---------------------------------------------------------------- loop
-  let active = true, running = false, last = 0, needsFrame = true;
+  let active = true, running = false, last = 0, needsFrame = true, drawn = false;
   const ft: number[] = [];
   let tierTimer = performance.now(), stepped = false;
 
@@ -367,15 +736,25 @@ export async function startHeart(host: HeartHost) {
       st.t += dt;
       st.phase = (st.phase + dt * st.bpm / 60) % 1;
     }
+    const S = storyAt(progress);
+    const beat = 1 - S.hold;
     let vent = st.paused ? 0 : ventCurve(st.phase), atr = st.paused ? 0 : atrCurve(st.phase);
     if (st.fib && !st.paused) { vent = 0.15 + 0.3 * noise(st.t * 1.7); atr = 0.2 + 0.4 * noise(st.t * 2.9 + 3); }
     // the squeeze is a spring
     st.sqV += ((st.sqTarget - st.sq) * 140 - st.sqV * 16) * dt;
     st.sq += st.sqV * dt;
-    uVent.value = vent; uAtr.value = atr; uFib.value = st.fib ? 1 : 0;
-    uSqueeze.value = Math.max(-0.4, Math.min(1.2, st.sq));
+    uVent.value = vent * beat; uAtr.value = atr * beat; uFib.value = st.fib ? beat : 0;
+    uSqueeze.value = Math.max(-0.4, Math.min(1.2, st.sq)) * beat;
     uTime.value = st.t;
-    uDrip.value = st.paused ? 0 : 1;
+    uDrip.value = st.paused || !S.hero ? 0 : 1;
+    uCamPos.value.copy(camera.position);
+    camera.getWorldDirection(uCamFwd.value);
+    uPart.value = S.part; uSurf.value = S.surf; uCut.value = S.cut; uDrain.value = S.drain;
+    occMesh.visible = S.surf > 0.999 && S.cut < 0.001 && S.drain < 0.001;
+    dripMesh.visible = S.hero;
+    dotsMesh.visible = S.surf > 0.001;
+    story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1 });
+    knockOut(!!story && !S.hero);
 
     const shown = `${Math.round(st.bpm)} bpm`;
     if (shown !== st.shown) {
@@ -384,12 +763,18 @@ export async function startHeart(host: HeartHost) {
       hit.setAttribute('aria-valuenow', String(Math.round(st.bpm)));
       hit.setAttribute('aria-valuetext', `${Math.round(st.bpm)} beats per minute${st.fib ? ', fibrillating' : ''}`);
     }
-    const stretch = Math.round((75 - 13 * vent) * 2) / 2;
+    const stretch = Math.round((75 - 13 * vent * beat) * 2) / 2;
     if (stretch !== lastStretch && !reduced) { host.name.style.fontStretch = `${stretch}%`; lastStretch = stretch; }
 
     plateRect();
     renderer.render(scene, camera);
-    if (!canvas.dataset.live) { canvas.dataset.live = ''; host.stage.dataset.live = ''; (window as any).__heartReady = true; }
+    if (!drawn) {
+      drawn = true;
+      canvas.dataset.live = ''; host.stage.dataset.live = ''; (window as any).__heartReady = true;
+      // the story's data waits until the hero has drawn and the page is idle again
+      const go = () => loadStory().catch((e) => console.warn('The live scenes are unavailable; their posters stay.', e));
+      'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1200);
+    }
 
     // detail: upgrade on idle when frames are cheap, step down when they are not
     ft.push(dt * 1000); if (ft.length > 120) ft.shift();
@@ -422,5 +807,7 @@ export async function startHeart(host: HeartHost) {
 
   return {
     setActive(on: boolean) { if (on !== active) { active = on; if (on) kick(); } },
+    setProgress(p: number, t: Timeline) { if (p !== progress || t !== T) { progress = p; T = t; needsFrame = true; kick(); } },
+    get scenes() { return !!story; },
   };
 }
