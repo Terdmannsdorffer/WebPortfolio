@@ -183,13 +183,15 @@ document.getElementById('btnClear').addEventListener('click', function(){
 var btnPause = document.getElementById('btnPause');
 btnPause.addEventListener('click', function(){
   paused = !paused;
-  btnPause.textContent = paused ? '▶ play' : '⏸ pause';
+  btnPause.textContent = paused ? 'Play' : 'Pause';
+  btnPause.setAttribute('aria-pressed', String(paused));
   btnPause.classList.toggle('on', paused);
 });
 var btnVort = document.getElementById('btnVort');
 btnVort.addEventListener('click', function(){
   vortOn = !vortOn;
-  btnVort.textContent = 'vorticity: ' + (vortOn ? 'on' : 'off');
+  btnVort.textContent = 'Vorticity: ' + (vortOn ? 'on' : 'off');
+  btnVort.setAttribute('aria-pressed', String(vortOn));
   btnVort.classList.toggle('on', vortOn);
 });
 
@@ -249,7 +251,7 @@ function loop(now){
   render();
   frames++;
   if(now - fpsT > 1000){
-    fpsEl.textContent = frames + ' fps';
+    fpsEl.textContent = frames + ' frames per second';
     // remember this visitor's best frame rate; the main page shows it on the demo card
     if(frames >= 10){
       try{

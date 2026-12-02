@@ -130,11 +130,11 @@ function updateSettingsBar(){
   if(hasLLM()){
     bar.classList.add('ok');
     $('cfg-summary').textContent = cfg.model;
-    $('open-cfg').textContent = 'configure';
+    $('open-cfg').textContent = 'Change the LLM';
   } else {
     bar.classList.remove('ok');
     $('cfg-summary').textContent = 'extractive mode, no key needed';
-    $('open-cfg').textContent = 'use an LLM';
+    $('open-cfg').textContent = 'Use an LLM';
   }
 }
 function toast(msg, isErr){
@@ -196,18 +196,18 @@ function renderChunks(results){
     const c = corpus[r.i];
     const pct = Math.max(6, r.score / top * 100);
     return `
-      <div class="chunk-card" data-i="${r.i}">
-        <div class="h">
+      <button type="button" class="chunk-card" data-i="${r.i}" aria-expanded="false">
+        <span class="h">
           <span class="ttl">${escapeHtml(c.paper.split(', ')[0])}</span>
           <span class="score">${r.score.toFixed(2)}</span>
-        </div>
-        <div class="scorebar"><i style="width:${pct}%"></i></div>
-        <div class="sec">${escapeHtml(c.section)}, bm25 ${r.bm25.toFixed(2)}, tags +${r.tagOv}</div>
-        <div class="snip">${escapeHtml(c.text)}</div>
-      </div>`;
+        </span>
+        <span class="scorebar"><i style="width:${pct}%"></i></span>
+        <span class="sec">${escapeHtml(c.section)}; BM25 ${r.bm25.toFixed(2)}, tags +${r.tagOv}</span>
+        <span class="snip">${escapeHtml(c.text)}</span>
+      </button>`;
   }).join('');
   el.querySelectorAll('.chunk-card').forEach(card => {
-    card.onclick = () => card.classList.toggle('expanded');
+    card.onclick = () => card.setAttribute('aria-expanded', String(card.classList.toggle('expanded')));
   });
 }
 
@@ -262,7 +262,7 @@ function appendMsg(role, content){
   const div = document.createElement('div');
   div.className = 'msg ' + role;
   div.innerHTML = `
-    <span class="role">${role === 'user' ? 'you' : 'assistant'}</span>
+    <span class="role">${role === 'user' ? 'You' : 'Answer'}</span>
     <div class="content">${escapeHtml(content)}</div>`;
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
@@ -331,7 +331,7 @@ async function boot(){
     await loadCorpus();
   } catch(e){
     console.error(e);
-    $('idx-summary').textContent = 'failed to load';
+    $('idx-summary').textContent = 'it failed to load';
     toast('Failed to load corpus.json, if you opened this via file://, run a local server.', true);
   }
 }

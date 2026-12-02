@@ -82,7 +82,7 @@ Run before calling any milestone done. Every grep must come back empty, and then
 ## Exceptions (each one deliberate, each one allowed by name in `tools/check_anti_patterns.mjs`)
 
 - **Data legends** may show a gradient between token colours: the PINN demo's colour bar runs Plate to white to Ink, the two-hue diverging map its heat map uses. Nothing decorative is a gradient.
-- **The demo pages' inner UI** keeps the old pages' pixel font sizes until their redesign in M4; the rule is relaxed only under `src/demos/` and `dist/projects/`.
+- **Arrows in math.** A `←` inside MathML (`<mo>`) is notation (an update rule), not an arrow on a call to action.
 - **Muted on the demo pages** maps to Ink, except inside Paper panels, because those pages put secondary labels directly on Mist, where Muted fails (3.59:1).
 - **The halftone dissolve** uses `radial-gradient` only as a `mask-image`: a hard-edged dot (solid to clear in 0.75px) tiled on a 12px grid, its radius scrubbed by the scroll. It is never seen as a gradient.
 - **Equations** in case studies, if any, are MathML in the browser's math font: the one exception to one family.

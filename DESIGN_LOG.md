@@ -4,6 +4,39 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-01 · M4, part 2: the five demo pages in the system
+
+### What was wrong
+
+The demo pages were the old site's dashboards with a new palette: white panels and cards on Mist, controls packed into boxes, labels at 9.5 to 13 px, a colour-only legend. Worse, M1's anti-pattern cleanup had damaged their copy. Multiplication dots in equations had become commas ("u, ∂u/∂x − ν, ∂²u/∂x²"), an update rule had lost its arrow ("θ θ − η·∇L(θ)"), list bullets had become leading commas, and the FNO page still described its racers as grey and red.
+
+### What changed, on every page
+
+- **Two parts.** The instrument (the demo, its controls, its readouts) sits on one Plate in Ice, the way the home page's stage does. The reading (what it is, why it matters) is plain text on Mist, in columns where there is room, never in boxes. Both are styled once in `src/styles/demo.css`; each page keeps only its layout.
+- **Controls:** the chosen state and the main action are Ice fills; the rest are underlined text buttons at body size, sentence case, no glyphs ("▶ train", "⏸ pause", "↺ restart", "▸", "◆" are gone). Sliders are an Ice thumb on a Periwinkle track.
+- **Equations in MathML**, set in Archivo, rebuilt from the originals. DESIGN.md's px-size exception for the demo pages is retired, and the check now flags px type there too. A ← inside MathML is allowed as notation.
+- **Smallest type is the caption step.** Canvas labels went from 10 px to 13 px.
+
+### Per page
+
+- **Optimizer Race:** ported to WebGPURenderer and TSL. The loss surface is a lattice of 22,500 halftone dots sized by the light, each drifting a short way downhill along −∇L and fading as it goes. Where the surface is flat the dots stand still, so the page draws the gradient field all four optimizers follow. Each racer is a dot that leaves its path behind as dots in its own rhythm: SGD unbroken, Momentum long dashes, RMSProp sparse, Adam dash-dot. The legend draws the same rhythms, so colour is never the only cue. Under reduced motion the race is computed at once and drawn still. Without WebGPU or WebGL the canvas is replaced by a note pointing to the 2D race on the home page (checked).
+- **PINN Playground:** the trainer on the plate (presets, sliders, readouts, the solution map, five time slices, the loss curves). Loss curves are told apart by pattern as well as colour: total solid, PDE dashed, boundary dotted. **Without WebGL it falls back to TensorFlow.js's CPU backend and trains** (checked: 22 iterations in 6 s, "on the cpu backend" in its status line). That closes the M1 carry-over.
+- **FNO vs. Solver:** both racers and the verdict on the plate; the "honest framing" box is now prose under its own heading.
+- **Fluid Playground:** the solver fills the plate (16:9, up to 66svh).
+- **Ask Research:** the chat and its "behind the scenes" panels on the plate. The settings line is a sentence instead of "label: value · label: value". The retrieved chunks are buttons with `aria-expanded` (they were clickable divs a keyboard couldn't reach). The toast is announced politely, and **an empty toast no longer shows a 14 px Ink square in the bottom-right corner of every viewport** (its hidden state moved it down by 140% of 24 px).
+
+### Measured (mobile Lighthouse, production build)
+
+| Page | Performance | A11y / BP / SEO | LCP |
+|---|---|---|---|
+| Optimizer Race | 99 | 100 / 100 / 100 | 2.2 s |
+| PINN Playground | 97 | 100 / 100 / 100 | 2.3 s |
+| FNO vs. Solver | 100 | 100 / 100 / 100 | 1.1 s |
+| Fluid Playground | 100 | 100 / 100 / 100 (it was 96: a Signal link on Mist; reading links are Ink now) | 1.1 s |
+| Ask Research | 100 | 100 / 100 / 100 | 1.2 s |
+
+---
+
 ## 2026-12-01 · M4, part 1: scene 6 trains live; "From images to motion" redone
 
 ### Scene 6, the PINN, live

@@ -134,7 +134,7 @@ function drawCurve(ctx, u, color, ghost, overlay){
   ctx.strokeStyle = 'rgba(255,255,255,.14)';
   ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
   ctx.fillStyle = '#CBD6FF';
-  ctx.font = `${10 * DPR}px Archivo, Arial, sans-serif`;
+  ctx.font = `${13 * DPR}px Archivo, Arial, sans-serif`;
   ctx.fillText('+1.5', 5 * DPR, 13 * DPR);
   ctx.fillText('−1.5', 5 * DPR, H - 6 * DPR);
 
@@ -176,7 +176,7 @@ async function runFD(ic){
   const frames = Math.min(70, totalSteps);
   const perFrame = Math.ceil(totalSteps / frames);
 
-  $('fd-status').textContent = 'running';
+  $('fd-status').textContent = 'Running';
   $('fd-status').className = 'badge live';
 
   let u = new Float32Array(ic), cur = 0, wall = 0;
@@ -192,7 +192,7 @@ async function runFD(ic){
     $('fd-prog').style.width = (cur / totalSteps * 100) + '%';
     await new Promise(r => requestAnimationFrame(r));
   }
-  $('fd-status').textContent = 'done';
+  $('fd-status').textContent = 'Done';
   $('fd-status').className = 'badge done';
   return { u, wall, totalSteps };
 }
@@ -200,7 +200,7 @@ async function runFD(ic){
 async function runOp(ic){
   const { nu, K } = state;
   const ctx = opC.getContext('2d');
-  $('op-status').textContent = 'building';
+  $('op-status').textContent = 'Building';
   $('op-status').className = 'badge live';
   await new Promise(r => requestAnimationFrame(r));
 
@@ -225,7 +225,7 @@ async function runOp(ic){
   $('op-setup').textContent = setupMs.toFixed(2);
   $('op-eval').textContent  = evalMs.toFixed(2);
   $('op-wall').textContent  = total.toFixed(2);
-  $('op-status').textContent = 'done, waiting';
+  $('op-status').textContent = 'Done, waiting';
   $('op-status').className = 'badge done';
   return { uOp, setupMs, evalMs, total };
 }
@@ -237,11 +237,11 @@ async function race(){
   $('op-prog').style.width = '0%';
   $('v-speedup').textContent = '-';
   $('v-speedup2').textContent = '-';
-  $('v-err').textContent = 'racing…';
+  $('v-err').textContent = 'Racing.';
 
   // both start on the same gun
   const [fd, op] = await Promise.all([runFD(ic), runOp(ic)]);
-  $('op-status').textContent = 'done';
+  $('op-status').textContent = 'Done';
 
   // verification overlay: solver final (dashed ink) on operator canvas
   drawCurve(opC.getContext('2d'), op.uOp, '#FFFFFF', ic, fd.u);
@@ -267,16 +267,16 @@ async function race(){
   if(diverged){
     $('v-speedup').textContent = '—';
     $('v-speedup2').textContent = '—';
-    $('v-err').innerHTML = `<b>the operator diverged.</b> Relative L2 error ${relErr.toFixed(0)}%: ` +
+    $('v-err').innerHTML = `<b>The operator diverged.</b> Relative L2 error ${relErr.toFixed(0)}%: ` +
       `${state.K} Fourier modes cannot resolve this front at ν = ${state.nu.toFixed(3)}, so the answer ` +
       `is wrong and a speedup would be meaningless. Raise <b>modes kept K</b>.`;
   } else {
     $('v-speedup').textContent = firstSolve.toFixed(1) + '×';
     $('v-speedup2').textContent = perQuery.toFixed(0) + '×';
-    $('v-err').innerHTML = `relative L2 error <b>${relErr.toFixed(2)}%</b>: dashed line = solver's answer, overlaid on the operator's`;
+    $('v-err').innerHTML = `Relative L2 error <b>${relErr.toFixed(2)}%</b>. The dashed line is the solver's answer, over the operator's.`;
   }
-  $('v-note').textContent = `solver: ${fd.wall.toFixed(0)} ms over ${fd.totalSteps} sequential steps, ` +
-    `operator: ${op.setupMs.toFixed(1)} ms to build, then ${op.evalMs.toFixed(2)} ms to answer at any t`;
+  $('v-note').textContent = `Solver: ${fd.wall.toFixed(0)} ms over ${fd.totalSteps} sequential steps. ` +
+    `Operator: ${op.setupMs.toFixed(1)} ms to build, then ${op.evalMs.toFixed(2)} ms to answer at any t`;
 
   // remember this visitor's measured result; the main page shows it on the demo card
   try{
@@ -289,7 +289,7 @@ async function race(){
 
   state.running = false;
   $('btn-race').disabled = false;
-  $('btn-race').textContent = 'race again';
+  $('btn-race').textContent = 'Race again';
 }
 
 /* ============== UI ============== */
@@ -311,13 +311,13 @@ $('btn-race').onclick = () => {
   if(state.running) return;
   state.running = true;
   $('btn-race').disabled = true;
-  $('btn-race').textContent = 'racing…';
+  $('btn-race').textContent = 'Racing';
   race().catch(err => {
     console.error(err);
     state.running = false;
     $('btn-race').disabled = false;
-    $('btn-race').textContent = 'race';
-    $('v-err').textContent = 'error: ' + err.message;
+    $('btn-race').textContent = 'Race';
+    $('v-err').textContent = 'Error: ' + err.message;
   });
 };
 

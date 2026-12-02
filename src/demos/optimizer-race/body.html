@@ -1,62 +1,55 @@
 <div class="shell">
 
-
-
-<h1>The <em>Optimizer</em> Race</h1>
+<h1>The Optimizer Race</h1>
 <p class="lede">
-  Four gradient-descent variants minimize the same loss surface from the same start -
-  <b>click anywhere on the surface to drop them somewhere new</b>. Drag to orbit, scroll to zoom.
-  Watch where each one settles: on the bumpy bowl the others tend to stop in the first dip they fall
-  into while momentum carries straight through it. Drop them somewhere else and the order changes,
-  which is the point. Implemented from scratch: <code>θ θ − η·∇L(θ)</code> and friends.
+  Four update rules minimise the same loss surface from the same start. <b>Click anywhere on the
+  surface to start them somewhere new</b>; drag to orbit, scroll to zoom. On the bumpy bowl the others
+  tend to stop in the first dip they fall into while momentum carries straight through it. Start them
+  somewhere else and the order changes, which is the point. The surface itself is drawn in dots that
+  drift downhill: its gradient field, the thing all four of them follow.
 </p>
 
-<div class="controls">
-  <button class="btn fn on" data-fn="bumps">bumpy bowl</button>
-  <button class="btn fn" data-fn="ravine">ravine</button>
-  <button class="btn fn" data-fn="saddle">saddle</button>
-  <label class="lr">η <input type="range" id="lr" min="0.004" max="0.08" step="0.002" value="0.024"><span class="val" id="lrVal">0.024</span></label>
-  <button class="btn" id="restart">↺ restart</button>
-</div>
-
-<div class="stage">
-  <canvas id="race" aria-label="3D loss landscape with four optimizers racing downhill, click to restart them at a new point"></canvas>
-  <div class="foot">
-    <span id="formula">L(x,y) = 0.15(x²+y²) + 0.7·sin(1.5x)·cos(1.5y)</span>
-    <span>click surface = new start point</span>
+<section class="instrument plate" aria-label="The race">
+  <div class="controls" role="group" aria-label="Loss surface and learning rate">
+    <button class="btn fn on" data-fn="bumps" aria-pressed="true">Bumpy bowl</button>
+    <button class="btn fn" data-fn="ravine" aria-pressed="false">Ravine</button>
+    <button class="btn fn" data-fn="saddle" aria-pressed="false">Saddle</button>
+    <label class="lr" for="lr">Learning rate η <input type="range" id="lr" min="0.004" max="0.08" step="0.002" value="0.024"><span class="val" id="lrVal">0.024</span></label>
+    <button class="btn" id="restart">Restart</button>
   </div>
-</div>
+  <canvas id="race" aria-label="A loss surface drawn in dots, with four optimizers descending it from the same start. Click the surface to start them somewhere new."></canvas>
+  <p class="foot" id="formula">L(x, y) = 0.15(x² + y²) + 0.7 sin(1.5x) cos(1.5y)</p>
+  <div class="legend" id="legend"></div>
+</section>
 
-<div class="legend" id="legend"></div>
-
-<div class="explain">
-  <div class="card">
-    <h2 data-h="3">What you're seeing</h2>
+<section class="reading">
+  <div class="col">
+    <h2>What you're seeing</h2>
     <p>
-      The surface is a 2-parameter loss function, a toy stand-in for the millions-dimensional
-      landscapes real networks train on. Each ball runs its update rule on the <b>analytic gradient</b>,
-      a few steps per frame:
+      The surface is a loss function of two parameters, a toy stand-in for the landscapes of millions of
+      dimensions that real networks train on. Each dot runs its update rule on the <b>analytic gradient</b>,
+      a few steps per frame, and leaves its path behind in its own rhythm.
     </p>
+    <p><b>SGD</b> follows the raw gradient (its path is unbroken):</p>
+    <math display="block"><mi>θ</mi><mo>←</mo><mi>θ</mi><mo>−</mo><mi>η</mi><mo>∇</mo><mi>L</mi><mo>(</mo><mi>θ</mi><mo>)</mo></math>
     <p>
-      <b>SGD</b> follows the raw gradient. <b>Momentum</b> (β=0.92) accumulates velocity, faster in
-      ravines, prone to overshooting. <b>RMSProp</b> divides by a running RMS of the gradient,
-      equalizing step sizes across dimensions. <b>Adam</b> combines both with bias correction.
+      <b>Momentum</b> (β = 0.92) accumulates velocity: faster in ravines, prone to overshooting (long dashes).
+      <b>RMSProp</b> divides by a running RMS of the gradient, equalising step sizes across dimensions
+      (sparse dots). <b>Adam</b> combines both, with bias correction (dash and dot).
     </p>
   </div>
-  <div class="card">
-    <h3>Why it matters to me</h3>
+  <div class="col">
+    <h2>Why it matters to me</h2>
     <p>
-      Training <b>physics-informed neural networks</b> is an optimization nightmare: PDE-residual and
-      data terms can sit <b>seven orders of magnitude apart</b> (I've measured it), producing exactly
-      these pathological ravines and saddles.
+      Training <b>physics-informed neural networks</b> is an optimisation nightmare: the PDE residual and
+      the data terms can sit <b>seven orders of magnitude apart</b> (I've measured it), producing exactly
+      these ravines and saddles.
     </p>
     <p>
-      Picking and tuning the optimizer isn't a detail there, it's the difference between a heart
-      model that converges and one that doesn't. This toy is how I explain that problem in one picture.
+      Picking and tuning the optimizer isn't a detail there; it's the difference between a heart model
+      that converges and one that doesn't. This toy is how I explain that problem in one picture.
     </p>
   </div>
-</div>
-
-
+</section>
 
 </div>

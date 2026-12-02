@@ -177,7 +177,7 @@ function paintSlices(arr){
   });
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#CBD6FF';
-  ctx.font = `${10 * DPR}px Archivo, Arial, sans-serif`;
+  ctx.font = `${13 * DPR}px Archivo, Arial, sans-serif`;
   ctx.fillText('x = -1', 6 * DPR, H - 6 * DPR);
   ctx.fillText('x = +1', W - 42 * DPR, H - 6 * DPR);
 }
@@ -214,6 +214,8 @@ function drawLoss(){
 
   const series = ['total', 'pde', 'bc'];
   const colors = { total:'#FFFFFF', pde:'#0B1B4F', bc:'#C9D1ED' };
+  // told apart by pattern too, not only by colour: total solid, PDE dashed, boundary dotted
+  const dashes = { total:[], pde:[7 * DPR, 4 * DPR], bc:[1.5 * DPR, 4 * DPR] };
   let ymin = Infinity, ymax = -Infinity;
   for(const d of data) for(const k of series){
     if(d[k] > 0 && isFinite(d[k])){
@@ -230,14 +232,16 @@ function drawLoss(){
   const x0 = data[0].iter, xr = Math.max(1, data[data.length-1].iter - x0);
 
   ctx.fillStyle = '#CBD6FF';
-  ctx.font = `${9.5 * DPR}px Archivo, Arial, sans-serif`;
+  ctx.font = `${12 * DPR}px Archivo, Arial, sans-serif`;
   for(let i = 0; i <= 4; i++){
     const ly = ymax - i/4 * (ymax - ymin);
     ctx.fillText('1e' + ly.toFixed(1), 2 * DPR, padT + i/4 * plotH + 3 * DPR);
   }
   for(const k of series){
     ctx.strokeStyle = colors[k];
-    ctx.lineWidth = (k === 'total' ? 2 : 1.3) * DPR;
+    ctx.setLineDash(dashes[k]);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = (k === 'total' ? 2.2 : 1.8) * DPR;
     ctx.beginPath();
     let started = false;
     for(const d of data){
@@ -249,11 +253,10 @@ function drawLoss(){
     }
     ctx.stroke();
   }
+  ctx.setLineDash([]);
   const last = data[data.length-1];
-  $('loss-sub').innerHTML =
-    `<span style="color:${colors.total}">● total ${last.total.toExponential(1)}</span>, ` +
-    `<span style="color:${colors.pde}">● pde ${last.pde.toExponential(1)}</span>, ` +
-    `<span style="color:${colors.bc}">● bc ${last.bc.toExponential(1)}</span>`;
+  $('loss-sub').textContent =
+    `Total ${last.total.toExponential(1)} (solid), PDE ${last.pde.toExponential(1)} (dashed), boundary and start ${last.bc.toExponential(1)} (dotted)`;
 }
 
 function updateStats(){
@@ -304,37 +307,37 @@ function setStatus(text, cls){
 function startTraining(){
   if(!state.vars.length) buildModel(state.width, state.depth);
   state.training = true;
-  $('btn-train').textContent = '⏸ pause';
-  setStatus('Training on <b>' + tf.getBackend() + '</b> backend…', 'training');
+  $('btn-train').textContent = 'Pause';
+  setStatus('Training, on the ' + tf.getBackend() + ' backend.', 'training');
   runTrainLoop();
 }
 function stopTraining(){
   state.training = false;
-  $('btn-train').textContent = '▶ train';
-  setStatus('Paused at iteration <b>' + state.iter + '</b>');
+  $('btn-train').textContent = 'Train';
+  setStatus('Paused at iteration ' + state.iter + '.');
 }
 
 $('btn-train').addEventListener('click', () => state.training ? stopTraining() : startTraining());
 
 $('btn-reset').addEventListener('click', () => {
   state.training = false;
-  $('btn-train').textContent = '▶ train';
+  $('btn-train').textContent = 'Train';
   disposeVars();
   state.iter = 0; state.history = []; lastGrid = null;
   solC.getContext('2d').clearRect(0, 0, solC.width, solC.height);
   sliceC.getContext('2d').clearRect(0, 0, sliceC.width, sliceC.height);
   drawLoss(); updateStats();
-  setStatus('Reset. Press <b>train</b> to start.');
+  setStatus('Reset. Press Train to start.');
 });
 
 $('btn-rebuild').addEventListener('click', () => {
   state.training = false;
-  $('btn-train').textContent = '▶ train';
+  $('btn-train').textContent = 'Train';
   buildModel(state.width, state.depth);
   lastGrid = null;
   solC.getContext('2d').clearRect(0, 0, solC.width, solC.height);
   drawLoss(); updateStats();
-  setStatus('Rebuilt: ' + state.depth + ' × ' + state.width + ' MLP. Press <b>train</b>.');
+  setStatus('Rebuilt as a ' + state.depth + ' × ' + state.width + ' MLP. Press Train.');
 });
 
 document.querySelectorAll('.preset').forEach(btn => {
@@ -364,7 +367,7 @@ async function runTrainLoop(){
       console.error(e);
       setStatus('Error: ' + e.message, 'error');
       state.training = false;
-      $('btn-train').textContent = '▶ train';
+      $('btn-train').textContent = 'Train';
       return;
     }
     updateStats();
@@ -386,6 +389,6 @@ async function boot(){
   try{ await tf.setBackend('webgl'); } catch(e){ await tf.setBackend('cpu'); }
   buildModel(state.width, state.depth);
   updateStats(); drawLoss();
-  setStatus('Ready on <b>' + tf.getBackend() + '</b>. Hit <b>quick demo</b> or press <b>train</b>.');
+  setStatus('Ready, on the ' + tf.getBackend() + ' backend. Pick a preset, or press Train.');
 }
 boot();

@@ -1,55 +1,47 @@
 <div class="shell">
 
-
-
-<h1>The <em>Fluid</em> Playground</h1>
+<h1>The Fluid Playground</h1>
 <p class="lede">
-  A <b>real-time incompressible Navier-Stokes solver</b>: Jos Stam's <i>Stable Fluids</i> (1999) -
-  running in pure JavaScript, no libraries. <b>Drag anywhere on the canvas</b> to stir ink into the
-  velocity field; the solver advects it, keeps the field divergence-free
-  (<code>∇·u = 0</code>), and adds vorticity confinement so the small swirls don't dissipate.
+  A <b>real-time incompressible Navier-Stokes solver</b>: Jos Stam's <i>Stable Fluids</i> (1999), running
+  in plain JavaScript with no libraries. <b>Drag anywhere on the plate</b> to stir ink into the velocity
+  field; the solver carries it along, keeps the field divergence-free, and adds vorticity confinement so
+  the small swirls don't dissipate. It works with touch, and the ink's tone changes on its own.
 </p>
 
-<div class="controls">
-  <button class="btn" id="btnPause">⏸ pause</button>
-  <button class="btn" id="btnClear">clear</button>
-  <button class="btn on" id="btnVort">vorticity: on</button>
-  <span class="hint">ink color cycles on its own, works with touch</span>
-</div>
-
-<div class="stage">
-  <canvas id="fluid" aria-label="Interactive fluid simulation, drag to stir colored ink"></canvas>
-  <div class="foot">
-    <span>semi-Lagrangian advection, Gauss-Seidel pressure projection (20 iters), vorticity confinement</span>
-    <span id="fps">- fps</span>
+<section class="instrument plate" aria-label="The fluid">
+  <div class="controls" role="group" aria-label="Simulation">
+    <button class="btn" id="btnPause">Pause</button>
+    <button class="btn" id="btnClear">Clear</button>
+    <button class="btn on" id="btnVort" aria-pressed="true">Vorticity: on</button>
   </div>
-</div>
+  <canvas id="fluid" aria-label="An interactive fluid simulation: drag across it to stir the ink"></canvas>
+  <p class="foot"><span>Semi-Lagrangian advection, Gauss-Seidel pressure projection (20 iterations), vorticity confinement.</span> <span id="fps">Measuring frames per second</span></p>
+</section>
 
-<div class="explain">
-  <div class="card">
-    <h2 data-h="3">How it works</h2>
-    <p>Each frame solves the incompressible Navier-Stokes equations on a 120×120 staggered-ish grid:</p>
-    <ul class="steps">
-      <li><b>Add forces</b>: your pointer injects momentum and three dye channels (RGB).</li>
-      <li><b>Vorticity confinement</b>: measures the curl and pushes energy back into swirls lost to numerical diffusion.</li>
-      <li><b>Advect</b>: semi-Lagrangian backtrace, unconditionally stable (the "stable" in Stable Fluids).</li>
-      <li><b>Project</b>: solves a pressure Poisson equation with Gauss-Seidel to make the field divergence-free.</li>
+<section class="reading">
+  <div class="col">
+    <h2>How it works</h2>
+    <p>Each frame solves the incompressible Navier-Stokes equations on a 120 × 120 grid, in four steps:</p>
+    <ul>
+      <li><b>Add forces.</b> Your pointer injects momentum and ink.</li>
+      <li><b>Vorticity confinement.</b> It measures the curl and pushes energy back into the swirls that numerical diffusion would smear out.</li>
+      <li><b>Advect.</b> A semi-Lagrangian backtrace, unconditionally stable: the "stable" in Stable Fluids.</li>
+      <li><b>Project.</b> A pressure Poisson equation, solved with Gauss-Seidel, makes the field divergence-free:</li>
     </ul>
+    <math display="block"><mo>∇</mo><mo>·</mo><mi mathvariant="bold">u</mi><mo>=</mo><mn>0</mn></math>
   </div>
-  <div class="card">
-    <h3>Why I built it</h3>
+  <div class="col">
+    <h2>Why I built it</h2>
     <p>
-      My undergrad thesis trained and <b>compressed PINN surrogates for non-Newtonian (Carbopol)
-      fluid simulation</b>: so classical CFD solvers and their costs are close to home.
+      My undergraduate thesis trained and <b>compressed PINN surrogates for a non-Newtonian fluid
+      (Carbopol)</b>, so classical CFD solvers and their costs are close to home.
     </p>
     <p>
       This is the other end of the spectrum: a coarse but <b>fully interactive solver at 60&nbsp;fps</b>,
-      the kind of resolution/speed trade-off that makes learned surrogates (PINNs, neural operators)
-      so attractive for the expensive cases. See the <a href="../fno-vs-solver/" style="color:var(--accent-soft)">FNO vs. Solver demo</a> for that story.
+      the trade between resolution and speed that makes learned surrogates (PINNs, neural operators) so
+      attractive for the expensive cases. The <a href="../fno-vs-solver/">FNO vs. Solver demo</a> tells that story.
     </p>
   </div>
-</div>
-
-
+</section>
 
 </div>

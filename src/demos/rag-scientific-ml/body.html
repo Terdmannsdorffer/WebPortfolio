@@ -2,7 +2,7 @@
 
 
 
-<h1>Ask my <em>research corpus</em>.</h1>
+<h1>Ask my research corpus.</h1>
 <p class="lede">
   A transparent <b>RAG system</b> over a curated corpus of papers on physics-informed neural
   networks, neural operators, model compression, and LLM inference, the literature I actually
@@ -13,25 +13,22 @@
 </p>
 <div class="tagrow">
   <span class="tag">RAG</span><span class="tag">BM25</span><span class="tag">24 chunks, 16 papers</span>
-  <span class="tag">extractive + generative</span><span class="tag">zero backend</span>
+  <span class="tag">Extractive and generative</span><span class="tag">No backend</span>
 </div>
 
-<div class="settings-bar" id="settings-bar">
-  <span class="led"></span>
-  <span class="lbl">answers:</span><span id="cfg-summary">extractive mode, no key needed</span>
-  <span class="sep">·</span>
-  <span class="lbl">index:</span><span id="idx-summary">loading…</span>
-  <button class="cfg" id="open-cfg">use an LLM</button>
-</div>
+<section class="instrument plate" aria-label="Ask the corpus">
+<p class="settings-bar" id="settings-bar">
+  Answers: <span id="cfg-summary">extractive mode, no key needed</span>. Index: <span id="idx-summary">loading</span>.
+  <button class="cfg" id="open-cfg">Use an LLM</button>
+</p>
 
 <div class="workspace">
 
-  <!-- CHAT -->
   <div class="chat">
     <div class="msgs" id="msgs">
       <div class="empty" id="empty-state">
         <h2 data-h="4">Ask anything about the corpus.</h2>
-        <p>Retrieval is instant and local. Try one of these, no API key required:</p>
+        <p>Retrieval is instant and runs here, in your browser. Try one of these; no API key needed.</p>
         <div class="suggestions">
           <button class="sug-btn" data-q="How do physics-informed neural networks work?">How do physics-informed neural networks work?</button>
           <button class="sug-btn" data-q="What is the Fourier Neural Operator and why is it resolution-invariant?">What is the Fourier Neural Operator and why is it resolution-invariant?</button>
@@ -44,11 +41,10 @@
 
     <div class="input-bar">
       <textarea id="q-input" placeholder="Ask a question about scientific ML…" rows="1"></textarea>
-      <button id="send-btn">ask</button>
+      <button id="send-btn">Ask</button>
     </div>
   </div>
 
-  <!-- BEHIND THE SCENES -->
   <div class="bts">
     <div class="panel">
       <div class="panel-h"><span>Retrieval</span></div>
@@ -63,7 +59,7 @@
     <div class="panel">
       <div class="panel-h"><span>Retrieved chunks</span></div>
       <div class="panel-body" id="chunks-list">
-        <div class="empty-state">Ask a question to see retrieved chunks, scores and score bars.</div>
+        <div class="empty-state">Ask a question to see the chunks it retrieves and their scores.</div>
       </div>
     </div>
 
@@ -76,50 +72,51 @@
   </div>
 
 </div>
+</section>
 
-<!-- EXPLAINER -->
-<section class="explain">
-  <h2>What's actually <em>happening</em> here?</h2>
+<section class="reading single">
+  <div class="col">
+  <h2>What's happening here?</h2>
   <p>
     Most "chat with your PDFs" demos hide retrieval behind a black box. This one shows everything:
-    the chunks pulled, their scores, and the exact prompt. That transparency is the point, when
+    the chunks pulled, their scores, and the exact prompt. That transparency is the point: when
     retrieval fails, you can see why.
   </p>
 
-  <h3 data-h="4">architecture</h3>
+  <h3 data-h="4">Architecture</h3>
   <ul>
     <li><b>Static corpus:</b> 24 hand-curated chunks from 16 scientific ML papers, shipped as one small JSON file. No vector DB, no backend.</li>
     <li><b>Retrieval:</b> BM25 with light stemming, computed in the browser. Title, section, and tag tokens are up-weighted; a small tag-overlap rerank runs after scoring. Top-4 retained.</li>
     <li><b>Extractive mode (default):</b> with no LLM configured, the answer is stitched from the highest-scoring sentences inside the retrieved chunks, each sentence scored by IDF-weighted query overlap. Nothing leaves the page, and the answer is labeled as extractive so you know what you're reading.</li>
-    <li><b>Generative mode:</b> any OpenAI-compatible endpoint, OpenAI, Groq, OpenRouter, local Ollama. Your key stays in this tab's memory, is gone when you reload or close it, and is sent only to the endpoint you configure.</li>
+    <li><b>Generative mode:</b> any OpenAI-compatible endpoint (OpenAI, Groq, OpenRouter, a local Ollama). Your key stays in this tab's memory, is gone when you reload or close it, and is sent only to the endpoint you configure.</li>
   </ul>
 
-  <h4>honest trade-offs</h4>
+  <h3 data-h="4">Trade-offs</h3>
   <ul>
-    <li><b>BM25 vs dense embeddings.</b> Production RAG uses dense embeddings + a reranker; they handle synonyms and paraphrase better. BM25 wins for a 24-chunk corpus and ships with zero infrastructure, at scale I'd swap it.</li>
+    <li><b>BM25 vs dense embeddings.</b> Production RAG uses dense embeddings + a reranker; they handle synonyms and paraphrase better. BM25 wins for a 24-chunk corpus and needs no infrastructure; at scale I'd swap it.</li>
     <li><b>Extractive answers can read choppy.</b> They're real sentences from real papers, in rank order, with citations, not fluent prose. That's the trade for zero-setup honesty.</li>
     <li><b>No conversational memory.</b> Each question is independent; multi-turn needs history-aware query rewriting (one extra LLM call).</li>
   </ul>
 
-  <h4>why a small corpus?</h4>
+  <h3 data-h="4">Why a small corpus?</h3>
   <p>
     A focused corpus is the whole point. The system is good at scientific ML <b>because</b> the chunks
     are tagged, sectioned, and curated. Throw 10,000 random PDFs at the same architecture and recall
     collapses. Choosing a scope is a real engineering decision, and more interesting to me than
     another generic Q&amp;A bot.
   </p>
+  </div>
 </section>
 
 
 
 </div>
 
-<!-- CONFIG MODAL -->
 <div class="modal" id="cfg-modal">
   <div class="box">
     <h3>Use an LLM for answers</h3>
     <p class="sub">
-      Optional, extractive mode already works with no setup. Bring your own key for fluent
+      Optional: extractive mode already works with no setup. Bring your own key for fluent
       generative answers; it stays in this tab's memory, is gone when you reload or close it, and is only sent to the endpoint below.
     </p>
     <label>
@@ -158,4 +155,4 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
