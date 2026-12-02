@@ -17,7 +17,11 @@ const stage =
 
 // if the stage script fails to load, the CSS still moves the plate; only the readouts, the demos'
 // animation and the scene pictures wait
-if (stage) import('./stage').catch((e) => console.warn('stage script failed to load', e));
+if (stage) {
+  // a press on the heart before the stage script has arrived is remembered: it means "load it now"
+  document.querySelector('.layer-hero')?.addEventListener('pointerdown', () => { (window as any).__heartWanted = true; }, { once: true, passive: true });
+  import('./stage').catch((e) => console.warn('stage script failed to load', e));
+}
 
 // Under reduced motion the heart doesn't beat; a tap changes the colour of its dots, nothing more.
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) {

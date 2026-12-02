@@ -156,6 +156,8 @@ export async function startHeart(host: HeartHost) {
   const uPlaneC = uniform(new THREE.Vector3());
   const uDrain = uniform(0);
   const uDim = uniform(0);                        // the cut heart steps back while the MRI is on its plane
+  const uPtr = uniform(new THREE.Vector2(-1e5, -1e5)), uPtrV = uniform(new THREE.Vector2()), uCombR = uniform(60);
+  const uCamRight = uniform(new THREE.Vector3(1, 0, 0)), uCamUp = uniform(new THREE.Vector3(0, 1, 0));
   const uUp = uniform(new THREE.Vector3(0, 0, 1));
   const uUpMin = uniform(-1), uUpMax = uniform(1);
   const uFallG = uniform(3.6);
@@ -452,7 +454,15 @@ export async function startHeart(host: HeartHost) {
     // the trail flows without any dot blinking
     const phi = fract(uTime.mul(1.3).sub(dot(aW, aT).div(uWallSp)));
     const wallMat = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true });
-    wallMat.positionNode = aW.add(aT.mul(uWallSp.mul(phi.sub(0.5))));
+    // the comb: dots within reach of the pointer move with it, by an amount that springs back when
+    // it stops (computed from the pointer alone, so no dot keeps any state)
+    const onFibre = aW.add(aT.mul(uWallSp.mul(phi.sub(0.5))));
+    const clipW = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(onFibre, 1)));
+    const ndcW = clipW.xy.div(clipW.w);
+    const pxW = vec2(ndcW.x.mul(0.5).add(0.5).mul(uCanvas.x), float(0.5).sub(ndcW.y.mul(0.5)).mul(uCanvas.y));
+    const reach = smoothstep(uCombR, 0, length(pxW.sub(uPtr)));
+    const pushPx = uPtrV.mul(reach);
+    wallMat.positionNode = onFibre.add(uCamRight.mul(pushPx.x).sub(uCamUp.mul(pushPx.y)).mul(clipW.w.div(uFocal)));
     const depth = uDepth.sub(aR);                                 // > 0: deeper than the current layer
     const layerVis = smoothstep(-0.05, -0.02, depth).mul(float(1).sub(smoothstep(0.13, 0.17, depth)));
     const th = float(1).sub(aR).mul(0.55).add(hash(wid.add(5)).mul(0.1));
@@ -477,6 +487,9 @@ export async function startHeart(host: HeartHost) {
     uPlaneN.value.copy(v3(M.normal)); uPlaneC.value.copy(v3(M.centre));
     const uMri = uniform(0), uPhase = uniform(0);
     const pitchW = M.pitch * v3(M.u).length();
+    // the scan's base and apex (the landmarks tools/bake_posters.py maps onto the mesh), for the handle
+    const imgPt = (x: number, y: number) => v3(M.origin).addScaledVector(v3(M.u), x).addScaledVector(v3(M.v), y);
+    const baseW = imgPt(195, 220), apexW = imgPt(375, 100);
     // the camera for this scene, from the slice itself: square to it, the scan's own "up" as up,
     // the slice's centre as target, at the distance that fits it in the scenes' part of the screen,
     // then turned a little so the cut heart around it reads in depth
@@ -641,13 +654,80 @@ export async function startHeart(host: HeartHost) {
       nodes: { ice: uIce, roundDot: () => roundDot(), clearOfText: () => clearOfText() },
       kick: () => { needsFrame = true; kick(); },
     });
+    // "drag the base toward the apex: that's systole"
+    const baseHandle = (() => {
+      const el = storyEl?.querySelector<HTMLElement>('.base-handle') ?? null;
+      const ES = 0.52;                     // end-systole, as a fraction of the cycle from end-diastole
+      let v = 0, vel = 0, held = false, lastUse = -1e9, shown = false;
+      let clock = 0, lastPhase = 0, wasOverride = false;
+      const b = new THREE.Vector3(), a = new THREE.Vector3();
+      const scr = { bx: 0, by: 0, ax: 0, ay: 0 };
+      const toScreen = (w: THREE.Vector3, out: THREE.Vector3) => {
+        out.copy(w).project(camera);
+        return { x: (out.x * 0.5 + 0.5) * box.w, y: (0.5 - out.y * 0.5) * box.h };
+      };
+      const set = (nv: number) => {
+        v = Math.max(0, Math.min(1, nv)); lastUse = performance.now();
+        if (el) {
+          el.setAttribute('aria-valuenow', String(Math.round(v * 100)));
+          el.setAttribute('aria-valuetext', v < 0.05 ? 'End of diastole: the heart at its fullest' : v > 0.95 ? 'End of systole: the heart at its emptiest' : `${Math.round(v * 100)}% of the way to systole`);
+        }
+        needsFrame = true; kick();
+      };
+      if (el) {
+        el.addEventListener('keydown', (e) => {
+          const k = e.key;
+          if (k === 'ArrowUp' || k === 'ArrowRight') set(v + 0.1);
+          else if (k === 'ArrowDown' || k === 'ArrowLeft') set(v - 0.1);
+          else if (k === 'Home') set(0);
+          else if (k === 'End') set(1);
+          else return;
+          e.preventDefault();
+        });
+        el.addEventListener('pointerdown', (e) => { held = true; try { el.setPointerCapture(e.pointerId); } catch { /* */ } e.preventDefault(); });
+        el.addEventListener('pointermove', (e) => {
+          if (!held) return;
+          const r = host.stage.getBoundingClientRect();
+          const px = e.clientX - r.left, py = e.clientY - r.top;
+          const ax = scr.ax - scr.bx, ay = scr.ay - scr.by, L = Math.hypot(ax, ay) || 1;
+          set(((px - scr.bx) * ax + (py - scr.by) * ay) / (L * L * 0.35));
+        });
+        const up = () => { held = false; lastUse = performance.now(); };
+        el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      }
+      return {
+        /** the MRI's phase: its own loop, unless the base is being held or was just let go */
+        phase(loop: number, mri: number) {
+          const now = performance.now();
+          const live = mri > 0.6;
+          if (el && live !== shown) { shown = live; el.hidden = !live; }
+          // let go: the base springs back to diastole, then the loop carries on from there
+          if (!held && now - lastUse > 1500 && v > 0) { vel += (-v * 60 - vel * 12) / 60; v = Math.max(0, v + vel / 60); if (v < 0.002) { v = 0; vel = 0; } }
+          const override = held || v > 0 || now - lastUse < 1500;
+          if (override) { wasOverride = true; lastPhase = ES * v; }
+          else {
+            if (wasOverride) { wasOverride = false; clock = loop; }       // resume from end-diastole
+            lastPhase = ((loop - clock) % 1 + 1) % 1;
+          }
+          if (el && live) {
+            const pb = toScreen(baseW, b), pa = toScreen(apexW, a);
+            scr.bx = pb.x; scr.by = pb.y; scr.ax = pa.x; scr.ay = pa.y;
+            // the handle sits on the base, which descends about 13% of the long axis at systole
+            const x = pb.x + (pa.x - pb.x) * 0.13 * v, y = pb.y + (pa.y - pb.y) * 0.13 * v;
+            el.style.transform = `translate(${x}px, ${y}px)`;
+          }
+          return lastPhase;
+        },
+      };
+    })();
     const uCometUnit = Math.min(box.w, box.h) / 900;
     uComet.value = Math.max(0.7, uCometUnit);
 
     story = {
       layout() { motionKey(); layoutGrid(); uComet.value = Math.max(0.7, Math.min(box.w, box.h) / 900); },
       update(s: StoryState) {
-        uTrails.value = s.trails; uDepth.value = s.depth; uMri.value = s.mri; uPhase.value = s.phase;
+        uTrails.value = s.trails; uDepth.value = s.depth; uMri.value = s.mri;
+        uPhase.value = baseHandle.phase(s.phase, s.mri);
         wallMesh.visible = s.trails > 0.001;
         mriMesh.visible = haloMesh.visible = cometMesh.visible = s.mri > 0.001;
         pinn.update(s.pinn, s.pinnLive, s.time);
@@ -662,6 +742,8 @@ export async function startHeart(host: HeartHost) {
     later.forEach((m) => { m.visible = false; });
     host.stage.dataset.scenes = '';
     storyEl?.setAttribute('data-scenes', '');
+    // the posters fade out under the live dots (0.6 s), then stop being painted at all
+    setTimeout(() => { host.stage.dataset.scenesSettled = ''; }, 700);
     needsFrame = true; kick();
     LOG('story ready', nW, 'trail dots,', N, 'MRI dots,', C.length, 'comets');
   }
@@ -784,6 +866,29 @@ export async function startHeart(host: HeartHost) {
     uFocal.value = frameCamera(camera, K.hero, expand, 0);
   }
 
+  // ---------------------------------------------------------------- the comb (hover devices)
+  const comb = { x: -1e5, y: -1e5, dx: 0, dy: 0, amp: 0, vel: 0, moved: 0 };
+  if (matchMedia('(hover: hover)').matches) {
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      const r = host.stage.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const dx = x - comb.x, dy = y - comb.y, l = Math.hypot(dx, dy);
+      if (l > 0.5 && l < 200) { comb.dx = comb.dx * 0.7 + (dx / l) * 0.3; comb.dy = comb.dy * 0.7 + (dy / l) * 0.3; }
+      comb.x = x; comb.y = y; comb.moved = performance.now();
+    }, { passive: true });
+  }
+  function combStep(dt: number, on: boolean) {
+    // the push follows the pointer while it moves and springs back, with a small overshoot, when it stops
+    const target = on && performance.now() - comb.moved < 90 ? 1 : 0;
+    comb.vel += ((target - comb.amp) * 160 - comb.vel * 14) * dt;
+    comb.amp += comb.vel * dt;
+    const l = Math.hypot(comb.dx, comb.dy) || 1;
+    uPtr.value.set(comb.x, comb.y);
+    uPtrV.value.set((comb.dx / l) * 26 * comb.amp, (comb.dy / l) * 26 * comb.amp);
+    return Math.abs(comb.amp) > 0.002 || target > 0;
+  }
+
   // ---------------------------------------------------------------- the text the dots make room for
   const storyEl = host.stage.closest<HTMLElement>('#story');
   const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene .beat-text, .hud-helix')] : [];
@@ -836,6 +941,9 @@ export async function startHeart(host: HeartHost) {
     dotsMesh.visible = S.surf > 0.001;
     story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1, pinn: S.pinn, pinnLive: S.pinnLive && active, time: st.t });
     knockOut(!!story && !S.hero);
+    uCamRight.value.setFromMatrixColumn(camera.matrixWorld, 0);
+    uCamUp.value.setFromMatrixColumn(camera.matrixWorld, 1);
+    combStep(dt, S.trails > 0.5);
 
     const shown = `${Math.round(st.bpm)} bpm`;
     if (shown !== st.shown) {

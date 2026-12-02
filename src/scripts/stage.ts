@@ -63,23 +63,33 @@ const stageEl = document.querySelector<HTMLElement>('.stage')!;
 const capable = 'gpu' in navigator || !!document.createElement('canvas').getContext('webgl2');
 let heart: { setActive(on: boolean): void; setProgress(p: number, T: Timeline): void; scenes: boolean } | null = null;
 let heartStarted = false;
+// The poster is the heart until the 3D is ready, so nobody waits for it and there is no loading
+// screen. The loader appears only when someone is waiting: the 3D is late (2.5 s), or they
+// pressed the heart before it was live. It counts toward 72 bpm, not a percentage.
+const loader = stageEl.querySelector<HTMLElement>('.heart-loader'), loaderBpm = stageEl.querySelector<HTMLElement>('.loader-bpm');
+let loaderOn = false;
+function showLoader() {
+  if (heart || loaderOn || !loader || !loaderBpm || !capable) return;
+  loaderOn = true; loader.hidden = false;
+  const t0 = performance.now();
+  const tick = () => {
+    if (heart || !loaderOn) return;
+    loaderBpm.textContent = `${Math.round(72 * (1 - Math.exp(-(performance.now() - t0) / 2500)))} bpm`;
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+const wantNow = () => {
+  if (heart) return;
+  allowLoad();                                     // they want it now: stop waiting for idle
+  showLoader();
+};
+stageEl.querySelector('.layer-hero')?.addEventListener('pointerdown', wantNow, { passive: true });
+if ((window as any).__heartWanted) queueMicrotask(wantNow);
 function startHeart(T: Timeline) {
   heartStarted = true;
   const q = <E extends Element>(sel: string) => stageEl.querySelector<E>(sel)!;
-  const loader = q<HTMLElement>('.heart-loader'), loaderBpm = q<HTMLElement>('.loader-bpm');
-  const t0 = performance.now();
-  // the loader only appears if the 3D is late, and counts toward 72 bpm while it waits (not a percentage)
-  let loaderOn = false;
-  const loaderTimer = setTimeout(() => {
-    if (heart) return;
-    loaderOn = true; loader.hidden = false;
-    const tick = () => {
-      if (heart || !loaderOn) return;
-      loaderBpm.textContent = `${Math.round(72 * (1 - Math.exp(-(performance.now() - t0 - 2500) / 2500)))} bpm`;
-      requestAnimationFrame(tick);
-    };
-    tick();
-  }, 2500);
+  const loaderTimer = setTimeout(showLoader, 2500);
   const narrow = narrowMq.matches;
   import('../three/heart')
     .then((m) => m.startHeart({
@@ -96,7 +106,7 @@ function startHeart(T: Timeline) {
     }))
     .then((h) => {
       heart = h;
-      clearTimeout(loaderTimer); loaderOn = false; loader.hidden = true;
+      clearTimeout(loaderTimer); loaderOn = false; if (loader) loader.hidden = true;
       const hit = q<HTMLElement>('.heart-hit');
       hit.hidden = false;
       hit.setAttribute('role', 'slider');
@@ -108,7 +118,7 @@ function startHeart(T: Timeline) {
       stageEl.querySelectorAll<HTMLElement>('.live-only').forEach((el) => { el.hidden = false; });
       queue();
     })
-    .catch((e) => { clearTimeout(loaderTimer); loader.hidden = true; console.warn('The live heart is unavailable; the poster stays.', e); void T; });
+    .catch((e) => { clearTimeout(loaderTimer); loaderOn = false; if (loader) loader.hidden = true; console.warn('The live heart is unavailable; the poster stays.', e); void T; });
 }
 
 let queued = false;
