@@ -27,7 +27,7 @@ const D = demoPosters as Record<string, { src: string; width: number; height: nu
 
 // the stage's CSS and the numbers its script reads, both from lib/stage-plan.ts
 const stageStyles =
-  '@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%){@media (prefers-reduced-motion: no-preference){' +
+  '@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%){@media (prefers-reduced-motion: no-preference) and (min-height: 500px){' +
   stageAnimationCss + stageCss(1, '(min-width: 768px)', 'wide') + stageCss(0.6, '(max-width: 767px)', 'narrow') + '}}';
 const stagePlan = JSON.stringify({ ...stageJson(), helix: { rho: manifest.helix.rho, deg: manifest.helix.deg } });
 
@@ -96,10 +96,17 @@ const jsonLd = {
               <Poster name="hero" eager class="hero-poster"
                 alt="The average adult heart drawn in light dots on blue, seen from the front and a little to the left." />
             </div>
+            <div class="heart-hit" hidden aria-label="Simulated heart" aria-describedby="heart-help"></div>
+            <p id="heart-help" class="sr-only"></p>
             <p class="heart-cap">
               <span>The average adult heart, from 19 CT scans.</span>
-              <span class="live-only" hidden> Click it; it's simulated.</span>
-              <span class="bpm readout live-only" hidden>60 bpm</span>
+              <span class="live-only hint" hidden></span>
+              <span class="heart-loader" hidden>Warming up the heart, <span class="readout loader-bpm">0 bpm</span>.</span>
+              <span class="cap-controls">
+                <span class="bpm readout live-only" hidden aria-live="off">60 bpm</span>
+                <button type="button" class="text-button pause-heart live-only" aria-pressed="false" hidden>Pause</button>
+                <button type="button" class="text-button defib" hidden>Defibrillate</button>
+              </span>
             </p>
           </div>
 
@@ -153,6 +160,8 @@ const jsonLd = {
         </div>
       </div>
 
+      <canvas class="heart-canvas" aria-hidden="true"></canvas>
+      <div class="plate-probe" aria-hidden="true"></div>
       <div class="stage-chrome stage-band"><Band /></div>
     </div>
 
@@ -328,7 +337,7 @@ const jsonLd = {
     position: relative; overflow: hidden;
     background: var(--plate); color: var(--ice);
     border-radius: var(--radius);
-    --cap-h: calc(var(--step-m1) * 2.8 + clamp(16px, 2vw, 32px));
+    --cap-h: calc(var(--step-m1) * 4.4 + clamp(16px, 2vw, 32px));   /* the caption's three lines, clear of the heart */
   }
   .layer-hero { position: absolute; inset: 0; }
   .hero-frame { position: absolute; inset: 0 0 var(--cap-h) 0; }
@@ -341,8 +350,11 @@ const jsonLd = {
     position: absolute; left: clamp(20px, 2.4vw, 40px); bottom: clamp(14px, 1.8vw, 28px); right: clamp(20px, 2.4vw, 40px);
     font-size: var(--step-m1); line-height: 1.4;
   }
-  .heart-cap .bpm { margin-left: 0.8em; }
-  .layer:not(.layer-hero), .hud-helix, .stage-only { display: none; }
+  .cap-controls { display: inline-flex; gap: 0.9em; margin-left: 0.8em; align-items: baseline; }
+  .heart-cap .text-button { color: inherit; font-size: inherit; }
+  .heart-hit { position: absolute; inset: 0 0 var(--cap-h) 0; cursor: pointer; touch-action: pan-y; }
+  .heart-hit:focus-visible { outline: 2px solid var(--ice); outline-offset: -6px; border-radius: var(--radius) var(--radius) 6px 6px; }
+  .layer:not(.layer-hero), .hud-helix, .stage-only, .heart-canvas, .plate-probe { display: none; }
 
   .text-plate {
     display: flex; flex-direction: column; justify-content: center;
@@ -406,7 +418,8 @@ const jsonLd = {
   @property --dot { syntax: '<number>'; inherits: false; initial-value: 0; }
 
   @supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
-    @media (prefers-reduced-motion: no-preference) {
+    /* under 500px of height (a phone on its side) the hero and the scenes can't share one screen: static layout */
+    @media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
       .story { view-timeline: --story block; position: relative; }
       .stage {
         position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 1;
@@ -434,8 +447,17 @@ const jsonLd = {
         mask-size: 12px 12px;
         mask-position: center;
       }
-      .hero-frame { top: var(--hy0); right: var(--hx1); bottom: calc(var(--hy1) + var(--cap-h)); left: var(--hx0); }
-      .layer-hero .heart-cap { left: calc(var(--hx0) + clamp(20px, 2.4vw, 40px)); right: auto; bottom: calc(var(--hy1) + clamp(14px, 1.8vw, 28px)); max-width: 40ch; }
+      .hero-frame, .heart-hit { top: var(--hy0); right: var(--hx1); bottom: calc(var(--hy1) + var(--cap-h)); left: var(--hx0); }
+      /* the live heart: over the plate (so the aorta and the drips can leave it), under nothing that takes pointers */
+      .heart-canvas {
+        display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5;
+        pointer-events: none; opacity: 0; transition: opacity 0.3s;
+        mask-size: 12px 12px; mask-position: center;
+      }
+      .heart-canvas[data-live] { opacity: 1; }
+      .stage[data-live] .hero-frame { visibility: hidden; }
+      .plate-probe { display: block; position: absolute; visibility: hidden; pointer-events: none; inset: var(--hy0) var(--hx1) var(--hy1) var(--hx0); }
+      .layer-hero .heart-cap { left: calc(var(--hx0) + clamp(20px, 2.4vw, 40px)); right: auto; bottom: calc(var(--hy1) + clamp(14px, 1.8vw, 28px)); max-width: 27ch; }
       .art { position: absolute; top: 0; bottom: 0; left: 34%; right: 0; }
       .art img { width: 100%; height: 100%; object-fit: contain; object-position: 60% 50%; }
       .frame { position: absolute; top: var(--fy0); right: var(--fx1); bottom: var(--fy1); left: var(--fx0); overflow: hidden; }
@@ -460,7 +482,13 @@ const jsonLd = {
         position: absolute; z-index: 2;
         top: var(--hy0); bottom: var(--hy1);
         left: calc(100% - var(--hx1) + var(--gutter)); right: var(--edge);
+        padding-block: min(clamp(24px, 3.6vw, 64px), 5svh);
       }
+      /* the hero's words have one screen to fit in, so their size and gaps follow its height too */
+      .text-plate .name { font-size: min(var(--step-3), 4.8svh); }
+      .text-plate h1 { font-size: min(var(--step-6), 10svh); margin-top: min(var(--space-m), 1.8svh); }
+      .text-plate .intro { margin-top: min(var(--space-xl), 3.2svh); }
+      .text-plate .ctas { margin-top: min(var(--space-2xl), 4.4svh); }
 
       .beats { position: relative; z-index: 5; margin-top: -100svh; pointer-events: none; }
       .beat-spacer { display: block; }
@@ -487,12 +515,15 @@ const jsonLd = {
          through the demos instead of shrinking to a frame. */
       @media (max-width: 1023px) {
         .stage {
-          --hh: 46svh;
+          /* the heart takes what the words leave, between a floor and its full height */
+          --need: 450px; --hh-max: 46svh; --band: min(124px, 13svh);
+          --hh: clamp(22svh, calc(100svh - var(--hdr) - var(--gutter) - var(--band) - var(--need)), var(--hh-max));
           --hx0: var(--edge); --hx1: var(--edge);
           --hy1: calc(100% - var(--hdr) - var(--hh));
           --fx0: 0px; --fx1: 0px; --fy0: 0px; --fy1: 0px; --frame-r: 0px;
         }
         .text-plate { left: var(--edge); top: calc(var(--hdr) + var(--hh) + var(--gutter)); bottom: var(--band); }
+        .text-plate h1 { font-size: min(var(--step-6), 7.2svh); }
         .art, .frame { top: 0; left: 0; right: 0; bottom: 42%; }
         .frame { border-radius: 0; }
         .beat-text {
@@ -511,14 +542,24 @@ const jsonLd = {
         .hud-helix { top: 46svh; bottom: auto; }
       }
       @media (max-width: 767px) {
-        .stage { --hdr: 4.9rem; --band: 78px; --hh: 34svh; }
+        .stage { --hdr: 4.9rem; --band: min(78px, 10svh); --need: 340px; --hh-max: 39svh; }
         .text-plate { padding: 20px 22px; justify-content: flex-start; }
+        .text-plate .name { font-size: min(var(--step-2), 4.4svh); }
+        .text-plate h1 { font-size: min(var(--step-4), 6.6svh); }
+        .text-plate .intro { margin-top: min(var(--space-m), 2.4svh); }
+        .text-plate .ctas { margin-top: min(var(--space-l), 3svh); column-gap: var(--space-l); }
         .art, .frame { bottom: 46%; }
         .art img { object-position: 50% 60%; }
         .beat-text { top: 54svh; }
         .beat-intro .beat-text { top: 54svh; }
         .hud-helix { top: 40svh; bottom: auto; left: var(--edge); right: var(--edge); width: auto; margin: 0; }
         .engraving { display: none; }
+      }
+      /* a short screen with the plates stacked: the header right above already carries the name,
+         so the text plate drops it */
+      @media (max-width: 1023px) and (max-height: 720px) {
+        .stage { --need: 320px; }
+        .text-plate .name { display: none; }
       }
     }
   }
@@ -530,6 +571,12 @@ const jsonLd = {
     100% { --dot: 8.6; visibility: visible; mask-image: none; }
   }
   @keyframes covered { to { visibility: hidden; } }
+  /* the inverse: the live heart leaves through the same growing dots the dive arrives through */
+  @keyframes halftone-out {
+    0% { --dot: 0; mask-image: none; }
+    0.2% { mask-image: radial-gradient(circle, #0000 calc(var(--dot) * 1px), #000 calc(var(--dot) * 1px + 0.75px)); }
+    100% { --dot: 8.6; mask-image: radial-gradient(circle, #0000 calc(var(--dot) * 1px), #000 calc(var(--dot) * 1px + 0.75px)); }
+  }
 
   /* ---------- Paper ---------- */
   .reading { padding-block: clamp(56px, 9vw, 144px); }

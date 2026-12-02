@@ -155,9 +155,13 @@ def morton_order(q):
 
 
 def zigzag_planes(q):
-    """int16 column -> delta along the array, zig-zag to uint16, then [low bytes | high bytes]."""
+    """int16 column -> delta along the array, wrapped to int16, zig-zagged to uint16, then
+    [low bytes | high bytes]. The wrap matters: neighbours on the Morton curve can be more
+    than 32767 apart, and the decoder's running sum is taken modulo 2^16, so it lands back
+    on the exact int16 value."""
     d = np.diff(q.astype(np.int32), prepend=0)
-    z = ((d << 1) ^ (d >> 31)).astype(np.uint16)
+    d = ((d + 32768) % 65536) - 32768
+    z = ((d << 1) ^ (d >> 31)).astype(np.uint32) & 0xFFFF
     return (z & 0xFF).astype(np.uint8).tobytes() + (z >> 8).astype(np.uint8).tobytes()
 
 

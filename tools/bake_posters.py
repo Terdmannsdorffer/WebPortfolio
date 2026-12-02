@@ -395,6 +395,17 @@ def poster_drain(bp):
     return c.image(), {"landed": int(len(land)), "grid": [nx, nt]}
 
 
+# ---------------------------------------------------------------- reduced motion: the colour change
+def ice_variant(src, dst):
+    """The same poster with its dots in Ice instead of Halftone: under reduced motion a tap on the
+    heart swaps to it (a colour change, nothing moves)."""
+    im = np.asarray(Image.open(src).convert("RGB"), float)
+    plate, half, ice = (np.array(hex_rgb(COL[k]), float) for k in ("plate", "halftone", "ice"))
+    t = np.clip(((im - plate) @ (half - plate)) / ((half - plate) @ (half - plate)), 0, 1)
+    out = plate + t[..., None] * (ice - plate)
+    return save_avif(Image.fromarray(out.astype(np.uint8)), dst)
+
+
 # ---------------------------------------------------------------- main
 def main():
     out = {"posters": {}, "numbers": {}}
@@ -437,4 +448,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--ice-only" in sys.argv:
+        for f in ("hero-desktop", "hero-desktop-800", "hero-mobile"):
+            print(f, ice_variant(OUT / f"{f}.avif", OUT / f"{f}-ice.avif"))
+    else:
+        main()
+        for f in ("hero-desktop", "hero-desktop-800", "hero-mobile"):
+            ice_variant(OUT / f"{f}.avif", OUT / f"{f}-ice.avif")

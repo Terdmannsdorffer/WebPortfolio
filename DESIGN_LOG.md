@@ -4,6 +4,63 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-01 · M2, the live heart
+
+### What was built
+
+- **The dots are the mesh's.** `tools/build_heart_points.py` samples the Rodero average heart into three nested Poisson-disk levels (29,232 / 78,405 / 195,543 dots; 257 / 415 / 931 KB gzipped). Each level is a prefix of the next, so an upgrade only fetches the new dots. Positions are int16 deltas along a Morton curve, zig-zagged and stored as planes. Normals and fibre directions are octahedral int8 pairs. `src/three/points.ts` decodes them with `DecompressionStream`.
+- **Renderer:** three r187 `WebGPURenderer` (WebGL 2 where WebGPU is missing), TSL only. The dots are an instanced `PointsNodeMaterial` sized in pixels from the mesh spacing, lit by their normal, with the rim thinned. A depth-only copy of the surface hides the back wall. One TSL `deform` function drives the beat (twist, descent of the base, wall thickening, atria toward their centres) for the dots, the occluder and the drips alike.
+- **It sits exactly on the poster.** The camera comes from `public/data/camera.json`, the same file the poster bake uses, and `setViewOffset` maps it onto the poster's on-screen rectangle. When it starts, the poster hides under a picture that matches it.
+- **Colour follows the plate:** a rounded-rect distance in screen space colours each dot Halftone on the plate and on the band, Plate blue on the Mist. So the aorta and the drips can leave the plate without turning into white specks.
+- **Interaction:** click or tap adds 10 bpm, and past 180 it fibrillates, and "Defibrillate" brings it back. Dragging squeezes it (long-press on touch). Keys: + and − (or the arrows) change the rate, Enter and Space squeeze. It exposes `role="slider"` with "N beats per minute". Pause stops it. The name in the text plate breathes with the ventricles (`font-stretch` 75 to 62, in a fixed box so nothing reflows).
+- **When it runs:** only after the hero poster has painted and the page is idle (or on the first scroll), only while the hero can be seen, and the frame loop stops when it can't. A governor moves up a level when idle frames average under 16 ms (20 ms on phones) and steps down if they average over 20 ms for 2 s.
+
+### Problems found while checking, and the fixes
+
+- **72% of the dots were in the wrong place:** the encoder zig-zagged unwrapped deltas. Deltas now wrap to 16 bits first; the round trip is exact.
+- 200k dots on a 1440×900 plate read as grey texture, not dots: the top level loads only on plates at least 880px tall.
+- **Mobile LCP went from 1.8 s to 3.2 s** (Lighthouse, simulated): the 3D chunk started downloading 40 ms before the hero's paint, so its parse counted toward it. It now waits for the hero's `largest-contentful-paint` entry, then idle. Back to 1.8 s.
+- The caption ran into the focus ring and the drips: the caption reserves 4.4 lines and stops at 27ch.
+- The heart's focus ring was square inside the plate's round corners: it now takes the plate's radius.
+- **The stacked hero (under 1024px) overflowed on any screen shorter than about 840px.** On a 375×667 phone the text needed 335px and had 238px; on iPad portrait the name sat above its plate. This dates from the scroll-stage change, not M2. Fixes:
+  - The hero's type and gaps follow the screen's height as well as its width.
+  - On stacked layouts the heart plate takes what the text leaves, between 22svh and its full height.
+  - On short stacked screens the text plate drops the name, which the header right above already shows.
+  - Under 500px of height (a phone on its side) the page uses the static layout.
+  - Measured from 360×640 up to 1920×1080 (17 sizes), the text now fits at every size.
+- Drips crossed the gap between the stacked plates and fell over the caption: on stacked layouts they fall half as far and are cut at the plate's edge.
+- On 1x screens the dots rendered as hard 3px squares: the canvas renders at 1.5x there. The governor drops back to 1x if frames get slow.
+
+### Passes
+
+- **Keyboard:** skip link, then the brand and five links, then the heart (slider; arrows change the rate without scrolling), then Pause, then the CTAs. The focus ring is Ice, 2px, inside the plate.
+- **Reduced motion:** no stage and no 3D load. The hero is a button that swaps the poster to its Ice-dot version (`aria-pressed`).
+- **No WebGPU or WebGL:** no 3D fetched; the poster stays, and the controls and hint stay hidden.
+
+### Measured (production build, compressed)
+
+| Check | Result |
+|---|---|
+| Lighthouse, home | mobile 99 (LCP 1.8 s, TBT 90 ms, CLS 0.001), desktop 100 (LCP 0.5 s); a11y / BP / SEO 100 on both |
+| Transfer, home, as loaded by Lighthouse | mobile 1,092 KB (budget 1.5 MB), desktop 1,261 KB (budget 3 MB) |
+| Initial JS | 1.4 KB gz (boot) + 7 KB gz (stage); the 3D chunk (226 KB gz: heart 171, three core 55) loads after the hero's paint |
+| Dots | preview level 257 KB (budget 300 KB); all three levels 1.6 MB (budget 2 MB) |
+| Idle frame time, heart beating | desktop median 4.2 ms, max 6 ms; phone (4× CPU) median 4.2 ms, max 12.5 ms |
+| Anti-pattern checklist | clean |
+
+### Deviations from the brief
+
+- No GSAP: the stage's progress comes from the stage plan and the CSS scroll timeline; nothing needed a tween library.
+- The 200k level loads only for plates at least 880px tall (see above).
+- The contact section's heart is still the static picture.
+- Under reduced motion the heart doesn't beat; the "recolour" is a poster swap, not the 3D scene.
+
+### Next (M3), and a new rule from Tomás
+
+He asked that anything reduced to dots should **flow**: dots that move, never a still dotted picture. The scene layers are still halftone posters dissolving in through a dot mask. In M3 they become live dot fields in the same WebGPU canvas: dots moving along the fibres, the blood, the optical flow. The scene changes become dots moving from one arrangement to the next, not only a mask. The posters stay as the LCP picture and the no-WebGL fallback.
+
+---
+
 ## 2026-12-01 · The page evolves as you scroll (Tomás: "I don't like the cards")
 
 ### What he asked

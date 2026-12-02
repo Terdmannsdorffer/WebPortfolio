@@ -8,13 +8,43 @@ console.info(
 );
 
 // The stage (one sticky plate that changes as you scroll) runs under the same conditions as its
-// CSS: scroll-driven animations supported and no request for reduced motion. Otherwise the page
-// is the static layout: each scene a poster beside its text.
+// CSS: scroll-driven animations supported, no request for reduced motion, and a window at least
+// 500px tall. Otherwise the page is the static layout: each scene a poster beside its text.
 const stage =
   CSS.supports('animation-timeline', 'view()') &&
   CSS.supports('animation-range', 'contain 0% contain 100%') &&
-  !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 500px)').matches;
 
 // if the stage script fails to load, the CSS still moves the plate; only the readouts, the demos'
 // animation and the scene pictures wait
 if (stage) import('./stage').catch((e) => console.warn('stage script failed to load', e));
+
+// Under reduced motion the heart doesn't beat; a tap changes the colour of its dots, nothing more.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const hit = document.querySelector<HTMLElement>('.heart-hit');
+  const img = document.querySelector<HTMLImageElement>('.hero-poster img');
+  const source = document.querySelector<HTMLSourceElement>('.hero-poster source');
+  const hint = document.querySelector<HTMLElement>('.heart-cap .hint');
+  if (hit && img) {
+    hit.hidden = false;
+    hit.setAttribute('role', 'button');
+    hit.tabIndex = 0;
+    hit.setAttribute('aria-pressed', 'false');
+    hit.setAttribute('aria-label', "Recolour the heart's dots");
+    if (hint) {
+      hint.textContent = matchMedia('(hover: none)').matches ? ' Tap it to recolour the dots.' : ' Click it to recolour the dots.';
+      hint.hidden = false;
+    }
+    let ice = false;
+    const swap = (u: string) => (ice ? u.replace(/(?<!-ice)\.avif/g, '-ice.avif') : u.replace(/-ice\.avif/g, '.avif'));
+    const toggle = () => {
+      ice = !ice;
+      img.src = swap(img.src);
+      if (img.srcset) img.srcset = swap(img.srcset);
+      if (source) source.srcset = swap(source.srcset);
+      hit.setAttribute('aria-pressed', String(ice));
+    };
+    hit.addEventListener('click', toggle);
+    hit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  }
+}

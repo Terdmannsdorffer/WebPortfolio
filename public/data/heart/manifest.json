@@ -23,21 +23,21 @@
     "count": 29232,
     "first": 0,
     "rawBytes": 321552,
-    "bytes": 263514
+    "bytes": 263515
    },
    {
     "file": "p080.bin",
     "count": 49173,
     "first": 29232,
     "rawBytes": 540903,
-    "bytes": 425405
+    "bytes": 425411
    },
    {
     "file": "p200.bin",
     "count": 117138,
     "first": 78405,
     "rawBytes": 1288518,
-    "bytes": 953696
+    "bytes": 953701
    }
   ],
   "fields": [
@@ -160,13 +160,13 @@
     "file": "wall-a.bin",
     "count": 12051,
     "first": 0,
-    "bytes": 64973
+    "bytes": 64972
    },
    {
     "file": "wall-b.bin",
     "count": 26272,
     "first": 12051,
-    "bytes": 137892
+    "bytes": 137895
    }
   ],
   "count": 38323,

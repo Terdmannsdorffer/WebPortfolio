@@ -75,26 +75,36 @@ export function stageCss(scale: number, media: string, name: string): string {
     `${pc(s0)}{clip-path:inset(0 0 0 0 round 0px)}` +
     `${pc(s1)}{clip-path:inset(var(--fy0) var(--fx1) var(--fy1) var(--fx0) round var(--frame-r))}` +
     `100%{clip-path:inset(var(--fy0) var(--fx1) var(--fy1) var(--fx0) round var(--frame-r))}}`;
+  const geo = (a: string, r: string) => `inset:${a};border-radius:${r}`;
+  const hero = geo('var(--hy0) var(--hx1) var(--hy1) var(--hx0)', 'var(--radius)');
+  const full = geo('0px 0px 0px 0px', '0px');
+  const frame = geo('var(--fy0) var(--fx1) var(--fy1) var(--fx0)', 'var(--frame-r)');
+  const probe = `@keyframes probe-${name}{0%{${hero}}${pc(e1)}{${full}}${pc(s0)}{${full}}${pc(s1)}{${frame}}100%{${frame}}}`;
+  const [d0, d1] = P.reveal('dive');
+  const heart = `#story .heart-canvas{animation-range:contain ${pc(d0)} contain ${pc(d1)},contain ${pc(d1)} contain ${pc(d1 + 0.002)}}`;
   const chrome = `@keyframes chrome-${name}{0%,${pc(P.chromeOff)}{visibility:visible}${pc(P.chromeOff + 0.0001)},100%{visibility:hidden}}`;
   const intro = `@keyframes intro-${name}{0%,${pc(P.introOn)}{visibility:hidden}${pc(P.introOn + 0.0001)},100%{visibility:visible}}`;
   const hud = `@keyframes helix-${name}{0%,${pc(h0)}{visibility:hidden}${pc(h0 + 0.0001)},${pc(h1)}{visibility:visible}${pc(h1 + 0.0001)},100%{visibility:hidden}}`;
   return `@media ${media}{${beats}${layers}` +
-    `#story .stage-plate{animation-name:plate-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` +
+    `#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart +
     `#story + .sheet{margin-top:-${P.hs[P.hs.length - 1]}svh}}` +
-    plate + chrome + hud + intro;
+    plate + probe + chrome + hud + intro;
 }
 
 // The animation wiring, as longhands, in the inline (unprocessed) stylesheet. The build's CSS
 // minifier folds `animation: linear both; animation-timeline: --story` into `animation: none`
 // and drops the timeline, so none of this may live in the page's processed styles.
 export const stageAnimationCss =
-  '#story .stage-plate,#story .stage-chrome,#story .hud-helix,#story .beat-intro .beat-text{' +
+  '#story .stage-plate,#story .plate-probe,#story .stage-chrome,#story .hud-helix,#story .beat-intro .beat-text{' +
   'animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;' +
   'animation-timeline:--story;animation-range-start:contain 0%;animation-range-end:contain 100%}' +
   '#story .layer:not(.layer-hero){animation-name:halftone-in,covered;animation-duration:auto,auto;' +
   'animation-timing-function:linear,linear;animation-fill-mode:both,forwards;animation-timeline:--story,--story}' +
   '#story .layer-hero{animation-name:covered;animation-duration:auto;animation-timing-function:linear;' +
-  'animation-fill-mode:forwards;animation-timeline:--story}';
+  'animation-fill-mode:forwards;animation-timeline:--story}' +
+  // the live heart leaves through the same growing dots the dive arrives through
+  '#story .heart-canvas{animation-name:halftone-out,covered;animation-duration:auto,auto;' +
+  'animation-timing-function:linear,linear;animation-fill-mode:both,forwards;animation-timeline:--story,--story}';
 
 // What the stage script needs, as plain numbers.
 export function stageJson() {

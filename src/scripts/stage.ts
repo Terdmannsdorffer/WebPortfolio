@@ -34,14 +34,77 @@ const hud = document.querySelector<HTMLElement>('.hud-helix');
 const hudValue = hud?.querySelector<HTMLElement>('.helix-value');
 const fmt = (d: number) => `${d < 0 ? '−' : d > 0 ? '+' : ''}${Math.abs(Math.round(d))}°`;
 
-// scene pictures wait until the page has loaded and gone idle, or until the reader scrolls:
-// fetched any earlier, they compete with the hero for bandwidth and count toward its paint
+// scene pictures and the 3D heart wait until the page has loaded, the hero poster has painted
+// and the main thread has gone idle, or until the reader scrolls: fetched or parsed any earlier,
+// they compete with the hero for bandwidth and CPU and count toward its paint
 let mayLoad = false;
 const allowLoad = () => { if (!mayLoad) { mayLoad = true; queue(); } };
 addEventListener('scroll', allowLoad, { once: true, passive: true });
 const idle = (cb: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500));
-if (document.readyState === 'complete') idle(allowLoad);
-else addEventListener('load', () => idle(allowLoad), { once: true });
+const afterPaint = (cb: () => void) => {
+  if (!PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint')) return cb();
+  let done = false;
+  const go = () => { if (!done) { done = true; po.disconnect(); cb(); } };
+  const po = new PerformanceObserver((list) => { if (list.getEntries().length) requestAnimationFrame(() => setTimeout(go, 0)); });
+  po.observe({ type: 'largest-contentful-paint', buffered: true });
+  setTimeout(go, 4000);
+};
+const whenSettled = () => afterPaint(() => idle(allowLoad));
+if (document.readyState === 'complete') whenSettled();
+else addEventListener('load', whenSettled, { once: true });
+
+// ---------------------------------------------------------------- the live heart
+const stageEl = document.querySelector<HTMLElement>('.stage')!;
+const capable = 'gpu' in navigator || !!document.createElement('canvas').getContext('webgl2');
+let heart: { setActive(on: boolean): void } | null = null;
+let heartStarted = false;
+function startHeart(T: Timeline) {
+  heartStarted = true;
+  const q = <E extends Element>(sel: string) => stageEl.querySelector<E>(sel)!;
+  const loader = q<HTMLElement>('.heart-loader'), loaderBpm = q<HTMLElement>('.loader-bpm');
+  const t0 = performance.now();
+  // the loader only appears if the 3D is late, and counts toward 72 bpm while it waits (not a percentage)
+  let loaderOn = false;
+  const loaderTimer = setTimeout(() => {
+    if (heart) return;
+    loaderOn = true; loader.hidden = false;
+    const tick = () => {
+      if (heart || !loaderOn) return;
+      loaderBpm.textContent = `${Math.round(72 * (1 - Math.exp(-(performance.now() - t0 - 2500) / 2500)))} bpm`;
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }, 2500);
+  const narrow = narrowMq.matches;
+  import('../three/heart')
+    .then((m) => m.startHeart({
+      stage: stageEl,
+      canvas: q<HTMLCanvasElement>('.heart-canvas'),
+      poster: q<HTMLImageElement>('.hero-poster img'),
+      probe: q<HTMLElement>('.plate-probe'),
+      hit: q<HTMLElement>('.heart-hit'),
+      readout: q<HTMLElement>('.bpm'),
+      defib: q<HTMLButtonElement>('.defib'),
+      pause: q<HTMLButtonElement>('.pause-heart'),
+      name: document.querySelector<HTMLElement>('.text-plate .name')!,
+      phone: narrow,
+    }))
+    .then((h) => {
+      heart = h;
+      clearTimeout(loaderTimer); loaderOn = false; loader.hidden = true;
+      const hit = q<HTMLElement>('.heart-hit');
+      hit.hidden = false;
+      hit.setAttribute('role', 'slider');
+      hit.tabIndex = 0;
+      hit.setAttribute('aria-valuemin', '40'); hit.setAttribute('aria-valuemax', '240');
+      q<HTMLElement>('#heart-help').textContent = 'Press plus or minus to change its rate, Enter to squeeze it.';
+      const hint = q<HTMLElement>('.hint');
+      hint.textContent = matchMedia('(hover: none)').matches ? " Tap it; it's simulated." : " Click it; it's simulated.";
+      stageEl.querySelectorAll<HTMLElement>('.live-only').forEach((el) => { el.hidden = false; });
+      queue();
+    })
+    .catch((e) => { clearTimeout(loaderTimer); loader.hidden = true; console.warn('The live heart is unavailable; the poster stays.', e); void T; });
+}
 
 let queued = false;
 function update() {
@@ -62,6 +125,11 @@ function update() {
       l.loaded = true;
     }
   }
+
+  // the heart starts once the page may load more, while the hero can still be seen
+  const heroUntil = T.layers.dive[1];
+  if (mayLoad && !heartStarted && capable && p < heroUntil) startHeart(T);
+  heart?.setActive(inView && p <= heroUntil + 0.002);
 
   if (hud && hudValue) {
     const [a, b] = T.helix;
