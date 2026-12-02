@@ -732,7 +732,8 @@ export async function startHeart(host: HeartHost) {
         mriMesh.visible = haloMesh.visible = cometMesh.visible = s.mri > 0.001;
         pinn.update(s.pinn, s.pinnLive, s.time);
       },
-      stop() { pinn.update(pinn.visible, false, 0); },
+      // the canvas stopped (scrolled past, or jumped away): its DOM overlays go with it
+      stop() { pinn.update(0, false, 0); baseHandle.phase(0, 0); },
     };
     layoutGrid();
     // compile every scene's pipeline now, while nothing depends on it, not on first sight mid-scroll

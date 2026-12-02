@@ -1,5 +1,7 @@
-"""Open Graph images, 1200x630, one per page: a small copy of the LinkedIn banner (the heart
-plate on the left, a title plate on the right, Mist around, the halftone band below).
+"""Open Graph images, 1200x630, one per page: a small copy of the LinkedIn banner (a picture
+plate on the left, a title plate on the right, Mist around, the halftone band below). The
+picture is the page's own: the heart for the home page, each demo's own still, the PINN's
+trained grid, and for the Carbopol study the drain (dots condensing onto a grid).
 
   python tools/build_og.py
 """
@@ -29,7 +31,7 @@ def static(wdth, wght):
 
 DISPLAY, BODY = static(68, 250), static(100, 400)
 W, H, M, G, R = 1200, 630, 28, 20, 26
-heart = Image.open(ROOT / "public" / "posters" / "hero-mobile.avif").convert("RGB")
+POSTERS = ROOT / "public" / "posters"
 
 
 def band(img, top):
@@ -57,7 +59,8 @@ def wrap(draw, text, font, width):
     return lines
 
 
-def make(name, title, sub):
+def make(name, title, sub, art="hero-mobile.avif", fit="contain"):
+    heart = Image.open(POSTERS / art).convert("RGB")
     img = Image.new("RGB", (W, H), hex_rgb(COL["mist"]))
     band(img, int(H * 0.72))
     d = ImageDraw.Draw(img)
@@ -67,7 +70,8 @@ def make(name, title, sub):
     d.rounded_rectangle((M, top, M + lw, bot), radius=R, fill=plate)
     d.rounded_rectangle((M + lw + G, top, W - M, bot), radius=R, fill=plate)
     # the poster's ground is Plate, so fit it inside the plate and clip it to the rounded shape
-    k = min((lw - 24) / heart.width, (bot - top - 24) / heart.height)
+    pw, ph = (lw - 24, bot - top - 24) if fit == "contain" else (lw, bot - top)
+    k = (min if fit == "contain" else max)(pw / heart.width, ph / heart.height)
     hw, hh = int(heart.width * k), int(heart.height * k)
     hp = heart.resize((hw, hh), Image.LANCZOS)
     layer = Image.new("RGB", (W, H), plate)
@@ -102,7 +106,12 @@ def make(name, title, sub):
 
 
 make("home", "I teach physics to neural networks.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Chile")
-make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% smaller, about 90% of the velocity accuracy kept")
-for slug, title in json.loads('''{"pinn-playground": "PINN Playground", "rag-scientific-ml": "Ask Research",
-    "fno-vs-solver": "FNO vs. Solver", "fluid-playground": "Fluid Playground", "optimizer-race": "Optimizer Race"}''').items():
-    make(f"demo-{slug}", title, "A demo that runs in your browser. Tomás Erdmannsdörffer")
+make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% smaller, about 90% of the velocity accuracy kept",
+     art="drain-mobile.avif", fit="cover")
+DEMOS = {"pinn-playground": ("PINN Playground", "pinn-mobile.avif", "contain"),
+         "rag-scientific-ml": ("Ask Research", "demos/rag-mobile.avif", "contain"),
+         "fno-vs-solver": ("FNO vs. Solver", "demos/fno-mobile.avif", "cover"),
+         "fluid-playground": ("Fluid Playground", "demos/fluid-mobile.avif", "cover"),
+         "optimizer-race": ("Optimizer Race", "demos/optim-mobile.avif", "cover")}
+for slug, (title, art, fit) in DEMOS.items():
+    make(f"demo-{slug}", title, "A demo that runs in your browser. Tomás Erdmannsdörffer", art=art, fit=fit)

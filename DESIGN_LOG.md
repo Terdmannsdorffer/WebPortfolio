@@ -4,6 +4,55 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-01 · M5: the interactions left, loading, share images, the brand skill, deploy
+
+### The two interactions the plan promised
+
+- **Combing the fibres** (hover devices). Running the pointer through the trails pushes the dots within 60px along the pointer's direction, by up to 26px, with a spring that follows the pointer while it moves and lets go with a small overshoot when it stops. It is computed in the trail dots' vertex stage from the pointer alone, so no dot keeps any state. The caption says so only where there is a pointer to hover with.
+- **Scrubbing the MRI by its base.** A slider on the heart's base (the scan's base landmark, mapped onto the slice) sits over the live MRI. Drag it toward the apex, or use the arrow keys, Home and End, to move the scan from end-diastole (fullest) to end-systole (emptiest, 52% of the cycle in). The handle moves down the long axis by up to 13%, the base's real descent. On release it springs back, and the loop resumes from diastole without a jump. It announces "End of systole: the heart at its emptiest" and the steps between. It lives in the motion scene's text, so its place in the tab order is right.
+
+### Loading: investigated, and why there is still no loading screen
+
+Tomás asked what loading should look like here. Findings:
+- No feedback is needed under about a second. Between 1 and 10 seconds an indicator helps, and percent-done belongs only past 10 seconds (Nielsen Norman Group's response-time limits and progress-indicator guidance).
+- Show real content as soon as possible rather than a blank or static screen (Apple HIG, loading), with placeholders for what comes later (MDN, progressive loading).
+- For 3D, load low detail first and refine on demand (glTF progressive, React Three Fiber's fallbacks). A preloader only hides the wait, and it stutters while the scene compiles: models can finish downloading and still take time to render (three.js forum).
+
+The site already does the better thing: the first paint is real content, a poster baked from the same data and camera (the LCP, 1.8 s on throttled mobile). The live heart, matched to it, takes over invisibly. Detail streams in levels, and pipelines compile before they are needed. So no loading screen. Two gaps were fixed:
+- **Pressing the heart before it was live did nothing.** Now the press starts loading at once and shows "Warming up the heart" counting toward 72 bpm. A press is remembered even before the stage script has arrived (measured: counter visible 27 ms after the press, heart live at 265 ms). The 2.5 s timer still covers a slow load nobody has asked for.
+- **Scene posters vanished at once** when the live scenes finished loading mid-story. Now they fade out under the live dots over 0.6 s, then stop being painted.
+
+Sources: [NN/g, skeleton screens](https://nngroup.com/articles/skeleton-screens/); [NN/g, skeleton screens vs. progress bars vs. spinners](https://www.nngroup.com/videos/skeleton-screens-vs-progress-bars-vs-spinners/); [Apple HIG, loading](https://developer-mdn.apple.com/design/human-interface-guidelines/patterns/loading); [MDN, progressive loading](https://developer.mozilla.org/en-US/Apps/Progressive/Loading); [three.js forum, the first render is too slow](https://discourse.threejs.org/t/the-first-render-of-my-scene-is-too-slow-any-solution/56378.md); [three.js forum, a loading screen stuttering during scene initialization](https://discourse.threejs.org/t/loading-screen-animation-without-being-affected-by-three-js-scene-initialization/56560); [Needle, glTF progressive](https://engine.needle.tools/docs/gltf-progressive/); [R3F, scaling performance](https://r3f.docs.pmnd.rs/advanced/scaling-performance).
+
+### Polish
+
+- **The hero at 1920** (M1 carry-over): from 1600px the hero's name, headline, intro and buttons also grow with the window (the h1 is 90px at 1920 and 120px at 2560, still capped by height).
+- **Phones:** both hero buttons fit on one line down to 360px in either font. The shortest phones (under 600px tall, an iPhone SE with Safari's bars) get the intro a step smaller. Measured with Archivo loaded at 20 sizes from 360×640 to 2560×1440, the hero text fits at every one. (The fit check now waits for the webfont; it had been measuring the fallback.)
+- **Scene overlays left behind:** the PINN labels and the base handle stayed on screen when the canvas stopped (seen over the Ask Research frame). They now go away with the canvas.
+- **Share images, one per page,** each with its own picture: the heart for the home page; the drain (dots condensing onto a grid) for the Carbopol compression study; the trained grid for the PINN demo; each demo's own still for the others.
+- **DESIGN.md** brought up to date: live dots replace the "only transition" rule, and there are new sections on dots, loading and demo pages.
+- **The `tdorffer-brand` skill**, in the user-level skills folder: when to use it, the system in one screen, the facts that may and may not be said, the process and the tools.
+
+### Deploy
+
+- The site turned out not to be on Pages: tdorffer.com is a Cloudflare Worker, `webportfolio`, serving static assets with no Worker code. It was last deployed by wrangler on 2026-10-29, with preview URLs enabled.
+- This login can't read the Workers Builds settings, and doesn't need to: `wrangler.jsonc` now names the Worker, carries the build command (`npm run build`) and serves `dist/`, so wrangler builds the site itself wherever it runs.
+- `npx wrangler versions upload` made a preview version without touching production. On it: the security headers are present (`frame-ancestors 'none'`, `X-Frame-Options: DENY`, nosniff, referrer and permissions policies), unknown URLs return the 404 page with a 404 status, fonts are immutable, and the heart's data is served as raw bytes. Production waits for Tomás.
+
+### Measured (production build, final)
+
+| Page | Lighthouse (perf / a11y / BP / SEO) | LCP | Transfer |
+|---|---|---|---|
+| Home, mobile | 100 / 100 / 100 / 100 | 1.8 s | 1,254 KB |
+| Home, desktop | 100 / 100 / 100 / 100 | 0.5 s | 1,558 KB |
+| Carbopol case study, mobile | 100 / 100 / 100 / 100 | 1.1 s | 48 KB |
+| 404, mobile | 100 / 100 / 100 / 100 | 1.1 s | 48 KB |
+| Five demo pages, mobile | 97 to 100 / 100 / 100 / 100 | 1.1 to 2.3 s | |
+
+Anti-pattern checklist clean. The screenshot set is in `draft/screens/m5/`.
+
+---
+
 ## 2026-12-01 · M4, part 2: the five demo pages in the system
 
 ### What was wrong

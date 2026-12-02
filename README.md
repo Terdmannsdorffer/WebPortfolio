@@ -75,7 +75,14 @@ Everything in `public/data`, `public/posters`, `public/og`, `public/fonts` and `
 
 ## Deploying
 
-Cloudflare, connected to this repo. The build command is `npm run build` and the output directory is `dist`. `public/_headers` carries the security headers, including `frame-ancestors 'none'` and `X-Frame-Options: DENY`, so the site refuses to be framed.
+A Cloudflare Worker named `webportfolio` serving `dist/` as static assets, with no Worker code. `wrangler.jsonc` says so and carries the build command, so wrangler builds the site itself before uploading:
+
+```bash
+npx wrangler versions upload   # a preview: prints a URL, production is untouched
+npx wrangler deploy            # production (tdorffer.com)
+```
+
+`public/_headers` carries the security headers, including `frame-ancestors 'none'` and `X-Frame-Options: DENY`, so the site refuses to be framed; checked on a preview. Unknown URLs get `404.html` with a 404 status.
 
 ## Credits and licences
 
