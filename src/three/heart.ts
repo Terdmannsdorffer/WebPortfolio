@@ -32,6 +32,7 @@ import {
   abs, fract, floor, modelViewMatrix, positionView, step, sqrt, mod, textureLoad, vec2, cameraProjectionMatrix,
 } from 'three/tsl';
 import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, type Dots, type Manifest, type Wall } from './points';
+import { createPinnScene, type Grid } from './pinn-scene';
 
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
 const DOT = 1 / 0.44;                             // sprite size per px of dot radius (see above)
@@ -92,8 +93,14 @@ export async function startHeart(host: HeartHost) {
   const posAttr = new THREE.InstancedBufferAttribute(dots.pos, 3);
   const nrmAttr = new THREE.InstancedBufferAttribute(dots.nrm, 3);
   const kindAttr = new THREE.InstancedBufferAttribute(dots.kind, 2);
-  const cell = new Float32Array(capacity * 4);    // drain: where a dot lands (xyz) and its size there (w; 0 = it falls through)
+  const cell = new Float32Array(capacity * 4);    // drain: where a dot lands (xyz) and its grid slot + 1 (w; 0 = it falls through)
   const cellAttr = new THREE.InstancedBufferAttribute(cell, 4);
+  // scene 6: each landed dot's size is the PDE residual at its grid point, as 0..1 (R channel),
+  // first the PINN poster's, then the live trainer's
+  const resData = new Float32Array(64 * 32 * 4);
+  const resTex = new THREE.DataTexture(resData, 64, 32, THREE.RGBAFormat, THREE.FloatType);
+  resTex.minFilter = resTex.magFilter = THREE.NearestFilter;
+  resTex.needsUpdate = true;
   let level = -1, loading = false;
   let onLevel: () => void = () => {};
   async function loadLevel(k: number) {
@@ -148,9 +155,12 @@ export async function startHeart(host: HeartHost) {
   const uPlaneN = uniform(new THREE.Vector3(0, -1, 0));
   const uPlaneC = uniform(new THREE.Vector3());
   const uDrain = uniform(0);
+  const uDim = uniform(0);                        // the cut heart steps back while the MRI is on its plane
   const uUp = uniform(new THREE.Vector3(0, 0, 1));
   const uUpMin = uniform(-1), uUpMax = uniform(1);
   const uFallG = uniform(3.6);
+  const uGridNx = uniform(64);                    // the collocation grid's width
+  const uCellR = uniform(4);                      // a residual-1 dot's sprite size there, px
 
   // the beat, shared by the dots, the drips and the occluder
   const deform = Fn(([p, kind, cav]: any[]) => {
@@ -194,6 +204,7 @@ export async function startHeart(host: HeartHost) {
   // (no box behind the words). Up to three rectangles in stage px: x0, y0, x1, y1.
   const OFF = new THREE.Vector4(-1e5, -1e5, -1e5 + 1, -1e5 + 1);
   const uKO = [0, 1, 2].map(() => uniform(OFF.clone()));
+  const uRamp = uniform(96);                      // px; narrower where the text sits right under the scene
   const clearOfText = Fn(() => {
     const clip = cameraProjectionMatrix.mul(vec4(positionView, 1));
     const ndc = clip.xy.div(clip.w);
@@ -201,7 +212,7 @@ export async function startHeart(host: HeartHost) {
     let f: any = float(1);
     for (const u of uKO) {
       const q = abs(px.sub(u.xy.add(u.zw).mul(0.5))).sub(u.zw.sub(u.xy).mul(0.5));
-      f = f.mul(smoothstep(0, 96, length(max(q, 0)).add(min(max(q.x, q.y), 0))));
+      f = f.mul(smoothstep(0, uRamp, length(max(q, 0)).add(min(max(q.x, q.y), 0))));
     }
     return f;
   });
@@ -237,7 +248,10 @@ export async function startHeart(host: HeartHost) {
   const delay = hgt.mul(0.7).add(hash(id.add(911)).mul(0.12));
   const tl = clamp(uDrain.mul(1.25).sub(delay).div(0.4), 0, 1);
   const fallen = P2.sub(uUp.mul(uFallG.mul(tl.mul(tl))));
-  const lands = step(0.001, aCell.w);
+  const lands = step(0.5, aCell.w);
+  const slot = max(aCell.w.sub(1), 0);
+  const resS = textureLoad(resTex, ivec2(int(mod(slot, uGridNx)), int(floor(slot.div(uGridNx))))).x;
+  const landedSize = uCellR.mul(float(0.16).add(resS.mul(0.84)));
   const e0 = clamp(tl.sub(0.35).div(0.65), 0, 1);
   const land = e0.mul(e0).mul(float(3).sub(e0.mul(2))).mul(lands);
   dotsMat.positionNode = mix(fallen, aCell.xyz, land);
@@ -248,8 +262,8 @@ export async function startHeart(host: HeartHost) {
     const b = clamp(dot(n, uLight), 0, 1).mul(0.86).add(0.14);
     const rim = clamp(facing.mul(2.5).add(0.35), 0, 1);
     const shaded = float(1.14).mul(uSpacing).mul(b).mul(rim).mul(uFocal).div(positionView.z.negate()).mul(step(-0.05, facing));
-    const story = partShrink.mul(float(1).sub(gone)).mul(float(1).sub(smoothstep(0.25, 1, cutK)));
-    return mix(shaded.mul(story), aCell.w, land).mul(clearOfText());
+    const story = partShrink.mul(float(1).sub(gone)).mul(float(1).sub(smoothstep(0.25, 1, cutK))).mul(float(1).sub(uDim.mul(0.4)));
+    return mix(shaded.mul(story), landedSize, land).mul(clearOfText());
   })();
   dotsMat.colorNode = placeColour();
   dotsMat.opacityNode = roundDot();
@@ -310,9 +324,19 @@ export async function startHeart(host: HeartHost) {
   };
   const camera = new THREE.PerspectiveCamera(K.hero.fov, 1, 0.02, 40);
   const pose: Key = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 30 };
+  // between two keys the camera orbits its (moving) target: the direction to it turns on a great
+  // circle and the distance changes linearly, so a move from one side of the heart to another goes
+  // round it rather than through it
+  const offA = new THREE.Vector3(), offB = new THREE.Vector3(), qA = new THREE.Quaternion(), qT = new THREE.Quaternion();
+  const Z = new THREE.Vector3(0, 0, 1);
   function lerpKey(a: Key, b: Key, t: number) {
-    pose.pos.lerpVectors(a.pos, b.pos, t);
     pose.target.lerpVectors(a.target, b.target, t);
+    offA.subVectors(a.pos, a.target); offB.subVectors(b.pos, b.target);
+    const la = offA.length(), lb = offB.length();
+    qA.setFromUnitVectors(Z, offA.normalize());
+    qT.setFromUnitVectors(Z, offB.normalize());
+    qA.slerp(qT, t);
+    pose.pos.copy(Z).applyQuaternion(qA).multiplyScalar(la + (lb - la) * t).add(pose.target);
     pose.up.lerpVectors(a.up, b.up, t).normalize();
     pose.fov = a.fov + (b.fov - a.fov) * t;
   }
@@ -375,6 +399,9 @@ export async function startHeart(host: HeartHost) {
     const focalHero = (box.hero.h / 2) / Math.tan((K.hero.fov * Math.PI) / 360);
     uFall.value = (h * (stacked ? 0.11 : 0.22)) * 4.3 / focalHero;
     uClip.value = stacked ? 1 : 0;
+    uRamp.value = stacked ? 44 : 96;
+    // the fall clears the whole canvas, also where the scenes own only its upper part
+    uFallG.value = 3.6 * Math.max(1, h / box.scene.h);
     const band = host.stage.querySelector('.band-wrap')?.getBoundingClientRect();
     uBandTop.value = band ? band.top - c.top : 1e6;
     if (story) story.layout();
@@ -396,8 +423,8 @@ export async function startHeart(host: HeartHost) {
   }
 
   // ---------------------------------------------------------------- the story (loaded after the hero runs)
-  let story: { layout(): void; update(s: StoryState): void } | null = null;
-  interface StoryState { trails: number; depth: number; mri: number; phase: number }
+  let story: { layout(): void; update(s: StoryState): void; stop(): void } | null = null;
+  interface StoryState { trails: number; depth: number; mri: number; phase: number; pinn: number; pinnLive: boolean; time: number }
 
   async function loadStory() {
     const sc = await fetch('/data/scenes.json').then((r) => r.json());
@@ -450,6 +477,32 @@ export async function startHeart(host: HeartHost) {
     uPlaneN.value.copy(v3(M.normal)); uPlaneC.value.copy(v3(M.centre));
     const uMri = uniform(0), uPhase = uniform(0);
     const pitchW = M.pitch * v3(M.u).length();
+    // the camera for this scene, from the slice itself: square to it, the scan's own "up" as up,
+    // the slice's centre as target, at the distance that fits it in the scenes' part of the screen,
+    // then turned a little so the cut heart around it reads in depth
+    const Uw = v3(M.u), Vw = v3(M.v), Ow = v3(M.origin);
+    let mu = 0, mv = 0, umin = Infinity, umax = -Infinity, vmin = Infinity, vmax = -Infinity;
+    for (let i = 0; i < N; i++) {
+      const a = rest[i * 2], b = rest[i * 2 + 1];
+      mu += a; mv += b; umin = Math.min(umin, a); umax = Math.max(umax, a); vmin = Math.min(vmin, b); vmax = Math.max(vmax, b);
+    }
+    mu /= N; mv /= N;
+    const sliceCentre = Ow.clone().addScaledVector(Uw, (umin + umax) / 2).addScaledVector(Vw, (vmin + vmax) / 2);
+    const sliceW = (umax - umin) * Uw.length(), sliceH = (vmax - vmin) * Vw.length();
+    function motionKey() {
+      const fov = 30, tan = Math.tan((fov * Math.PI) / 360);
+      const S = box.scene, aspect = S.w / S.h;
+      const D = Math.max((sliceH / 0.8) / (2 * tan), (sliceW / 0.86) / (2 * tan * aspect));
+      const up = Vw.clone().normalize().negate();
+      const nrm = v3(M.normal).normalize();
+      const right = new THREE.Vector3().crossVectors(nrm.clone().negate(), up).normalize();
+      const eye = nrm.clone().multiplyScalar(D)
+        .applyAxisAngle(up, 0.3)                                  // from a little to the side
+        .applyAxisAngle(right, -0.16);                            // and a little above
+      K.motion = { pos: sliceCentre.clone().add(eye), target: sliceCentre.clone(), up, fov };
+    }
+    motionKey();
+    void mu; void mv;
     const at = Fn(([node, restUv, phase]: any[]) => {
       const fk = fract(phase).mul(F);
       const k0 = floor(fk);
@@ -540,6 +593,10 @@ export async function startHeart(host: HeartHost) {
       const rnd = () => ((seedR = (seedR * 16807) % 2147483647) / 2147483647);
       for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
       const total = Math.min(g.nx * g.nt, cand.length);
+      uGridNx.value = g.nx;
+      uCellR.value = pitch * 0.5 * 0.92 * s * DOT;
+      if (!pinnStarted) for (let k = 0; k < g.nx * g.nt; k++) resData[k * 4] = g.size[k] / 255;
+      resTex.needsUpdate = true;
       for (let k = 0; k < total; k++) {
         const row = Math.floor(k / g.nx), col = k % g.nx;
         const sx = ox + (fx0 * pw + col * pitch) * s;
@@ -548,13 +605,26 @@ export async function startHeart(host: HeartHost) {
         dir.subVectors(v, gridCam.position).normalize();
         const t = planeD / dir.dot(fwd);
         const i = cand[k];
-        const rPoster = pitch * 0.5 * (0.16 + 0.84 * g.size[k] / 255) * 0.92;
         cell[i * 4] = gridCam.position.x + dir.x * t;
         cell[i * 4 + 1] = gridCam.position.y + dir.y * t;
         cell[i * 4 + 2] = gridCam.position.z + dir.z * t;
-        cell[i * 4 + 3] = rPoster * s * DOT;
+        cell[i * 4 + 3] = k + 1;
       }
       cellAttr.needsUpdate = true;
+      // the same plane, for the live PINN's u(x, t) row and labels
+      const unproject = (sx: number, sy: number, out: THREE.Vector3) => {
+        out.set((sx / box.w) * 2 - 1, 1 - (sy / box.h) * 2, 0.5).unproject(gridCam);
+        dir.subVectors(out, gridCam.position).normalize();
+        return out.copy(gridCam.position).addScaledVector(dir, planeD / dir.dot(fwd));
+      };
+      const grid: Grid = {
+        nx: g.nx, nt: g.nt, pitch: pitch * s, narrow: narrowMq.matches,
+        x0: ox + fx0 * pw * s, x1: ox + (fx0 * pw + (g.nx - 1) * pitch) * s,
+        yBottom: oy + fy1 * ph * s, yTop: oy + fy0 * ph * s,
+        unproject,
+      };
+      pinn.layout(grid);
+      pinnStarted = true;
       // the fall: "down" is the drain camera's down, heights measured along it
       uUp.value.copy(K.drain.up);
       let lo = Infinity, hi = -Infinity;
@@ -564,16 +634,25 @@ export async function startHeart(host: HeartHost) {
       }
       uUpMin.value = lo; uUpMax.value = hi;
     }
+    // scene 6: the live PINN on the landed dots
+    let pinnStarted = false;
+    const pinn = createPinnScene({
+      scene, stage: host.stage, storyEl, res: { data: resData, tex: resTex },
+      nodes: { ice: uIce, roundDot: () => roundDot(), clearOfText: () => clearOfText() },
+      kick: () => { needsFrame = true; kick(); },
+    });
     const uCometUnit = Math.min(box.w, box.h) / 900;
     uComet.value = Math.max(0.7, uCometUnit);
 
     story = {
-      layout() { layoutGrid(); uComet.value = Math.max(0.7, Math.min(box.w, box.h) / 900); },
+      layout() { motionKey(); layoutGrid(); uComet.value = Math.max(0.7, Math.min(box.w, box.h) / 900); },
       update(s: StoryState) {
         uTrails.value = s.trails; uDepth.value = s.depth; uMri.value = s.mri; uPhase.value = s.phase;
         wallMesh.visible = s.trails > 0.001;
         mriMesh.visible = haloMesh.visible = cometMesh.visible = s.mri > 0.001;
+        pinn.update(s.pinn, s.pinnLive, s.time);
       },
+      stop() { pinn.update(pinn.visible, false, 0); },
     };
     layoutGrid();
     // compile every scene's pipeline now, while nothing depends on it, not on first sight mid-scroll
@@ -675,7 +754,7 @@ export async function startHeart(host: HeartHost) {
     const expand = T ? ease(ramp(p, T.expand)) : 0;
     if (!L || !story) {
       frameCameraHero(expand);
-      return { hold: 0, trails: 0, depth: 1, mri: 0, cut: 0, surf: 1, part: 0, drain: 0, hero: true };
+      return { hold: 0, trails: 0, depth: 1, mri: 0, cut: 0, surf: 1, part: 0, drain: 0, pinn: 0, pinnLive: false, hero: true };
     }
     const back = ease(ramp(p, L.back)), out = ease(ramp(p, L.out));
     lerpKey(K.hero, K.dive, ease(ramp(p, L.dive)));
@@ -696,6 +775,8 @@ export async function startHeart(host: HeartHost) {
       cut: ease(ramp(p, L.cut)) * (1 - out),
       mri: ease(ramp(p, L.mri)) * (1 - out),
       drain: ramp(p, L.fall),
+      pinn: ramp(p, [L.fall[0] + (L.fall[1] - L.fall[0]) * 0.7, L.fall[1]]) * (1 - ramp(p, L.exit)),
+      pinnLive: p >= L.fall[1] - 0.004 && p < L.exit[0],
       hero: p < L.dive[0],
     };
   }
@@ -705,7 +786,7 @@ export async function startHeart(host: HeartHost) {
 
   // ---------------------------------------------------------------- the text the dots make room for
   const storyEl = host.stage.closest<HTMLElement>('#story');
-  const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene:not([data-beat="pinn"]) .beat-text, .hud-helix')] : [];
+  const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene .beat-text, .hud-helix')] : [];
   function knockOut(on: boolean) {
     let k = 0;
     if (on) {
@@ -749,11 +830,11 @@ export async function startHeart(host: HeartHost) {
     uDrip.value = st.paused || !S.hero ? 0 : 1;
     uCamPos.value.copy(camera.position);
     camera.getWorldDirection(uCamFwd.value);
-    uPart.value = S.part; uSurf.value = S.surf; uCut.value = S.cut; uDrain.value = S.drain;
+    uPart.value = S.part; uSurf.value = S.surf; uCut.value = S.cut; uDrain.value = S.drain; uDim.value = S.mri;
     occMesh.visible = S.surf > 0.999 && S.cut < 0.001 && S.drain < 0.001;
     dripMesh.visible = S.hero;
     dotsMesh.visible = S.surf > 0.001;
-    story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1 });
+    story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1, pinn: S.pinn, pinnLive: S.pinnLive && active, time: st.t });
     knockOut(!!story && !S.hero);
 
     const shown = `${Math.round(st.bpm)} bpm`;
@@ -806,7 +887,7 @@ export async function startHeart(host: HeartHost) {
   if (!host.phone) upgrade();
 
   return {
-    setActive(on: boolean) { if (on !== active) { active = on; if (on) kick(); } },
+    setActive(on: boolean) { if (on !== active) { active = on; if (on) kick(); else story?.stop(); } },
     setProgress(p: number, t: Timeline) { if (p !== progress || t !== T) { progress = p; T = t; needsFrame = true; kick(); } },
     get scenes() { return !!story; },
   };

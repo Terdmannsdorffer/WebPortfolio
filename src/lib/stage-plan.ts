@@ -26,6 +26,8 @@ export const BEATS: Beat[] = [
 // how a new layer arrives, relative to its beat's top: it starts dissolving in when the beat's
 // top is 60svh below the viewport's top and is whole 20svh later, as the beat's text settles
 const REVEAL_FROM = 60, REVEAL_TO = 22;
+// phones compress the beats: their screens are shorter, but their text blocks are longer
+export const NARROW = 0.8;
 
 export function plan(scale: number) {
   const hs = BEATS.map((b) => (b.id === 'hero' ? 100 : Math.round(b.h * scale)));
@@ -52,12 +54,12 @@ export function plan(scale: number) {
     hold: r(top('dive') - 30, at_('dive', 0.4)),               // the beat settles to a hold
     through: r(at_('dive', 0.5), at_('fibres', 0.12)),         // the surface blows open; the fibre trails grow
     fibresCam: r(at_('dive', 0.6), at_('fibres', 0.15)),
-    back: r(at_('fibres', 0.62) - lead, at_('motion', 0.2) - lead),   // the trails go, the surface returns, the camera backs out
-    cut: r(top('motion') - 30 - lead, at_('motion', 0.25) - lead),    // the front half flows off the four-chamber plane
-    mri: r(top('motion') - 10 - lead, at_('motion', 0.35) - lead),    // the MRI arrives on the plane, in dots that move with it
+    back: r(at_('fibres', 0.62) - lead, top('motion') - 22 - lead),  // the trails go, the surface returns, the camera goes round to the front
+    cut: r(top('motion') - 24 - lead, at_('motion', 0.22) - lead),    // then the front half flows off the four-chamber plane
+    mri: r(top('motion') - 8 - lead, at_('motion', 0.35) - lead),     // the MRI arrives on the plane, in dots that move with it
     out: r(at_('motion', 0.7) - lead / 2, top('drain') - lead / 2),  // the MRI goes, the heart closes, the camera squares up
     fall: r(at_('drain', 0.05), top('pinn') - 18),             // every dot falls; the collocation set lands on its grid
-    exit: r(top('pinn') - 18, at_('pinn', 0.12)),              // the canvas hands over to the PINN poster
+    exit: r(top('demos') - 28, top('demos') - 6),              // after the PINN trains on them, the dots leave for the demos
   };
   return {
     hs, tops, H, L, top, height, p, reveal, live,
@@ -105,11 +107,9 @@ export function stageCss(scale: number, media: string, name: string): string {
   const heart = `#story .heart-canvas{animation-range:contain ${pc(d0)} contain ${pc(d1)},contain ${pc(d1)} contain ${pc(d1 + 0.002)}}`;
   const chrome = `@keyframes chrome-${name}{0%,${pc(P.chromeOff)}{visibility:visible}${pc(P.chromeOff + 0.0001)},100%{visibility:hidden}}`;
   const intro = `@keyframes intro-${name}{0%,${pc(P.introOn)}{visibility:hidden}${pc(P.introOn + 0.0001)},100%{visibility:visible}}`;
-  // with the live scenes running, the canvas stays until the PINN poster takes over from it
+  // with the live scenes running, the canvas stays through the PINN and leaves before the demos
   const [x0, x1] = P.live.exit;
-  const ragWhole = P.reveal('rag')[1];
-  const scenes = `#story .stage[data-scenes] .heart-canvas{animation-range:contain ${pc(x0)} contain ${pc(x1)},contain ${pc(x1)} contain ${pc(x1 + 0.002)}}` +
-    `#story .stage[data-scenes] .layer-pinn{animation-range:contain ${pc(x0)} contain ${pc(x1)},contain ${pc(ragWhole)} contain ${pc(ragWhole + 0.002)}}`;
+  const scenes = `#story .stage[data-scenes] .heart-canvas{animation-range:contain ${pc(x0)} contain ${pc(x1)},contain ${pc(x1)} contain ${pc(x1 + 0.002)}}`;
   const hud = `@keyframes helix-${name}{0%,${pc(h0)}{visibility:hidden}${pc(h0 + 0.0001)},${pc(h1)}{visibility:visible}${pc(h1 + 0.0001)},100%{visibility:hidden}}`;
   return `@media ${media}{${beats}${layers}` +
     `#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart + scenes +
@@ -135,7 +135,7 @@ export const stageAnimationCss =
 // What the stage script needs, as plain numbers.
 export function stageJson() {
   const out: Record<string, unknown> = {};
-  for (const [name, scale] of [['wide', 1], ['narrow', 0.6]] as const) {
+  for (const [name, scale] of [['wide', 1], ['narrow', NARROW]] as const) {
     const P = plan(scale);
     out[name] = {
       H: P.H, L: P.L,

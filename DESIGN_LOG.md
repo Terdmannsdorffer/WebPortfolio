@@ -4,6 +4,39 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-01 · M4, part 1: scene 6 trains live; "From images to motion" redone
+
+### Scene 6, the PINN, live
+
+- **The dots that fall in the drain are the collocation set**, and a network trains on them while you watch. Each landed dot's size is the PDE residual at its point. They land at the untrained network's residual and shrink as it learns; the "it is training now" caption shows step and loss. A row of Ice dots above the grid draws u(x, t) as t sweeps from 0 to 1 every four seconds, with t = 0 / t = 1 / x = ±1 / u(x, t) labels placed from the grid's geometry.
+- **The trainer** (`src/three/pinn-worker.ts`, a 4 KB module worker, no library): the same 2-20-20-20-1 tanh network, ν = 0.02, starting wave −sin(πx) and Adam at 3e-3 as the poster's PyTorch run. Each layer carries its value and its exact x and t derivatives forward (u, u_x, u_t, u_xx), and the loss is backpropagated through all four by hand. Checked against central differences: the worst relative error over the parameters is 7.6 × 10⁻⁷, and u_x, u_t, u_xx match differences of u. Training on 512 random grid points per step reaches loss 3.3 × 10⁻³ after 1,500 steps (the PyTorch poster: 3.8 × 10⁻³), at 6.8 ms per step in Node; in the browser about 220 steps/s on this machine. It stops at 4,000 steps, trains only while the scene is on screen and the tab is visible, and stops when the canvas goes inactive.
+- **Controls:** Pause / Train, Reset, and "Draw a starting wave". Drawing turns the u row into a strip you draw u(x, 0) on (drag, or tap points: no drag is required; Escape cancels). On release it is smoothed, tapered to 0 at the walls, and the network restarts from it. Tested with synthetic pointer events: the step went back to 0 and training resumed on the drawn wave.
+- The residual sizes live in a 64 × 32 float texture the landed dots read by grid slot, so a training frame uploads 32 KB, not the dot buffer. The canvas now leaves before the demos (`exit`), and the PINN poster stays the fallback.
+
+### "From images to motion", redone (Tomás: make it look better)
+
+- **The MRI is cut to the heart.** Its dots keep only what lies inside the mesh's own cross-section on the four-chamber plane, mapped back into the image (a convex outline with a 10 px soft edge), so the slice fills the cut heart and nothing of the chest around it. Finer dots: 4,769 at a 3.6 px pitch, 86 KB.
+- **The camera faces the slice.** Its key is computed from the data: square to the plane, the scan's own up as up, the slice's centre as target, at the distance that fits the scene area's aspect, then turned 17° to the side and 9° from above so the cut heart reads in depth. The cut heart steps back (dots 40% smaller) while the MRI is up.
+- **No more swirl on the way in.** Between keys the camera now orbits its target (the direction turns on a great circle) instead of travelling straight through the heart. The surface finishes re-forming before the front half starts to slide off.
+
+### Phones
+
+- The phone beats are 0.8 of the desktop's height (they were 0.6). The texts are long there, and the scenes need the scroll between them.
+- The text ramp narrows to 44 px on stacked layouts (from 96 px), so scene 6's lower rows don't fade into its text.
+- The fall distance scales with the part of the canvas the scenes own, so no fallen dots stay in view under the text.
+- The t labels go: there is no room left of a phone-wide grid.
+
+### Measured (production build)
+
+| Check | Result |
+|---|---|
+| Lighthouse, home | mobile 100 (LCP 1.8 s, TBT 30 ms), desktop 100 (LCP 0.5 s); a11y / BP / SEO 100 on both |
+| Transfer, home, as loaded by Lighthouse | mobile 1,256 KB (budget 1.5 MB), desktop 1,559 KB (budget 3 MB) |
+| Scrolling the whole story through scene 6 | desktop median 4.2 ms, p95 4.5 ms, max 6.9 ms; phone (DPR 3, 4× CPU) median 8.2 ms, p95 14.9 ms, 7 of 480 frames over 20 ms, one at 46 ms |
+| Anti-pattern checklist | clean |
+
+---
+
 ## 2026-12-01 · M3, scenes 2 to 5 live: the dots flow
 
 ### What Tomás asked

@@ -34,7 +34,7 @@ ROOT = bp.ROOT
 DATA = ROOT / "public" / "data"
 FRAMES_OUT = 16                         # of the clip's 50, after smoothing; interpolated live
 HARMONICS = 5                           # the cycle's motion kept to its first five harmonics
-PITCH = 4.5                             # image pixels between MRI dots
+PITCH = 3.6                             # image pixels between MRI dots
 
 
 def bilinear(img, x, y):
@@ -51,6 +51,33 @@ def bilinear(img, x, y):
     return (a + b) * (1 - wy) + (c + d) * wy
 
 
+def to_image(points):
+    """Heart-frame points on the four-chamber plane -> image pixels (inverse of bake_posters.img_to_plane)."""
+    O = bp.img_to_plane(np.array([[0.0, 0.0]]))[0]
+    U = bp.img_to_plane(np.array([[1.0, 0.0]]))[0] - O
+    V = bp.img_to_plane(np.array([[0.0, 1.0]]))[0] - O
+    B = np.stack([U, V], 1)
+    uv, *_ = np.linalg.lstsq(B, (points - O).T, rcond=None)
+    return uv.T
+
+
+def heart_mask(P0):
+    """0..1 per grid point: inside the convex outline of the mesh's cut, with a soft 10 px edge."""
+    from scipy.spatial import ConvexHull
+    e1, e2, n, c = bp.plane_basis()
+    P = bp.d["P"]
+    near = np.abs((P - c) @ n) < 0.012
+    flat = P[near] - np.outer((P[near] - c) @ n, n)
+    uv = to_image(flat)
+    hull = uv[ConvexHull(uv).vertices].astype(np.int32)
+    m = np.zeros((414, 458), np.uint8)
+    cv2.fillConvexPoly(m, hull, 255)
+    dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+    xi = np.clip(np.round(P0[:, 0]).astype(int), 0, 457)
+    yi = np.clip(np.round(P0[:, 1]).astype(int), 0, 413)
+    return np.clip(dist[yi, xi] / 10.0, 0, 1)
+
+
 def motion():
     frames = bp.mri_frames()
     n = len(frames)
@@ -61,10 +88,11 @@ def motion():
     u8 = [(frames[i] * 255).astype(np.uint8) for i in order]
 
     # the grid on the full frame, inside a soft ellipse, where there is something to draw
-    us, vs = np.meshgrid(np.arange(80, 420, PITCH), np.arange(50, 330, PITCH))
+    us, vs = np.meshgrid(np.arange(4, 454, PITCH), np.arange(4, 410, PITCH))
     P0 = np.stack([us.ravel(), vs.ravel()], 1).astype(np.float64)
-    e = ((P0[:, 0] - 255) / 165) ** 2 + ((P0[:, 1] - 185) / 135) ** 2
-    edge = np.clip((1.0 - e) * 5, 0, 1)
+    # only inside the heart: the mesh's own cross-section on the four-chamber plane, mapped back
+    # into the image, so the slice fills the cut heart and nothing of the chest around it
+    edge = heart_mask(P0)
     keep = edge > 0
     P0, edge = P0[keep], edge[keep]
 
@@ -104,17 +132,17 @@ def motion():
     # and tissue moves together: smooth each frame's displacement over its neighbours (a Gaussian
     # of about two grid steps, normalised over the dots that exist), so dots don't clump into streaks
     from scipy.ndimage import gaussian_filter
-    col = np.round((P0[:, 0] - 80) / PITCH).astype(int)
-    row = np.round((P0[:, 1] - 50) / PITCH).astype(int)
+    col = np.round((P0[:, 0] - 4) / PITCH).astype(int)
+    row = np.round((P0[:, 1] - 4) / PITCH).astype(int)
     shape = (row.max() + 1, col.max() + 1)
     mask = np.zeros(shape)
     mask[row, col] = 1
-    wsum = gaussian_filter(mask, 2.0)
+    wsum = gaussian_filter(mask, 2.5)
     for k in range(FRAMES_OUT):
         for c_ in range(2):
             g = np.zeros(shape)
             g[row, col] = disp[k, :, c_]
-            disp[k, :, c_] = (gaussian_filter(g, 2.0) / np.maximum(wsum, 1e-6))[row, col]
+            disp[k, :, c_] = (gaussian_filter(g, 2.5) / np.maximum(wsum, 1e-6))[row, col]
     # each dot's brightness, read from the clip where the dot now is
     edge_a = edge[alive]
     for k in range(FRAMES_OUT):

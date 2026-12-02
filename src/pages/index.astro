@@ -8,7 +8,7 @@ import CompressionFigure from '../components/CompressionFigure.astro';
 import posters from '../data/posters.json';
 import demoPosters from '../data/demo-posters.json';
 import manifest from '../../public/data/heart/manifest.json';
-import { stageCss, stageJson, stageAnimationCss } from '../lib/stage-plan';
+import { stageCss, stageJson, stageAnimationCss, NARROW } from '../lib/stage-plan';
 import { getCollection } from 'astro:content';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -28,7 +28,7 @@ const D = demoPosters as Record<string, { src: string; width: number; height: nu
 // the stage's CSS and the numbers its script reads, both from lib/stage-plan.ts
 const stageStyles =
   '@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%){@media (prefers-reduced-motion: no-preference) and (min-height: 500px){' +
-  stageAnimationCss + stageCss(1, '(min-width: 768px)', 'wide') + stageCss(0.6, '(max-width: 767px)', 'narrow') + '}}';
+  stageAnimationCss + stageCss(1, '(min-width: 768px)', 'wide') + stageCss(NARROW, '(max-width: 767px)', 'narrow') + '}}';
 const stagePlan = JSON.stringify({ ...stageJson(), helix: { rho: manifest.helix.rho, deg: manifest.helix.deg } });
 
 const SCENES = [
@@ -231,7 +231,13 @@ const jsonLd = {
         <div class="beat-text">
           <h2 id="pinn-title" class="display">PINN Playground</h2>
           <p>A small network learns Burgers' equation with no data at all: its loss is the equation itself, checked at every dot. Each dot shrinks as the equation's error there goes to zero.</p>
-          <p class="caption">The grid shows one training run, saved after {steps} steps, loss {sci(N.pinn.loss)}. Dot size is the equation's error at that point.</p>
+          <p class="caption poster-caption">The grid shows one training run, saved after {steps} steps, loss {sci(N.pinn.loss)}. Dot size is the equation's error at that point.</p>
+          <p class="caption live-caption">It is training now, in your browser: step <span class="pinn-step">0</span>, loss <span class="pinn-loss">not yet</span>. Dot size is the equation's error at that point; the row above is the network's answer, u(x, t), as t runs from 0 to 1.</p>
+          <p class="pinn-controls">
+            <button type="button" class="text-button pinn-run" aria-pressed="false">Pause</button>
+            <button type="button" class="text-button pinn-draw" aria-pressed="false">Draw a starting wave</button>
+            <button type="button" class="text-button pinn-reset">Reset</button>
+          </p>
           <p class="ctas"><a class="button" href="/projects/pinn-playground/">Open the PINN demo</a></p>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="pinn" alt={SCENES[4].alt} /></figure>
@@ -379,7 +385,7 @@ const jsonLd = {
   .beat h2.display { font-size: var(--step-5); }
   .beat-text > p { margin-top: var(--space-l); max-width: 44ch; }
   .beat-text > p.caption { max-width: 52ch; }
-  .live-caption { display: none; }
+  .live-caption, .pinn-controls { display: none; }
   .engraving { margin-top: var(--space-2xl); max-width: 26rem; }
   .engraving.narrow { max-width: 20rem; }
   .engraving img { width: 100%; height: auto; }
@@ -458,11 +464,17 @@ const jsonLd = {
       }
       .heart-canvas[data-live] { opacity: 1; }
       .stage[data-live] .hero-frame { visibility: hidden; }
-      /* with the live scenes running, their posters never show: the canvas draws scenes 2 to 5 */
-      .stage[data-scenes] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain) { visibility: hidden !important; }
+      /* with the live scenes running, their posters never show: the canvas draws scenes 2 to 6 */
+      .stage[data-scenes] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain, .layer-pinn) { visibility: hidden !important; }
       .stage[data-scenes] .stage-plate { background: var(--plate); }
       #story[data-scenes] .poster-caption { display: none; }
       #story[data-scenes] .live-caption { display: block; }
+      #story[data-scenes] .pinn-controls { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-l); margin-top: var(--space-m); }
+      #story[data-scenes] .pinn-controls .text-button { color: var(--ice); }
+      /* scene 6's labels and the strip you draw a starting wave on, placed by src/three/pinn-scene.ts */
+      .stage :global(.pinn-axes) { position: absolute; inset: 0; z-index: 6; pointer-events: none; color: var(--ice); font-size: var(--step-m1); visibility: hidden; transition: opacity 0.3s; }
+      .stage :global(.pinn-axes span) { position: absolute; left: 0; top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .stage :global(.pinn-pad) { position: absolute; z-index: 7; touch-action: none; cursor: crosshair; outline: 2px dashed var(--ice); outline-offset: 4px; border-radius: 6px; }
       /* the live dots make room for the words themselves: they shrink to nothing at the edge of each
          text block (a halftone ramp, src/three/heart.ts), so the Plate backing the words keep for
          legibility has no dots left to cut and never shows as a box */
