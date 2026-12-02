@@ -33,6 +33,7 @@ import {
 } from 'three/tsl';
 import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, type Dots, type Manifest, type Wall } from './points';
 import { createPinnScene, type Grid } from './pinn-scene';
+import type { HeartPrefetch } from '../scripts/heart-load';
 
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
 const DOT = 1 / 0.44;                             // sprite size per px of dot radius (see above)
@@ -55,6 +56,7 @@ export interface HeartHost {
   pause: HTMLButtonElement;
   name: HTMLElement;
   phone: boolean;
+  pre?: HeartPrefetch;                             // the first files, already on their way (scripts/heart-load.ts)
 }
 
 interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number }
@@ -74,9 +76,10 @@ export async function startHeart(host: HeartHost) {
   renderer.setPixelRatio(dpr);
   LOG('backend', (renderer.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2');
 
+  const pre = host.pre;
   const [manifest, cams] = await Promise.all([
-    fetch('/data/heart/manifest.json').then((r) => r.json()) as Promise<Manifest>,
-    fetch('/data/camera.json').then((r) => r.json()),
+    pre?.manifest ?? (fetch('/data/heart/manifest.json').then((r) => r.json()) as Promise<Manifest>),
+    (pre?.cams ?? fetch('/data/camera.json').then((r) => r.json())) as Promise<any>,
   ]);
   const mmpu = manifest.frame.mmPerUnit;
   const A = manifest.anatomy as Manifest['anatomy'] & { freeWall: number[] };
@@ -105,7 +108,7 @@ export async function startHeart(host: HeartHost) {
   let onLevel: () => void = () => {};
   async function loadLevel(k: number) {
     const lv = levels[k];
-    const raw = await fetchBytes(lv.file);
+    const raw = await (k === 0 && pre ? pre.level0 : fetchBytes(lv.file));
     decodeSurface(raw, lv.count, dots, lv.first, regions);
     dots.count = lv.first + lv.count;
     posAttr.needsUpdate = nrmAttr.needsUpdate = kindAttr.needsUpdate = true;
@@ -276,7 +279,7 @@ export async function startHeart(host: HeartHost) {
   dotsMesh.renderOrder = 1;
 
   // ---------------------------------------------------------------- occluder (depth only)
-  const occ = decodeOccluder(await fetchBytes(manifest.occluder.file));
+  const occ = decodeOccluder(await (pre?.occluder ?? fetchBytes(manifest.occluder.file)));
   const occGeo = new THREE.BufferGeometry();
   occGeo.setAttribute('position', new THREE.BufferAttribute(occ.pos, 3));
   occGeo.setIndex(new THREE.BufferAttribute(occ.idx, 1));
@@ -992,8 +995,11 @@ export async function startHeart(host: HeartHost) {
 
   // desktops load the 80k level straight away (the first frame is drawn from the 30k one);
   // 200k follows on idle once frames are cheap; phones get 80k only if the first seconds hold 50 fps
-  kick();
   if (!host.phone) upgrade();
+  // the first frame's pipelines compile off the main thread before it is drawn: compiled on first
+  // use, they froze the page for a quarter of a second just as the heart came alive
+  try { await renderer.compileAsync(scene, camera); } catch { /* compiled on first use instead */ }
+  kick();
 
   return {
     setActive(on: boolean) { if (on !== active) { active = on; if (on) kick(); else story?.stop(); } },

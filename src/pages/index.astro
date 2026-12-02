@@ -29,7 +29,13 @@ const D = demoPosters as Record<string, { src: string; width: number; height: nu
 const stageStyles =
   '@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%){@media (prefers-reduced-motion: no-preference) and (min-height: 500px){' +
   stageAnimationCss + stageCss(1, '(min-width: 768px)', 'wide') + stageCss(NARROW, '(max-width: 767px)', 'narrow') + '}}';
-const stagePlan = JSON.stringify({ ...stageJson(), helix: { rho: manifest.helix.rho, deg: manifest.helix.deg } });
+const level0 = manifest.surface.levels[0];
+const stagePlan = JSON.stringify({
+  ...stageJson(), helix: { rho: manifest.helix.rho, deg: manifest.helix.deg },
+  // what the live heart's first frame needs, requested all at once (scripts/heart-load.ts)
+  heart: { level0: level0.file, bytes0: level0.bytes, count0: level0.count, occluder: manifest.occluder.file },
+});
+const dotsFmt = new Intl.NumberFormat('en').format(level0.count);
 
 const SCENES = [
   { id: 'dive', alt: "Close on the heart's left ventricle, its dots parting around the point of view." },
@@ -80,6 +86,10 @@ const jsonLd = {
   <Fragment slot="head">
     <style is:inline set:html={stageStyles}></style>
     <script type="application/json" id="stage-plan" set:html={stagePlan}></script>
+    <!-- The loading screen (scripts/intro.ts) shows on the first page of a visit, only where the
+         stage and a 3D heart can run, and only on a plain navigation to the top of the page;
+         decided here, before the first paint, so it never flashes in after the page. -->
+    <script is:inline>(function(){try{var d=document.documentElement,n=performance.getEntriesByType('navigation')[0];if(CSS.supports('animation-timeline','view()')&&CSS.supports('animation-range','contain 0% contain 100%')&&matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 500px)').matches&&('gpu' in navigator||'WebGL2RenderingContext' in window)&&!sessionStorage.getItem('intro')&&!location.hash&&(!n||n.type==='navigate')){d.dataset.intro='';setTimeout(function(){delete d.dataset.intro},9000)}}catch(e){}})()</script>
   </Fragment>
 
   <!-- The story: one sticky stage, one plate, and the beats that scroll past it.
@@ -88,6 +98,7 @@ const jsonLd = {
   <section class="story" id="story" aria-label="Introduction and research">
     <div class="stage">
       <div class="stage-chrome stage-header"><Header /></div>
+      <div class="intro-cover" aria-hidden="true"></div>
 
       <div class="hero-row">
         <div class="stage-plate" id="heart-plate">
@@ -95,13 +106,14 @@ const jsonLd = {
             <div class="hero-frame">
               <Poster name="hero" eager class="hero-poster"
                 alt="The average adult heart drawn in light dots on blue, seen from the front and a little to the left." />
+              <canvas class="hero-dither" aria-hidden="true"></canvas>
             </div>
             <div class="heart-hit" hidden aria-label="Simulated heart" aria-describedby="heart-help"></div>
             <p id="heart-help" class="sr-only"></p>
             <p class="heart-cap">
               <span>The average adult heart, from 19 CT scans.</span>
               <span class="live-only hint" hidden></span>
-              <span class="heart-loader" hidden>Warming up the heart, <span class="readout loader-bpm">0 bpm</span>.</span>
+              <span class="heart-loader" hidden>{' '}Loading it: <span class="readout loader-count">0</span> of {dotsFmt} dots.</span>
               <span class="cap-controls">
                 <span class="bpm readout live-only" hidden aria-live="off">60 bpm</span>
                 <button type="button" class="text-button pause-heart live-only" aria-pressed="false" hidden>Pause</button>
@@ -173,11 +185,11 @@ const jsonLd = {
           <h2 id="dive-title" class="display">A heart is a pump made of fibres.</h2>
           <p>Its muscle cells are wound in sheets around the ventricles. When they shorten together, the wall thickens, the base pulls down toward the apex and the whole organ wrings itself out.</p>
           <figure class="engraving">
-            <img class="fallback-only" src="/media/lower-1669.avif" srcset="/media/lower-1669-480.avif 480w, /media/lower-1669.avif 960w" sizes="(min-width: 1024px) 26rem, 100vw" width="960" height="334" loading="lazy" decoding="async"
+            <img class="fallback-only" data-dither="on-mist" src="/media/lower-1669.avif" srcset="/media/lower-1669-480.avif 480w, /media/lower-1669.avif 960w" sizes="(min-width: 1024px) 26rem, 100vw" width="960" height="334" loading="lazy" decoding="async"
                  alt="Engraving of three hearts with their great vessels, the muscle fibres drawn across their surfaces." />
-            <img class="stage-only" src="/media/lower-1669-on-plate.avif" width="960" height="334" loading="lazy" decoding="async"
+            <img class="stage-only" data-dither="on-plate" src="/media/lower-1669-on-plate.avif" width="960" height="334" loading="lazy" decoding="async"
                  alt="Engraving of three hearts with their great vessels, the muscle fibres drawn across their surfaces." />
-            <figcaption class="caption">Richard Lower drew the fibres on the surface of the heart in 1669, in Tractatus de Corde. Wellcome Collection, CC BY 4.0, tinted.</figcaption>
+            <figcaption class="caption">Richard Lower drew the fibres on the surface of the heart in 1669, in Tractatus de Corde. Wellcome Collection, CC BY 4.0, redrawn in 1-bit.</figcaption>
           </figure>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="dive" alt={SCENES[0].alt} /></figure>
@@ -200,11 +212,11 @@ const jsonLd = {
             </div>
           </div>
           <figure class="engraving narrow">
-            <img class="fallback-only" src="/media/pettigrew-1860.avif" width="502" height="324" loading="lazy" decoding="async"
+            <img class="fallback-only" data-dither="on-mist" src="/media/pettigrew-1860.avif" width="502" height="324" loading="lazy" decoding="async"
                  alt="Two drawings of the apex of a left ventricle, its fibres whirling into a vortex, beside a diagram of their spiral paths." />
-            <img class="stage-only" src="/media/pettigrew-1860-on-plate.avif" width="502" height="324" loading="lazy" decoding="async"
+            <img class="stage-only" data-dither="on-plate" src="/media/pettigrew-1860-on-plate.avif" width="502" height="324" loading="lazy" decoding="async"
                  alt="Two drawings of the apex of a left ventricle, its fibres whirling into a vortex, beside a diagram of their spiral paths." />
-            <figcaption class="caption">James Bell Pettigrew dissected the vortex at the apex in 1860 and drew its spirals by hand. Public domain, tinted.</figcaption>
+            <figcaption class="caption">James Bell Pettigrew dissected the vortex at the apex in 1860 and drew its spirals by hand. Public domain, redrawn in 1-bit.</figcaption>
           </figure>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="fibres" alt={SCENES[1].alt} /></figure>
@@ -363,7 +375,7 @@ const jsonLd = {
   .heart-cap .text-button { color: inherit; font-size: inherit; }
   .heart-hit { position: absolute; inset: 0 0 var(--cap-h) 0; cursor: pointer; touch-action: pan-y; }
   .heart-hit:focus-visible { outline: 2px solid var(--ice); outline-offset: -6px; border-radius: var(--radius) var(--radius) 6px 6px; }
-  .layer:not(.layer-hero), .hud-helix, .stage-only, .heart-canvas, .plate-probe { display: none; }
+  .layer:not(.layer-hero), .hud-helix, .stage-only, .heart-canvas, .plate-probe, .intro-cover, .hero-dither { display: none; }
 
   .text-plate {
     display: flex; flex-direction: column; justify-content: center;
@@ -391,6 +403,10 @@ const jsonLd = {
   .engraving { margin-top: var(--space-2xl); max-width: 26rem; }
   .engraving.narrow { max-width: 20rem; }
   .engraving img { width: 100%; height: auto; }
+  /* printed in 1-bit by scripts/engravings.ts, one pixel per device pixel, over the tinted file */
+  .engraving { position: relative; }
+  .engraving :global(canvas.print) { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+  .engraving img[data-printed] { visibility: hidden; }
   .engraving figcaption { margin-top: var(--space-xs); max-width: 44ch; }
   .helix { margin-top: var(--space-2xl); }
   .helix-label, .hud-label { font-size: var(--step-m1); }
@@ -405,8 +421,8 @@ const jsonLd = {
   /* wide screens: the hero's words grow with the window, not only up to the type scale's top step */
   @media (min-width: 1600px) {
     .hero-row .text-plate .name { font-size: min(max(var(--step-3), 2.1vw), 5svh); }
-    .hero-row .text-plate h1 { font-size: min(max(var(--step-6), 4.7vw), 10.5svh); }
-    .hero-row .text-plate .intro { font-size: max(var(--step-0), 1.1vw); }
+    .hero-row .text-plate h1 { font-size: min(max(var(--step-6), 5.8vw), 10.5svh); }
+    .hero-row .text-plate .intro { font-size: max(var(--step-0), 1.15vw); }
     .hero-row .text-plate .ctas { font-size: max(var(--step-0), 1.05vw); }
   }
   @media (max-width: 1023px) {
@@ -473,6 +489,14 @@ const jsonLd = {
       }
       .heart-canvas[data-live] { opacity: 1; }
       .stage[data-live] .hero-frame { visibility: hidden; }
+      /* the loading screen (scripts/intro.ts): the plate covers the screen, under the heart's own
+         plate, and the heart develops on it in 1-bit dots; the dither stays in the plate, in place
+         of the still poster, until the live heart takes over */
+      :global(html[data-intro]) .intro-cover { display: block; position: absolute; inset: 0; z-index: 3; background: var(--plate); }
+      :global(html[data-intro]) .hero-frame :global(.hero-poster), .hero-frame:has(.hero-dither[data-on]) :global(.hero-poster) { visibility: hidden; }
+      .hero-dither[data-on] { display: block; position: absolute; image-rendering: pixelated; transition: opacity 0.6s ease; }
+      /* the live heart's arrival hides the frame; the dither stays until it has faded out under it */
+      .stage[data-live] .hero-frame:has(.hero-dither[data-on]) { visibility: visible; }
       /* with the live scenes running, their posters never show: the canvas draws scenes 2 to 6 */
       /* if they arrive while a poster is showing, it fades out under the live dots instead of vanishing */
       .layer-scene { transition: opacity 0.6s ease; }

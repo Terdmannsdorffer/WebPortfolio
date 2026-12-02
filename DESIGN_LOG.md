@@ -4,6 +4,53 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-02 · 1-bit, a loading screen after all, and composition
+
+### Why the page started stuck
+
+Measured on a cold phone (DPR 3, 4× CPU, slow 4G, a fresh browser profile): the hero painted at 1.7 s, but the heart only came alive at 5.6 s. For those four seconds the poster looked finished and did nothing, and when the heart did arrive the page froze for a quarter of a second. Two causes:
+- **The live heart's download was a chain.** After the hero's paint and an idle moment: the 3D code (215 KB gz), then the renderer, then the manifest and camera, then the first level's dots (258 KB), then the occluder (45 KB), each waiting for the one before. `src/scripts/heart-load.ts` now requests the code and the four files at once, and streams the dots, counting bytes as they arrive.
+- **The first frame compiled its pipelines on first use**, on the main thread. They now compile with `renderer.compileAsync` before the first frame.
+
+The live heart on the same phone: **5.6 s to 4.0 s.**
+
+### A loading screen on first visits (M5 said none; this reverses it)
+
+M5 kept the poster as the loading state because it is real content. It is, but on a phone it sits still for seconds, and that is what reads as stuck. So the first page of a visit now gets a loading screen, under the same rules as everything else: real data, a count of something real, never a percentage, never in anyone's way. The plate covers the screen; the heart develops on it in 1-bit, its density baked from the poster and its tone following the bytes received; the caption counts the dots ("Loading it: 12,480 of 29,232 dots"). The live heart takes over under the dither, and the plate lands in the banner's layout. A scroll, key, wheel or tap drops it at once; it lands by itself at 3.6 s. It draws in a worker on an OffscreenCanvas, so it keeps flowing through the main thread's stalls (a 196 ms frame while three.js starts, on the phone). Skipped on later pages of the visit, reloads, back/forward, hash links, reduced motion, no 3D, screens under 500px tall. The old "Warming up the heart" counter toward 72 bpm now counts dots too.
+
+Found and fixed while testing it:
+- **Lighthouse's mobile LCP went from 2.0 s to 4.9 s.** The screen started the heart's downloads at boot, before the hero's paint, and the simulation counted half a megabyte toward it (the M3 lesson again). Now nothing heavy is requested before the hero's largest paint, whoever asks (`painted()` in `heart-load.ts`). The heart's arrival on the throttled phone didn't move (3.97 s, now 4.0 s): the network decides it.
+- **The handover showed an empty plate** for a frame or two: `.stage[data-live] .hero-frame { visibility: hidden }` hid the dither at once while the live canvas was still fading in. The frame stays visible until the dither has faded.
+- **The first live frames stall** on a cold GPU shader cache (about 150 ms in a fresh profile, 44 ms warm). The plate's move starts 260 ms after the handover, so it doesn't stutter; the crossfade runs on the compositor and doesn't mind.
+
+### 1-bit dithering: where it went, and where it didn't
+
+What matters for this site: ordered dithering (Bayer, blue noise) thresholds each pixel independently, so it holds still from frame to frame and suits anything that moves; error diffusion (Floyd–Steinberg, Atkinson) looks better on stills but crawls when animated. Atkinson passes on only three quarters of the error, which keeps whites clean and line art whole (the original Macintosh look). And a 1-bit picture must be shown at one pixel per device pixel: resampled, it turns grey or moirés, so it is dithered at runtime at the size shown.
+- **Applied: the loading screen's heart.** Blue-noise ordered dither (64×64 void-and-cluster, `tools/build_dither.py`), the threshold map drifting down a pixel at a time so the grain flows with the drips.
+- **Applied: the two engravings** (Lower 1669, Pettigrew 1860), redrawn in 1-bit with Atkinson from the tinted files: the tint's gamma is undone to recover the engraver's tone, and the faintest tones (the paper's stains) are dropped. On the stage the ink arrives as the engraving scrolls in, in blue-noise order. Captions now say "redrawn in 1-bit".
+- **Rejected: the About photo.** At 64px in 1-bit, a face stops being recognisable.
+- **Proposed, not built: the fluid demo.** Its dye is a smooth Plate-to-Ice field upscaled from 96×96; a moving blue-noise dither of the same field would be sharp at any size and match the rest of the site.
+
+Sources: [Surma, Ditherpunk](https://surma.dev/things/ditherpunk/); [Wikipedia, Atkinson dithering](https://en.wikipedia.org/wiki/Atkinson_dithering) and [ordered dithering](https://en.wikipedia.org/wiki/Ordered_dithering); [Rune Skovbo Johansen, Surface-stable fractal dithering](https://runevision.com/tech/dither3d/); [PlayStation Blog, Return of the Obra Dinn: adventures in one bit](https://blog.playstation.com/2019/10/17/return-of-the-obra-dinn-adventures-in-one-bit-out-tomorrow/); [Low-tech Magazine, the solar website](https://solar.lowtechmagazine.com/about/the-solar-website/); [Sweetcorn, dithering on the web](https://delucis.github.io/sweetcorn/dithering-on-the-web/); [Simple Thread, a counterpoint](https://www.simplethread.com/?p=3998).
+
+### Composition
+
+- **The demos' frame was empty** for the first screen of the demos chapter: the first demo only appeared as its own text arrived. Ask Research now fills the frame as the chapter's introduction settles.
+- **The work figure:** the network's ten kept dots and the accuracy's nine kept now share a baseline.
+- **The hero at 1600px and up:** the headline grows with the window to 5.8vw (was 4.7vw) and the intro to 1.15vw; at 1920 the words fill their plate the way they do at 1440.
+- **Proposed, not changed:** the hero heart's framing (three crops rendered side by side; the larger one gains little, the largest collides with the header's name and the caption); scene texts briefly overlapping at beat changes; the FNO curves' size; the scene texts' size at 1920.
+
+### Measured (production build)
+
+| Check | Result |
+|---|---|
+| Lighthouse, home | mobile 99 (LCP 1.8 to 2.0 s, TBT 30 to 60 ms, CLS 0.001), desktop 100 (LCP 0.5 s, TBT 0 ms); a11y / BP / SEO 100 |
+| Cold phone, throttled (DPR 3, 4× CPU, slow 4G) | LCP 0.57 to 0.60 s; live heart 5.6 s before, 4.0 s now |
+| Cold desktop, local | live heart at about 0.3 s, plate landed by 1.4 s |
+| Anti-pattern checklist | clean |
+
+---
+
 ## 2026-12-01 · M5: the interactions left, loading, share images, the brand skill, deploy
 
 ### The two interactions the plan promised

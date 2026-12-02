@@ -1,4 +1,9 @@
 // The only script the home page needs up front. Everything heavier loads after.
+import { startIntro } from './intro';
+
+// on a first visit, the loading screen (if the inline script in the page chose to show it) starts
+// the heart's download now and develops the heart while it arrives
+startIntro();
 
 console.info(
   '%cThe dots are the average adult heart of Rodero et al. 2021 (CC BY 4.0, doi.org/10.5281/zenodo.4593739).\n' +
@@ -22,6 +27,12 @@ if (stage) {
   document.querySelector('.layer-hero')?.addEventListener('pointerdown', () => { (window as any).__heartWanted = true; }, { once: true, passive: true });
   import('./stage').catch((e) => console.warn('stage script failed to load', e));
 }
+
+// the engravings, printed in 1-bit at the size they are shown, once the page has settled
+const printLater = () => ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(() => {
+  import('./engravings').then((m) => m.initEngravings()).catch(() => { /* the tinted pictures stay */ });
+});
+if (document.readyState === 'complete') printLater(); else addEventListener('load', printLater, { once: true });
 
 // Under reduced motion the heart doesn't beat; a tap changes the colour of its dots, nothing more.
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) {

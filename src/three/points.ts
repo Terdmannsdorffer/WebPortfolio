@@ -21,10 +21,22 @@ async function inflate(buf: ArrayBuffer): Promise<ArrayBuffer> {
   return new Response(stream).arrayBuffer();
 }
 
-export async function fetchBytes(file: string, signal?: AbortSignal, base = BASE): Promise<Uint8Array> {
+export async function fetchBytes(file: string, signal?: AbortSignal, base = BASE, onBytes?: (received: number) => void): Promise<Uint8Array> {
   const res = await fetch(base + file, { signal });
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
-  return new Uint8Array(await inflate(await res.arrayBuffer()));
+  if (!onBytes || !res.body) return new Uint8Array(await inflate(await res.arrayBuffer()));
+  // read it as it arrives, so a loader can count what has come in
+  const reader = res.body.getReader(), parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); n += value.length; onBytes(n);
+  }
+  const all = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) { all.set(p, o); o += p.length; }
+  return new Uint8Array(await inflate(all.buffer));
 }
 
 function positions(raw: Uint8Array, n: number, out: Float32Array, offset: number) {

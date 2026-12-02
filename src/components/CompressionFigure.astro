@@ -27,7 +27,8 @@ const W = 10 * pitch;
 </figure>
 
 <style>
-  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: start; }
+  /* bottom-aligned: the ten dots the network kept and the nine of accuracy it kept share a row */
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: end; }
   svg { width: 100%; height: auto; overflow: visible; }
   .kept { fill: var(--signal); }
   .gone { fill: var(--mist); }

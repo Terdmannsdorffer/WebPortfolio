@@ -39,7 +39,11 @@ export function plan(scale: number) {
   const top = (id: string) => tops[at(id)];
   const height = (id: string) => hs[at(id)];
   const p = (s: number) => Math.max(0, Math.min(1, s / L));
-  const reveal = (id: string): [number, number] => [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
+  // the first demo arrives with the demos' heading, while the plate shrinks into its frame: from
+  // its own beat it left the frame an empty blue panel for half a screen of scrolling
+  const reveal = (id: string): [number, number] => id === 'rag'
+    ? [p(top('demos') + 12), p(top('demos') + 40)]
+    : [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
   const at_ = (id: string, f: number) => top(id) + height(id) * f;          // svh, a fraction into a beat
   const r = (a: number, b: number): [number, number] => [p(a), p(b)];
   // The live scenes (WebGPU): one set of dots carried from scene to scene. Each range is where one

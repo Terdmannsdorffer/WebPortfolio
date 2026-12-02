@@ -6,6 +6,8 @@
    - starts and stops the four demos as their turn comes.
    One passive scroll listener, at most one update per frame. */
 import { initDemoPlates } from './demo-plates';
+import { loadHeart, onDots, painted } from './heart-load';
+import { introFailed } from './intro';
 
 type Range = [number, number];
 interface Timeline {
@@ -46,38 +48,27 @@ let mayLoad = false;
 const allowLoad = () => { if (!mayLoad) { mayLoad = true; queue(); } };
 addEventListener('scroll', allowLoad, { once: true, passive: true });
 const idle = (cb: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500));
-const afterPaint = (cb: () => void) => {
-  if (!PerformanceObserver.supportedEntryTypes?.includes('largest-contentful-paint')) return cb();
-  let done = false;
-  const go = () => { if (!done) { done = true; po.disconnect(); cb(); } };
-  const po = new PerformanceObserver((list) => { if (list.getEntries().length) requestAnimationFrame(() => setTimeout(go, 0)); });
-  po.observe({ type: 'largest-contentful-paint', buffered: true });
-  setTimeout(go, 4000);
-};
-const whenSettled = () => afterPaint(() => idle(allowLoad));
-if (document.readyState === 'complete') whenSettled();
+const whenSettled = () => painted().then(() => idle(allowLoad));
+// under the loading screen the reader is waiting for the heart: no idle wait, only the paint
+if ('intro' in document.documentElement.dataset) painted().then(allowLoad);
+else if (document.readyState === 'complete') whenSettled();
 else addEventListener('load', whenSettled, { once: true });
 
 // ---------------------------------------------------------------- the live heart
 const stageEl = document.querySelector<HTMLElement>('.stage')!;
 const capable = 'gpu' in navigator || !!document.createElement('canvas').getContext('webgl2');
 let heart: { setActive(on: boolean): void; setProgress(p: number, T: Timeline): void; scenes: boolean } | null = null;
-let heartStarted = false;
-// The poster is the heart until the 3D is ready, so nobody waits for it and there is no loading
-// screen. The loader appears only when someone is waiting: the 3D is late (2.5 s), or they
-// pressed the heart before it was live. It counts toward 72 bpm, not a percentage.
-const loader = stageEl.querySelector<HTMLElement>('.heart-loader'), loaderBpm = stageEl.querySelector<HTMLElement>('.loader-bpm');
+let heartStarted = false, heartFailed = false;
+// Without the loading screen (a later page of the visit), the poster is the heart until the 3D is
+// ready. The loader appears only when someone is waiting: the 3D is late (2.5 s), or they pressed
+// the heart before it was live. It counts the dots that have arrived, not a percentage.
+const loader = stageEl.querySelector<HTMLElement>('.heart-loader'), loaderCount = stageEl.querySelector<HTMLElement>('.loader-count');
 let loaderOn = false;
 function showLoader() {
-  if (heart || loaderOn || !loader || !loaderBpm || !capable) return;
+  if (heart || loaderOn || !loader || !loaderCount || !capable) return;
   loaderOn = true; loader.hidden = false;
-  const t0 = performance.now();
-  const tick = () => {
-    if (heart || !loaderOn) return;
-    loaderBpm.textContent = `${Math.round(72 * (1 - Math.exp(-(performance.now() - t0) / 2500)))} bpm`;
-    requestAnimationFrame(tick);
-  };
-  tick();
+  const fmt = new Intl.NumberFormat('en');
+  const stop = onDots((n) => { if (heart || !loaderOn) stop(); else loaderCount.textContent = fmt.format(n); });
 }
 const wantNow = () => {
   if (heart) return;
@@ -91,7 +82,8 @@ function startHeart(T: Timeline) {
   const q = <E extends Element>(sel: string) => stageEl.querySelector<E>(sel)!;
   const loaderTimer = setTimeout(showLoader, 2500);
   const narrow = narrowMq.matches;
-  import('../three/heart')
+  const { mod, pre } = loadHeart();
+  mod
     .then((m) => m.startHeart({
       stage: stageEl,
       canvas: q<HTMLCanvasElement>('.heart-canvas'),
@@ -103,6 +95,7 @@ function startHeart(T: Timeline) {
       pause: q<HTMLButtonElement>('.pause-heart'),
       name: document.querySelector<HTMLElement>('.text-plate .name')!,
       phone: narrow,
+      pre,
     }))
     .then((h) => {
       heart = h;
@@ -118,7 +111,11 @@ function startHeart(T: Timeline) {
       stageEl.querySelectorAll<HTMLElement>('.live-only').forEach((el) => { el.hidden = false; });
       queue();
     })
-    .catch((e) => { clearTimeout(loaderTimer); loaderOn = false; if (loader) loader.hidden = true; console.warn('The live heart is unavailable; the poster stays.', e); void T; });
+    .catch((e) => {
+      clearTimeout(loaderTimer); loaderOn = false; if (loader) loader.hidden = true;
+      heartFailed = true; introFailed(); queue();
+      console.warn('The live heart is unavailable; the poster stays.', e); void T;
+    });
 }
 
 let queued = false;
@@ -134,6 +131,10 @@ function update() {
   for (const l of layers) {
     const range = T.layers[l.name];
     if (live && LIVE_SCENES.includes(l.name)) continue;
+    // where the canvas will draw the scene, its poster is only a stand-in for a reader who
+    // scrolls before the live scenes are ready: it waits for that, instead of taking bandwidth
+    // from the heart at the start
+    if (capable && !heartFailed && LIVE_SCENES.includes(l.name) && p < 0.003) continue;
     if (mayLoad && !l.loaded && l.img && range && p > range[0] - 0.08) {
       const img = l.img;
       l.el.querySelectorAll<HTMLSourceElement>('source[data-srcset]').forEach((so) => { so.srcset = so.dataset.srcset!; });
