@@ -269,6 +269,15 @@ const jsonLd = {
 
       <div class="beat beat-spacer" data-beat="tail" aria-hidden="true"></div>
     </div>
+
+    <!-- v3, M6.4: where you are in the story, five dots on the right edge; each one jumps to its beat -->
+    <nav class="chapters" aria-label="Story chapters" hidden>
+      <a href="#dive" data-ch="dive" aria-label="1 of 5: A heart is a pump made of fibres"></a>
+      <a href="#fibres" data-ch="fibres" aria-label="2 of 5: the fibres turn through the wall"></a>
+      <a href="#motion" data-ch="motion" aria-label="3 of 5: from images to motion"></a>
+      <a href="#pinn" data-ch="pinn" aria-label="4 of 5: dots become collocation points"></a>
+      <a href="#demos" data-ch="demos" aria-label="5 of 5: four more demos"></a>
+    </nav>
   </section>
 
   <!-- Paper: work, about, CV. It slides up over the pinned plate. -->
@@ -296,9 +305,32 @@ const jsonLd = {
 
 <script>
   import '../scripts/boot';
+  import '../scripts/chapters';
 </script>
 
 <style>
+  /* v3, M6.4: the chapter marker. Dot size carries the state, as everywhere: the current beat's
+     dot is full size, the others small; drawn in the ground's ink (Ice on Plate and Night, Ink on
+     Paper). Without the live scenes the ground stays Plate, so the dots stay Ice. 24 px targets. */
+  .chapters {
+    position: fixed; z-index: 20; right: max(4px, calc(var(--edge) / 2 - 12px)); top: 50%; translate: 0 -50%;
+    display: flex; flex-direction: column; visibility: hidden;
+  }
+  .chapters[data-on] { visibility: visible; }
+  .chapters a { display: grid; place-items: center; inline-size: 24px; block-size: 24px; background-image: none; }
+  .chapters a::before {
+    content: ''; inline-size: 5px; block-size: 5px; border-radius: 50%;
+    background: var(--ch-dot); outline: 2px solid var(--ch-ring);     /* a ring of the ground keeps it clear of dot fields */
+    transition: inline-size var(--t-fast) var(--e-fast), block-size var(--t-fast) var(--e-fast);
+  }
+  .chapters { --ch-dot: var(--ice); --ch-ring: var(--plate); }
+  :global(#story:has(.stage[data-scenes])) .chapters { --ch-dot: var(--ground-ink); --ch-ring: var(--ground); }
+  :global(#story:has(.stage)) .chapters[data-mist] { --ch-dot: var(--plate); --ch-ring: var(--mist); }
+  .chapters a:hover::before { inline-size: 8px; block-size: 8px; }
+  .chapters a[aria-current]::before { inline-size: 11px; block-size: 11px; }
+  .chapters a:focus-visible { outline: 2px solid var(--ch-dot); outline-offset: -2px; border-radius: 50%; }
+  :global(html[data-capture]) .chapters { display: none; }
+
   /* v3, M5.2: capture mode (scripts/capture.ts) shows the field and its plate, nothing else; the
      words keep their space so the page scrolls as it always does */
   :global(html[data-capture]) { scrollbar-width: none; }
