@@ -293,7 +293,7 @@ const jsonLd = {
           <h2 id="work-title" class="heading">{w.data.title}</h2>
           <p class="context muted">{w.data.context}</p>
           <p>Carbopol is a gel that only flows once it's pushed hard enough. I built a physics-informed network for its flow, then compressed it with distillation, pruning and quantization, measuring what each one costs.</p>
-          <p>The compressed network is <strong>90% smaller</strong> and keeps <strong>about 90%</strong> of the original's accuracy on velocity.</p>
+          <p>Distilled, the network is 92% smaller. It keeps the flow's direction (85.1% agreement with the measurements, against 84.5%) but not its overall accuracy, which drops from 37.7% to 20.2%.</p>
           <p><a href={`/work/${w.id}/`}>Read the case study</a></p>
         </div>
         <div class="work-figure"><CompressionFigure id="home-compression" /></div>

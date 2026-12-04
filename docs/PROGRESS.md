@@ -28,7 +28,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M2.4 Rename Ask Research
 - [x] M2.5 Demos intro claim
 - [x] M2.6 Heading voice and availability
-- [ ] M2.7 Carbopol metric (answered: thesis)
+- [x] M2.7 Carbopol metric (answered: thesis)
 
 ## M3: Night ground and depth
 - [ ] M3.1 Tokens

@@ -1,14 +1,16 @@
 ---
 title: Smaller PINNs for Carbopol flow
 context: Undergraduate thesis, Universidad de los Andes, 2024 to 2025.
-summary: I built a physics-informed network for the flow of Carbopol, a gel that only flows once it's pushed hard enough, and then took most of it away. The compressed network is 90% smaller and keeps about 90% of the original's accuracy on velocity.
-description: A physics-informed neural network for Carbopol flow, compressed with distillation, pruning and quantization to 10% of its size while keeping about 90% of its velocity accuracy.
+summary: I built a physics-informed network for the flow of Carbopol, a gel that only flows once it's pushed hard enough, and then took most of it away. Distilled, it is 92% smaller and still points the flow the way the original does; its overall agreement with the measurements drops from 37.7% to 20.2%.
+description: A physics-informed neural network for Carbopol flow, compressed with distillation, pruning and quantization. The distilled network is 92% smaller, keeps the flow's direction and loses about half its overall agreement with PIV measurements.
 order: 1
 numbers:
-  - value: 90% smaller
-    source: Tomás, 2026-12-01 (thesis result)
-  - value: about 90% of the original's velocity accuracy
-    source: Tomás, 2026-12-01 (thesis result)
+  - value: 91.56% smaller (11.85x), distilled student at 25% capacity
+    source: thesis (Universidad de los Andes, 2025), chapter 4 results table, Distilled_student_25pct
+  - value: directional agreement with PIV 84.53% (original) vs 85.14% (distilled)
+    source: same table
+  - value: overall agreement with PIV 37.72% (original) vs 20.22% (distilled)
+    source: same table
 ---
 
 import CompressionFigure from '../../components/CompressionFigure.astro';
@@ -31,6 +33,6 @@ For each, I measured the accuracy lost against the size saved, on the quantity t
 
 ## The result
 
-The compressed network is **90% smaller** and keeps **about 90%** of the original's accuracy on velocity.
+Distilled into a student network, it is 92% smaller (11.9 times). Against PIV measurements of the real flow, it points the velocity the same way the original does, 85.1% agreement in direction against 84.5%, but its overall agreement drops from 37.7% to 20.2%. The original's own 37.7% is the honest ceiling here: the base network was still in development, and the thesis says so.
 
 <CompressionFigure />

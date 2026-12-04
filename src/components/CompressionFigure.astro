@@ -1,38 +1,50 @@
 ---
-// Drawn from the one published number and nothing else: the compressed network is 90%
-// smaller and keeps about 90% of the original's velocity accuracy.
+// Drawn from the thesis's results table (chapter 4, Distilled_student_25pct against the original)
+// and nothing else. Left: the network's size, one dot per 1% (8.44% remains, so 8 dots). Right:
+// agreement with the PIV measurements, one dot per 5 points, rounded to the nearest dot; the
+// labels carry the exact values.
 interface Props { id?: string }
 const { id = 'compression' } = Astro.props;
 const pitch = 22, r = 7.2;
-const size = Array.from({ length: 100 }, (_, i) => ({ x: (i % 10) * pitch + pitch / 2, y: Math.floor(i / 10) * pitch + pitch / 2, kept: i >= 90 }));
-const acc = Array.from({ length: 10 }, (_, i) => ({ x: i * pitch + pitch / 2, y: pitch / 2, kept: i < 9 }));
 const W = 10 * pitch;
+const size = Array.from({ length: 100 }, (_, i) => ({ x: (i % 10) * pitch + pitch / 2, y: Math.floor(i / 10) * pitch + pitch / 2, kept: i >= 92 }));
+const rows = [
+  { label: 'Direction, original: 84.5%', v: 84.53 },
+  { label: 'Direction, distilled: 85.1%', v: 85.14 },
+  { label: 'Overall, original: 37.7%', v: 37.72 },
+  { label: 'Overall, distilled: 20.2%', v: 20.22 },
+];
+const sp = W / 20, sr = 3.4, rowH = 44;
 ---
 <figure class="compression" aria-labelledby={`${id}-cap`}>
   <div class="panels">
-    <svg viewBox={`0 0 ${W} ${10 * pitch + 30}`} role="img" aria-label="Network size: 100 dots, of which 10 remain after compression.">
+    <svg viewBox={`0 0 ${W} ${10 * pitch + 30}`} role="img" aria-label="Network size: 100 dots, of which 8 remain after distillation.">
       <g>
         {size.map((d) => <circle cx={d.x} cy={d.y} r={r} class={d.kept ? 'kept' : 'gone'} />)}
       </g>
-      <text x="0" y={10 * pitch + 24}>Network size, 10 of 100 left</text>
+      <text x="0" y={10 * pitch + 24}>Network size, 8 of 100 left</text>
     </svg>
-    <svg viewBox={`0 0 ${W} ${pitch + 30}`} role="img" aria-label="Velocity accuracy: 9 of 10 dots kept.">
-      <g>
-        {acc.map((d) => <circle cx={d.x} cy={d.y} r={r} class={d.kept ? 'kept' : 'gone'} />)}
-      </g>
-      <text x="0" y={pitch + 24}>Velocity accuracy, about 9 of 10 kept</text>
+    <svg viewBox={`0 0 ${W} ${rows.length * rowH}`} role="img"
+         aria-label="Agreement with PIV measurements. Direction: 84.5% for the original, 85.1% distilled. Overall: 37.7% for the original, 20.2% distilled.">
+      {rows.map((row, k) => (
+        <g transform={`translate(0 ${k * rowH})`}>
+          <text x="0" y="14">{row.label}</text>
+          {Array.from({ length: 20 }, (_, i) => (
+            <circle cx={i * sp + sp / 2} cy={30} r={sr} class={i < Math.round(row.v / 5) ? 'kept' : 'gone'} />
+          ))}
+        </g>
+      ))}
     </svg>
   </div>
-  <figcaption id={`${id}-cap`} class="caption muted">Each dot on the left is 1% of the original network; each dot on the right, 10% of its accuracy on velocity.</figcaption>
+  <figcaption id={`${id}-cap`} class="caption muted">Left, each dot is 1% of the original network. Right, agreement with PIV measurements of the flow, each dot 5 points: direction is the cosine similarity of the velocity vectors; overall averages the accuracy of each component and the magnitude.</figcaption>
 </figure>
 
 <style>
-  /* bottom-aligned: the ten dots the network kept and the nine of accuracy it kept share a row */
   .panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: end; }
   svg { width: 100%; height: auto; overflow: visible; }
   .kept { fill: var(--signal); }
   .gone { fill: var(--mist); }
-  text { font: 400 12.5px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); }
+  text { font: 400 14px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
   figcaption { margin-top: var(--space-s); max-width: 52ch; }
   @media (max-width: 559px) { .panels { grid-template-columns: 1fr; } }
 </style>
