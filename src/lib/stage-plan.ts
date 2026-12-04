@@ -12,15 +12,16 @@ import { color } from './colors';
 export interface Beat { id: string; h: number; n?: number; layer?: string }
 
 // v3, M3.7: the story is five beats (hero, dive, fibres, MRI, collocation + PINN), 5.5 screens
-// on wide screens; on phones 4.5 (the card asks for 4, but the words alone are 1.9 screens there,
-// each starting at 58svh, and 4 left them overlapping and covering the scenes). The old drain and
-// PINN beats are one.
+// on wide screens; on phones 4 (M8.4, Tomás: 4.5 wasn't OK): the hero hands over in 70svh instead
+// of 100 (the plate fills the screen in 50) and the MRI's shape-modes inset stays on wide screens,
+// so the words, 1.9 screens there, still leave each scene in view. The old drain and PINN beats
+// are one.
 export const BEATS: Beat[] = [
-  { id: 'hero', h: 100, n: 100 },
-  { id: 'dive', h: 100, n: 70, layer: 'dive' },
+  { id: 'hero', h: 100, n: 70 },
+  { id: 'dive', h: 100, n: 60, layer: 'dive' },
   { id: 'fibres', h: 130, n: 80, layer: 'fibres' },
-  { id: 'motion', h: 100, n: 80, layer: 'motion' },
-  { id: 'pinn', h: 120, n: 120, layer: 'pinn' },
+  { id: 'motion', h: 100, n: 75, layer: 'motion' },
+  { id: 'pinn', h: 120, n: 115, layer: 'pinn' },
   { id: 'demos', h: 150 },
   { id: 'rag', h: 110, layer: 'rag' },
   { id: 'fno', h: 110, layer: 'fno' },
@@ -36,7 +37,7 @@ const REVEAL_FROM = 60, REVEAL_TO = 22;
 export const NARROW = 0.8;
 
 export function plan(scale: number) {
-  const hs = BEATS.map((b) => (b.id === 'hero' ? 100 : scale < 1 && b.n ? b.n : Math.round(b.h * scale)));
+  const hs = BEATS.map((b) => (scale < 1 && b.n ? b.n : b.id === 'hero' ? 100 : Math.round(b.h * scale)));
   const tops: number[] = [];
   let y = 0;
   for (const h of hs) { tops.push(y); y += h; }
@@ -99,8 +100,8 @@ export function plan(scale: number) {
   ];
   return {
     hs, tops, H, L, top, height, p, reveal, live, grounds,
-    expand: [p(0), p(72)] as [number, number],                               // hero plate -> full screen
-    chromeOff: p(64),                                                          // header, text plate, band hidden under it
+    expand: [p(0), p(scale < 1 ? 50 : 72)] as [number, number],              // hero plate -> full screen
+    chromeOff: p(scale < 1 ? 44 : 64),                                                          // header, text plate, band hidden under it
     shrink: [p(top('demos') - 5), p(top('demos') + 35)] as [number, number],  // full screen -> demo frame, after the PINN text has gone
     introOn: p(top('demos') + 22),                                              // the demos heading appears once the left side is Mist
     helix: [p(top('fibres') - 30), p(top('fibres') + height('fibres') - 80)] as [number, number],

@@ -426,6 +426,8 @@ const jsonLd = {
   .mode-inset { max-inline-size: 20rem; margin-top: var(--space-m); }
   .mode-inset video { inline-size: 100%; block-size: auto; mix-blend-mode: multiply; }   /* its paper takes the ground's colour: no box */
   .mode-inset figcaption { margin-top: var(--space-2xs); }
+  /* phones: the story is 4 screens and the words already fill half of each; the inset stays on wide screens */
+  @media (max-width: 767px) { #story[data-scenes] .mode-inset.scenes-only { display: none; } }
   .engraving { margin-top: var(--space-2xl); max-width: 26rem; }
   .engraving.narrow { max-width: 20rem; }
   .engraving img { width: 100%; height: auto; }

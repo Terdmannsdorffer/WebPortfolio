@@ -38,7 +38,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M3.5 Poster numeral in the fibres scene
 - [x] M3.6 Residual accent
 - [x] M3.7 Story pacing (5 beats)
-- [x] CHECKPOINT B (he said continue; the 4.5-screen question is still open)
+- [x] CHECKPOINT B (he said continue; at checkpoint C he said 4.5 is not OK: now 4)
 
 ## M4: Pages, persistent field, page transitions
 - [x] M4.1 Routes
