@@ -7,6 +7,7 @@
    4.9 s when the loading screen started it at boot).
    It counts the first level's bytes as they arrive, so a loader can say how many dots are in. */
 import { fetchBytes, type Manifest } from '../three/points';
+import { heartBase } from './capture';
 
 export interface HeartFiles { level0: string; bytes0: number; count0: number; occluder: string }
 export interface HeartPrefetch {
@@ -46,7 +47,7 @@ export function loadHeart() {
   const later = <T>(go: () => Promise<T>) => painted().then(go);
   const json = <T>(u: string) => later(() => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json() as Promise<T>; }));
   const pre: HeartPrefetch = {
-    manifest: json<Manifest>('/data/heart/manifest.json'),
+    manifest: json<Manifest>(`${heartBase()}manifest.json`),
     cams: json('/data/camera.json'),
     level0: later(() => fetchBytes(f.level0, undefined, undefined, (n) => {
       received = Math.min(1, n / f.bytes0);

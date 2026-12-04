@@ -8,6 +8,7 @@
 import { initDemoPlates } from './demo-plates';
 import { loadHeart, onDots, painted } from './heart-load';
 import { introFailed } from './intro';
+import { CAPTURE } from './capture';
 
 type Range = [number, number];
 interface Timeline {
@@ -50,7 +51,8 @@ addEventListener('scroll', allowLoad, { once: true, passive: true });
 const idle = (cb: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 1500));
 const whenSettled = () => painted().then(() => idle(allowLoad));
 // under the loading screen the reader is waiting for the heart: no idle wait, only the paint
-if ('intro' in document.documentElement.dataset) painted().then(allowLoad);
+if (CAPTURE) allowLoad();
+else if ('intro' in document.documentElement.dataset) painted().then(allowLoad);
 else if (document.readyState === 'complete') whenSettled();
 else addEventListener('load', whenSettled, { once: true });
 
@@ -96,6 +98,7 @@ function startHeart(T: Timeline) {
       name: document.querySelector<HTMLElement>('.text-plate .name')!,
       phone: narrow,
       pre,
+      capture: CAPTURE ? { t: CAPTURE.t } : undefined,
     }))
     .then((h) => {
       heart = h;
@@ -110,6 +113,11 @@ function startHeart(T: Timeline) {
       hint.textContent = matchMedia('(hover: none)').matches ? " Tap it; it's simulated." : " Click it; it's simulated.";
       stageEl.querySelectorAll<HTMLElement>('.live-only').forEach((el) => { el.hidden = false; });
       queue();
+      if (CAPTURE) {
+        h.captureReady(CAPTURE.state !== 'hero')
+          .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+          .then(() => { (window as any).__captureReady = true; });
+      }
     })
     .catch((e) => {
       clearTimeout(loaderTimer); loaderOn = false; if (loader) loader.hidden = true;
@@ -148,9 +156,9 @@ function update() {
   // and runs while the hero can be seen, or, once the live scenes are ready, until the PINN poster
   // has taken over from it
   const heroUntil = T.layers.dive[1];
-  if (mayLoad && !heartStarted && capable && p < heroUntil) startHeart(T);
+  if (mayLoad && !heartStarted && capable && (p < heroUntil || CAPTURE)) startHeart(T);
   heart?.setProgress(p, T);
-  heart?.setActive(inView && p <= (live ? T.live.exit[1] : heroUntil) + 0.002);
+  heart?.setActive(!!CAPTURE || (inView && p <= (live ? T.live.exit[1] : heroUntil) + 0.002));
 
   if (hud && hudValue) {
     const [a, b] = T.helix;
@@ -171,6 +179,23 @@ function update() {
   });
 }
 function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+
+// v3, M5.2: a capture scrolls to its state first (see scripts/capture.ts)
+if (CAPTURE) {
+  const T = narrowMq.matches ? plan.narrow : plan.wide;
+  const L = T.live, mid = (r: [number, number]) => (r[0] + r[1]) / 2;
+  const at: Record<string, number> = {
+    hero: 0,
+    dive: mid(L.hold),
+    fibres: (L.fibresCam[1] + L.back[0]) / 2,
+    motion: (L.mri[1] + L.out[0]) / 2,
+    pinn: (L.fall[1] + L.exit[0]) / 2,
+  };
+  const p = CAPTURE.p ?? at[CAPTURE.state];
+  if (p === undefined) console.warn(`capture: no state "${CAPTURE.state}"; one of ${Object.keys(at).join(', ')}`);
+  const r = story.getBoundingClientRect();
+  scrollTo({ top: scrollY + r.top + (p ?? 0) * (r.height - innerHeight), behavior: 'instant' });
+}
 addEventListener('scroll', queue, { passive: true });
 addEventListener('resize', queue);
 narrowMq.addEventListener('change', queue);

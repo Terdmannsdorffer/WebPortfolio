@@ -12,7 +12,8 @@ export interface Manifest {
   helix: { rho: number[]; deg: (number | null)[] };
 }
 
-const BASE = '/data/heart/';
+import { heartBase } from '../scripts/capture';
+const BASE = heartBase();
 
 async function inflate(buf: ArrayBuffer): Promise<ArrayBuffer> {
   const b = new Uint8Array(buf);

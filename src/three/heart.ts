@@ -32,6 +32,7 @@ import {
   abs, exp, fract, floor, modelViewMatrix, positionView, step, sqrt, mod, textureLoad, vec2, cameraProjectionMatrix,
 } from 'three/tsl';
 import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, type Dots, type Manifest, type Wall } from './points';
+import { heartBase } from '../scripts/capture';
 import { createPinnScene, type Grid } from './pinn-scene';
 import type { HeartPrefetch } from '../scripts/heart-load';
 import { color } from '../lib/colors';
@@ -62,6 +63,7 @@ export interface HeartHost {
   name: HTMLElement;
   phone: boolean;
   pre?: HeartPrefetch;                             // the first files, already on their way (scripts/heart-load.ts)
+  capture?: { t: number };                         // v3, M5.2: the clock held at t seconds, every level loaded
 }
 
 interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number; focus: THREE.Vector3 }
@@ -83,7 +85,7 @@ export async function startHeart(host: HeartHost) {
 
   const pre = host.pre;
   const [manifest, cams] = await Promise.all([
-    pre?.manifest ?? (fetch('/data/heart/manifest.json').then((r) => r.json()) as Promise<Manifest>),
+    pre?.manifest ?? (fetch(`${heartBase()}manifest.json`).then((r) => r.json()) as Promise<Manifest>),
     (pre?.cams ?? fetch('/data/camera.json').then((r) => r.json())) as Promise<any>,
   ]);
   const mmpu = manifest.frame.mmPerUnit;
@@ -93,7 +95,8 @@ export async function startHeart(host: HeartHost) {
   // detail follows the heart's size on screen: the 200k level only where the plate is tall enough
   // for it to add shape rather than turn the halftone into a fine stipple
   const plateH = host.poster.getBoundingClientRect().height;
-  const maxLevel = host.phone ? 1 : plateH >= 880 ? 2 : 1;
+  const cap = host.capture;
+  const maxLevel = cap ? levels.length - 1 : host.phone ? 1 : plateH >= 880 ? 2 : 1;
   const capacity = levels.slice(0, maxLevel + 1).reduce((a, l) => a + l.count, 0);
 
   // ---------------------------------------------------------------- data
@@ -1081,11 +1084,13 @@ export async function startHeart(host: HeartHost) {
   let tierTimer = performance.now(), stepped = false;
 
   function frame(now: number) {
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    // a capture holds the clock: every frame is the same frame
+    const dt = cap ? 0 : last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     if (!active || document.hidden) { running = false; last = 0; return; }
 
-    if (!st.paused) {
+    if (cap) { st.t = cap.t; st.phase = (cap.t * st.bpm / 60) % 1; sweepT = cap.t; }
+    else if (!st.paused) {
       if (!st.fib) st.bpm += (60 - st.bpm) * (1 - Math.exp(-dt / 4));
       st.t += dt;
       st.phase = (st.phase + dt * st.bpm / 60) % 1;
@@ -1108,7 +1113,7 @@ export async function startHeart(host: HeartHost) {
     const sweep = (THREE.MathUtils.degToRad(40) * (1 - Math.cos(Math.PI * sweepT / 12))) / 2;
     uLight.value.copy(LIGHT0).applyAxisAngle(VIEW_UP, -sweep);
     grainMesh.visible = !reduced;
-    uGrainSeed.value = (uGrainSeed.value + 1) % 4096;
+    uGrainSeed.value = cap ? 1669 : (uGrainSeed.value + 1) % 4096;
     uCamPos.value.copy(camera.position);
     camera.getWorldDirection(uCamFwd.value);
     uFocusD.value = Math.max(0.05, pose.focus.clone().sub(camera.position).dot(uCamFwd.value));
@@ -1122,7 +1127,7 @@ export async function startHeart(host: HeartHost) {
     occMesh.visible = S.surf > 0.999 && S.cut < 0.001 && S.drain < 0.001;
     dripMesh.visible = S.hero;
     dotsMesh.visible = S.surf > 0.001;
-    story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1, pinn: S.pinn, pinnLive: S.pinnLive && active, time: st.t });
+    story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1, pinn: S.pinn, pinnLive: S.pinnLive && active && !cap, time: st.t });
     knockOut(!!story && !S.hero);
     uCamRight.value.setFromMatrixColumn(camera.matrixWorld, 0);
     uCamUp.value.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -1144,14 +1149,15 @@ export async function startHeart(host: HeartHost) {
       drawn = true;
       canvas.dataset.live = ''; host.stage.dataset.live = ''; (window as any).__heartReady = true; (window as any).__fieldReady = true;
       // the story's data waits until the hero has drawn and the page is idle again
-      const go = () => loadStory().catch((e) => console.warn('The live scenes are unavailable; their posters stay.', e));
-      'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1200);
+      if (cap) loadStoryOnce();
+      else 'requestIdleCallback' in window ? requestIdleCallback(loadStoryOnce, { timeout: 3000 }) : setTimeout(loadStoryOnce, 1200);
     }
 
     // detail: upgrade on idle when frames are cheap, step down when they are not
     ft.push(dt * 1000); if (ft.length > 120) ft.shift();
     const avg = ft.reduce((a, b) => a + b, 0) / ft.length;
-    if (!stepped && !loading && level < maxLevel && now - tierTimer > (host.phone ? 2000 : 6000) && ft.length > 60 && avg < (host.phone ? 20 : 16)) {
+    if (cap) { /* a capture keeps every level */ }
+    else if (!stepped && !loading && level < maxLevel && now - tierTimer > (host.phone ? 2000 : 6000) && ft.length > 60 && avg < (host.phone ? 20 : 16)) {
       ('requestIdleCallback' in window) ? requestIdleCallback(upgrade, { timeout: 4000 }) : setTimeout(upgrade, 500);
       tierTimer = now;
     } else if (ft.length >= 120 && avg > 20 && level > 0 && now - tierTimer > 2000) {
@@ -1168,6 +1174,19 @@ export async function startHeart(host: HeartHost) {
     requestAnimationFrame(frame);
   }
   function kick() { if (!running && active) { running = true; requestAnimationFrame(frame); } }
+  let storyP: Promise<void> | null = null;
+  function loadStoryOnce() {
+    storyP ??= loadStory().catch((e) => console.warn('The live scenes are unavailable; their posters stay.', e));
+    return storyP;
+  }
+  // v3, M5.2: resolves once every level is in, the story's data too if asked, and two frames
+  // have been drawn from them
+  async function captureReady(needStory: boolean) {
+    while (level < maxLevel) { if (!loading) upgrade(); await new Promise((r) => setTimeout(r, 50)); }
+    onLevel();
+    if (needStory) { while (!drawn) await new Promise((r) => setTimeout(r, 50)); await loadStoryOnce(); story?.layout(); }
+    for (let i = 0; i < 3; i++) { needsFrame = true; kick(); await new Promise((r) => requestAnimationFrame(r)); }
+  }
   document.addEventListener('visibilitychange', kick);
   hit.addEventListener('pointerdown', kick);
   hit.addEventListener('keydown', kick);
@@ -1184,5 +1203,6 @@ export async function startHeart(host: HeartHost) {
     setActive(on: boolean) { if (on !== active) { active = on; if (on) kick(); else story?.stop(); } },
     setProgress(p: number, t: Timeline) { if (p !== progress || t !== T) { progress = p; T = t; needsFrame = true; kick(); } },
     get scenes() { return !!story; },
+    captureReady,
   };
 }

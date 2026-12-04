@@ -81,7 +81,7 @@ const jsonLd = {
     <!-- The loading screen (scripts/intro.ts) shows on the first page of a visit, only where the
          stage and a 3D heart can run, and only on a plain navigation to the top of the page;
          decided here, before the first paint, so it never flashes in after the page. -->
-    <script is:inline>(function(){try{var d=document.documentElement,n=performance.getEntriesByType('navigation')[0];if(CSS.supports('animation-timeline','view()')&&CSS.supports('animation-range','contain 0% contain 100%')&&matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 500px)').matches&&('gpu' in navigator||'WebGL2RenderingContext' in window)&&!sessionStorage.getItem('intro')&&!location.hash&&(!n||n.type==='navigate')){d.dataset.intro='';setTimeout(function(){delete d.dataset.intro},9000)}}catch(e){}})()</script>
+    <script is:inline>(function(){try{var d=document.documentElement,n=performance.getEntriesByType('navigation')[0];if(CSS.supports('animation-timeline','view()')&&CSS.supports('animation-range','contain 0% contain 100%')&&matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 500px)').matches&&('gpu' in navigator||'WebGL2RenderingContext' in window)&&!sessionStorage.getItem('intro')&&!location.hash&&!/[?&]capture=/.test(location.search)&&(!n||n.type==='navigate')){d.dataset.intro='';setTimeout(function(){delete d.dataset.intro},9000)}}catch(e){}})()</script>
   </Fragment>
 
   <!-- The story: one sticky stage, one plate, and the beats that scroll past it.
@@ -299,6 +299,16 @@ const jsonLd = {
 </script>
 
 <style>
+  /* v3, M5.2: capture mode (scripts/capture.ts) shows the field and its plate, nothing else; the
+     words keep their space so the page scrolls as it always does */
+  :global(html[data-capture]) { scrollbar-width: none; }
+  :global(html[data-capture] .skip),
+  :global(html[data-capture] .stage-chrome),
+  :global(html[data-capture] .beats),
+  :global(html[data-capture] .beats *),
+  :global(html[data-capture] .heart-cap),
+  :global(html[data-capture] .heart-loader) { visibility: hidden !important; }
+  :global(html[data-capture] *) { transition: none !important; }
   /* =====================================================================================
      The static layout: reduced motion, and browsers without scroll-driven animations.
      The hero is the banner; each scene below is its poster beside its text.
