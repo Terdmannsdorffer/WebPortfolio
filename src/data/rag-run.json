@@ -1,0 +1,36 @@
+{
+ "captured": "2026-12-04",
+ "how": "scripts/capture-rag.mjs: /projects/rag-scientific-ml/ in extractive mode (sentences quoted verbatim, BM25 retrieval)",
+ "question": "How do physics-informed neural networks work?",
+ "answer": "Physics-informed neural networks (PINNs) are deep learning models trained to satisfy the laws of physics described by general nonlinear partial differential equations. [1]\n\nThis formulation allows the network to learn solutions to forward and inverse problems with sparse or no labeled data, leveraging automatic differentiation to compute exact derivatives. [1]\n\nPhysics-informed neural networks can recover the activation time field on the cardiac surface from sparse electrical recordings by enforcing the Eikonal equation as a soft constraint. [2]\n\nNeural ODEs parameterize the derivative of a hidden state with a neural network and use a black-box ODE solver to compute the forward pass. [4]",
+ "passages": [
+  {
+   "n": 1,
+   "paper": "Raissi, Perdikaris, Karniadakis (2019) — Physics-informed neural networks",
+   "section": "Introduction",
+   "score": 6.5,
+   "text": "Physics-informed neural networks (PINNs) are deep learning models trained to satisfy the laws of physics described by general nonlinear partial differential equations. Unlike data-driven methods, PINNs encode the underlying PDE directly into the loss function via residual minimization at collocation points, alongside initial and boundary condition terms. This formulation allows the network to learn solutions to forward and inverse problems with sparse or no labeled data, leveraging automatic differentiation to compute exact derivatives."
+  },
+  {
+   "n": 2,
+   "paper": "Sahli Costabal et al. (2020) — Physics-informed neural networks for cardiac activation mapping",
+   "section": "Application",
+   "score": 6.48,
+   "text": "Physics-informed neural networks can recover the activation time field on the cardiac surface from sparse electrical recordings by enforcing the Eikonal equation as a soft constraint. The approach combines a small number of measurement points with the underlying wave propagation physics, producing smooth activation maps without explicit mesh-based solvers. This bridges sparse clinical data and full-field reconstruction."
+  },
+  {
+   "n": 3,
+   "paper": "Raissi, Perdikaris, Karniadakis (2019) — Physics-informed neural networks",
+   "section": "Method",
+   "score": 6.1,
+   "text": "The PINN loss is composed of three terms: a PDE residual loss evaluated at randomly sampled collocation points in the domain, an initial condition loss at t=0, and a boundary condition loss along the spatial boundary. The residual is computed using automatic differentiation to evaluate partial derivatives of the network output with respect to its inputs. Training minimizes the sum of these terms, typically using Adam followed by L-BFGS for fine-tuning."
+  },
+  {
+   "n": 4,
+   "paper": "Chen et al. (2018) — Neural ordinary differential equations",
+   "section": "Method",
+   "score": 3.47,
+   "text": "Neural ODEs parameterize the derivative of a hidden state with a neural network and use a black-box ODE solver to compute the forward pass. This yields a continuous-depth model whose memory cost during training is constant in depth via the adjoint sensitivity method. Applications include continuous normalizing flows, generative time-series models, and irregularly-sampled data."
+  }
+ ]
+}

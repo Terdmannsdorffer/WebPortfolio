@@ -46,7 +46,7 @@ const SCENES = [
 ];
 const DEMOS = [
   { id: 'rag', title: 'Ask Research', href: '/projects/rag-scientific-ml/', cta: 'Open Ask Research',
-    text: 'Ask anything about the 24 passages I keep from scientific-ML papers: BM25 finds the right ones in the page, and a model you choose can answer from them.' },
+    text: 'Ask anything about the 23 passages I keep from scientific-ML papers: BM25 finds the right ones in the page, and a model you choose can answer from them.' },
   { id: 'fno', title: 'FNO vs. Solver', href: '/projects/fno-vs-solver/', cta: 'Open FNO vs. Solver',
     text: 'One Burgers problem, two methods: a finite-difference solver steps through time while an operator jumps straight to the answer (an exact Cole-Hopf operator, standing in for a trained FNO), and your machine times both.' },
   { id: 'fluid', title: 'Fluid Playground', href: '/projects/fluid-playground/', cta: 'Open the Fluid Playground',
@@ -546,6 +546,24 @@ const jsonLd = {
       }
       .frame :global(.plate-labels span[hidden]) { display: none; }
       .frame :global(.plate-labels .big) { font-size: clamp(22px, 2.4vw, 36px); font-stretch: 75%; font-weight: 300; }
+      .frame :global(.plate-labels .huge) { font-size: clamp(30px, 4.6vw, 76px); font-stretch: 68%; font-weight: 250; line-height: 1; padding: 0; background: none; }
+      /* Ask the papers: one saved run, spread over the whole plate (scripts/demo-plates.ts) */
+      .frame :global(.rag-run) {
+        display: flex; flex-direction: column; justify-content: space-between; gap: clamp(10px, 1.4vw, 24px);
+        padding: clamp(16px, 2.4vw, 40px); overflow: hidden;
+      }
+      .frame :global(.rag-q) { font-size: clamp(24px, 3vw, 48px); font-stretch: 68%; font-weight: 250; line-height: 1.04; min-height: 2.08em; }
+      .frame :global(.rag-a p) { font-size: clamp(15px, 1.3vw, 21px); line-height: 1.45; max-width: 62ch; }
+      .frame :global(.rag-a p + p) { margin-top: 0.6em; }
+      .frame :global(.rag-src) { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 32px); }
+      .frame :global(.rag-n) { font-size: clamp(15px, 1.1vw, 18px); font-weight: 500; line-height: 1.3; }
+      .frame :global(.rag-who), .frame :global(.rag-note) { font-size: 14px; line-height: 1.4; margin-top: 2px; }
+      .frame :global(.rag-text) { font-size: clamp(14px, 1vw, 16px); line-height: 1.45; margin-top: 0.5em; }
+      .frame :global(.rag-a), .frame :global(.rag-src) { transition: opacity var(--t-fast, 160ms) linear; }
+      @media (max-width: 767px) {
+        .frame :global(.rag-src) { grid-template-columns: 1fr; }
+        .frame :global(.rag-text), .frame :global(.rag-note), .frame :global(.rag-a p + p) { display: none; }
+      }
       .layer-demo[data-active] canvas { pointer-events: auto; }
       .layer-fluid canvas { touch-action: pan-y; cursor: crosshair; }
 

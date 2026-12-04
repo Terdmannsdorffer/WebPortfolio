@@ -3,10 +3,14 @@
    plate is on screen, stops when it leaves or the tab is hidden, and sits on an AVIF poster
    of itself. Under reduced motion each draws one still frame.
 
-   rag     the demo's 24 passages as a wall of text; the demo's BM25 lights what each question retrieves
-   fno     the finite-difference solver marching against the Cole-Hopf operator, as in the demo
+   rag     one question asked of the demo (src/data/rag-run.json), its answer and the two passages it cites
+   fno     the finite-difference solver marching against the Cole-Hopf operator, as in the demo,
+           over the times the full demo measured (scripts/measure-fno.mjs)
    fluid   Jos Stam's stable fluids, drawn as halftone; drag to stir
    optim   the demo's bumpy bowl from above; SGD, momentum, RMSProp and Adam with the demo's rules */
+
+import FNO_TIMES from '../data/fno-measured.json';
+import RAG_RUN from '../data/rag-run.json';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 1.75);
 const C = { plate: [41, 80, 219], ice: [238, 242, 255], half: [201, 209, 237] } as const;
@@ -29,7 +33,7 @@ function fit(canvas: HTMLCanvasElement) {
 /* Labels over a plate's canvas, in the DOM (canvas text could not be read at 13px and piled up
    when the racers bunched): at least 14px, on a padded Plate backing, and a label that would
    overlap an earlier one moves down by its height plus 4px. x, y in canvas px; y is the centre. */
-interface Label { text: string; x: number; y: number; big?: boolean }
+interface Label { text: string; x: number; y: number; big?: boolean | 'huge' }
 function labelLayer(canvas: HTMLCanvasElement) {
   const layer = document.createElement('div');
   layer.className = 'plate-labels';
@@ -41,8 +45,8 @@ function labelLayer(canvas: HTMLCanvasElement) {
     spans.forEach((sp, i) => { sp.hidden = i >= items.length; });
     const W = canvas.clientWidth, H = canvas.clientHeight;
     const boxes = items.map((it, i) => {
-      const sp = spans[i], key = `${it.big ? 1 : 0}${it.text}`;
-      if (sp._k !== key) { sp.textContent = it.text; sp.classList.toggle('big', !!it.big); sp._k = key; sp._w = sp.offsetWidth; sp._h = sp.offsetHeight; }
+      const sp = spans[i], key = `${it.big ?? 0}${it.text}`;
+      if (sp._k !== key) { sp.textContent = it.text; sp.classList.toggle('big', it.big === true); sp.classList.toggle('huge', it.big === 'huge'); sp._k = key; sp._w = sp.offsetWidth; sp._h = sp.offsetHeight; }
       const w = sp._w || 0, h = sp._h || 0;
       return { sp, w, h, x: clamp(it.x / DPR, 4, Math.max(4, W - w - 4)), y: clamp(it.y / DPR - h / 2, 4, Math.max(4, H - h - 4)) };
     });
@@ -58,132 +62,52 @@ function labelLayer(canvas: HTMLCanvasElement) {
   };
 }
 
-/* ================= Ask Research ================= */
-const QUERIES = [
-  'How do physics-informed neural networks work?',
-  'What is the Fourier Neural Operator and why is it resolution-invariant?',
-  'Compare distillation and quantization for compression.',
-  'What constitutive models are used for cardiac tissue?',
-];
-function stem(t: string) {
-  if (t.length <= 4) return t;
-  for (const s of ['ization', 'isation', 'ing', 'ions', 'ion', 'ies', 'ied', 'ed', 'es', 'ly', 'er', 's']) {
-    if (t.endsWith(s) && t.length - s.length >= 3) return t.slice(0, -s.length);
-  }
-  return t;
-}
-const tokenize = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((t) => t.length > 1).map(stem);
-interface Chunk { paper: string; section: string; tags: string[]; text: string }
-function bm25Index(corpus: Chunk[]) {
-  const docs = corpus.map((c) => {
-    const p = tokenize(c.paper), sec = tokenize(c.section);
-    const tags = c.tags.flatMap((g) => tokenize(g.replace(/-/g, ' ')));
-    return [...p, ...p, ...p, ...sec, ...sec, ...tags, ...tags, ...tokenize(c.text)];
-  });
-  const N = docs.length, avgdl = docs.reduce((a, d) => a + d.length, 0) / N, df: Record<string, number> = {};
-  docs.forEach((d) => new Set(d).forEach((t) => { df[t] = (df[t] || 0) + 1; }));
-  const idf: Record<string, number> = {};
-  Object.keys(df).forEach((t) => { idf[t] = Math.log((N - df[t] + 0.5) / (df[t] + 0.5) + 1); });
-  const tfs = docs.map((d) => { const tf: Record<string, number> = {}; d.forEach((t) => { tf[t] = (tf[t] || 0) + 1; }); return { tf, len: d.length }; });
-  return (query: string) => {
-    const q = tokenize(query), qs = new Set(q);
-    return tfs.map((d, i) => {
-      let s = 0;
-      q.forEach((t) => { const f = d.tf[t] || 0; if (f) s += (idf[t] || 0) * (f * 2.5) / (f + 1.5 * (0.25 + 0.75 * d.len / avgdl)); });
-      let tag = 0;
-      corpus[i].tags.forEach((g) => tokenize(g.replace(/-/g, ' ')).forEach((tt) => { if (qs.has(tt)) tag++; }));
-      return { i, score: s + tag * 0.5 };
-    }).sort((a, b) => b.score - a.score);
-  };
-}
-
+/* ================= Ask the papers ================= */
+/* One question asked of the demo, saved (scripts/capture-rag.mjs): the question types itself, then
+   two of the sentences the demo quoted and the two passages they cite. DOM, so every line is real
+   text at a readable size; the canvas stays the bare plate behind it. */
 function makeRag(canvas: HTMLCanvasElement): Demo {
   const ctx = canvas.getContext('2d')!;
-  let corpus: Chunk[] | null = null, search: ReturnType<typeof bm25Index> | null = null;
-  let words: { x: number; y: number; w: string; tok: string; doc: number }[] = [];
-  let blocks: { x: number; y: number }[] = [], base: HTMLCanvasElement | null = null, lit: HTMLCanvasElement | null = null, cur = '';
-  fetch('/projects/rag-scientific-ml/corpus.json').then((r) => r.json()).then((c) => { corpus = c; search = bm25Index(c); layout(); }).catch(() => {});
-
-  function layout() {
-    if (!corpus) return;
-    const W = canvas.width, H = canvas.height, size = 11 * DPR, lh = size * 1.45;
-    const pad = 22 * DPR, gap = 20 * DPR;
-    const colW = Math.min(W - pad * 2, Math.max(170 * DPR, (W - pad * 2 - gap * 3) / 4));
-    const cols = Math.max(1, Math.floor((W - pad * 2 + gap) / (colW + gap)));
-    const top = H * 0.3;
-    ctx.font = FONT(size);
-    words = []; blocks = [];
-    let c = 0, x0 = pad, y = top;
-    corpus.forEach((d, di) => {
-      const toks = (d.paper.split(/\s+[-–—]\s+|\s+—\s+/)[0] + '. ' + d.text).split(/\s+/);
-      if (y > H - lh * 4) { c++; y = top; x0 = pad + c * (colW + gap); }
-      if (c >= cols) return;
-      const by = y;
-      let x = x0;
-      for (const w of toks) {
-        const ww = ctx.measureText(w + ' ').width;
-        if (x + ww > x0 + colW) { x = x0; y += lh; if (y > H - lh) break; }
-        words.push({ x, y, w, tok: stem(w.toLowerCase().replace(/[^a-z0-9-]/g, '')), doc: di });
-        x += ww;
-      }
-      blocks[di] = { x: x0, y: by };
-      y += lh * 1.8;
-    });
-    base = document.createElement('canvas'); base.width = W; base.height = H;
-    const b = base.getContext('2d')!;
-    b.font = FONT(size); b.fillStyle = rgb(C.half, 0.38); b.textBaseline = 'top';
-    words.forEach((w) => b.fillText(w.w, w.x, w.y));
-    lit = null; cur = '';
+  const sentences = RAG_RUN.answer.split(/\n\n+/);
+  const pick = [1, 2].map((n) => sentences.find((t) => t.endsWith(`[${n}]`))).filter(Boolean) as string[];
+  const cited = RAG_RUN.passages.filter((p) => p.n === 1 || p.n === 2);
+  const firstSentences = (t: string, max = 230) => {
+    let out = '';
+    for (const sn of t.split(/(?<=[.!?])\s+/)) { if (out && (out + ' ' + sn).length > max) break; out = out ? out + ' ' + sn : sn; }
+    return out;
+  };
+  const el = (tag: string, cls: string, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  const root = el('div', 'plate-labels rag-run');
+  root.setAttribute('aria-hidden', 'true');
+  const q = el('p', 'rag-q');
+  const ans = el('div', 'rag-a');
+  pick.forEach((t) => ans.append(el('p', '', t)));
+  const src = el('div', 'rag-src');
+  cited.forEach((p) => {
+    const [who, title] = p.paper.split(/\s+—\s+/);
+    const card = el('div', 'rag-card');
+    card.append(el('p', 'rag-n', `[${p.n}] ${title || who}`), el('p', 'rag-who', `${who}, ${p.section}`), el('p', 'rag-text', firstSentences(p.text)));
+    src.append(card);
+  });
+  root.append(q, ans, src, el('p', 'rag-note', 'A run of the demo with no model: the sentences are quoted from the passages it retrieved.'));
+  canvas.after(root);
+  let shown = -1;
+  function show(t: number) {
+    const cyc = t % 16;
+    const n = Math.floor(clamp(cyc / 1.3, 0, 1) * RAG_RUN.question.length);
+    if (n !== shown) { q.textContent = RAG_RUN.question.slice(0, n) || ' '; shown = n; }
+    const fade = cyc > 15.4 ? (16 - cyc) / 0.6 : 1;
+    ans.style.opacity = String(clamp((cyc - 1.4) / 0.4, 0, 1) * fade);
+    src.style.opacity = String(clamp((cyc - 1.9) / 0.4, 0, 1) * fade);
+    q.style.opacity = String(fade);
   }
-
-  function light(query: string) {
-    if (!search) return;
-    const W = canvas.width, H = canvas.height, size = 11 * DPR;
-    const top = search(query).slice(0, 4).filter((r) => r.score > 0);
-    const hits = new Set(top.map((r) => r.i)), q = new Set(tokenize(query));
-    lit = document.createElement('canvas'); lit.width = W; lit.height = H;
-    const l = lit.getContext('2d')!;
-    l.textBaseline = 'top';
-    words.forEach((w) => {
-      const match = q.has(w.tok), inTop = hits.has(w.doc);
-      if (!match && !inTop) return;
-      l.font = FONT(size, match ? 600 : 400);
-      l.fillStyle = rgb(C.ice, match ? 1 : 0.9);
-      l.fillText(w.w, w.x, w.y);
-    });
-    l.font = FONT(10.5 * DPR, 500, '87.5%'); l.fillStyle = rgb(C.ice);
-    top.forEach((r, k) => { const bl = blocks[r.i]; if (bl) l.fillText(`${k + 1}. BM25 ${r.score.toFixed(2)}`, bl.x, bl.y - 15 * DPR); });
-    cur = query;
-  }
-
   return {
     fps: 30,
-    resize: layout,
     frame(t) {
-      const W = canvas.width, H = canvas.height;
-      ctx.fillStyle = rgb(C.plate); ctx.fillRect(0, 0, W, H);
-      if (!base) return;
-      ctx.drawImage(base, 0, 0);
-      const cyc = t % 9, q = QUERIES[Math.floor(t / 9) % QUERIES.length];
-      if (q !== cur) light(q);
-      const typed = q.slice(0, Math.floor(clamp(cyc / 2.2, 0, 1) * q.length));
-      const show = cyc < 2.6 ? 0 : cyc < 3.2 ? (cyc - 2.6) / 0.6 : cyc < 8 ? 1 : 1 - (cyc - 8);
-      if (lit && show > 0) { ctx.globalAlpha = clamp(show, 0, 1); ctx.drawImage(lit, 0, 0); ctx.globalAlpha = 1; }
-      const qs = clamp(W / 30, 16 * DPR, 34 * DPR), x = 22 * DPR;
-      ctx.font = FONT(qs, 300, '75%'); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = rgb(C.ice);
-      ctx.globalAlpha = cyc > 8 ? 1 - (cyc - 8) : 1;
-      const lines = [''];
-      for (const w of typed.split(' ')) {
-        const next = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w;
-        if (ctx.measureText(next).width > W - x * 2 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = next;
-      }
-      const y0 = 22 * DPR + qs;
-      lines.forEach((ln, i) => ctx.fillText(ln, x, y0 + i * qs * 1.08));
-      const yl = y0 + (lines.length - 1) * qs * 1.08;
-      if (cyc < 2.6 && Math.floor(t * 2) % 2 === 0) ctx.fillRect(x + ctx.measureText(lines[lines.length - 1]).width + 3 * DPR, yl - qs * 0.75, 2 * DPR, qs * 0.85);
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = rgb(C.plate); ctx.fillRect(0, 0, canvas.width, canvas.height);
+      show(t);
     },
-    still() { if (!base) layout(); this.frame(6, 0); },
+    still() { this.frame(9, 0); },
   };
 }
 
@@ -261,19 +185,25 @@ function makeFno(canvas: HTMLCanvasElement): Demo {
       } else if ((hold += dtFrame) > 2.6) next();
       const W = canvas.width, H = canvas.height;
       ctx.fillStyle = rgb(C.plate); ctx.fillRect(0, 0, W, H);
-      const pad = 22 * DPR, labelW = Math.min(W * 0.32, 230 * DPR), x0 = pad + labelW, w = W - x0 - pad;
-      const rowH = (H - pad * 2) / 2, amp = rowH * 0.3;
-      const rows: [string, string, Float32Array, readonly number[]][] = [
-        ['Finite differences', `step ${fmt.format(step)}`, u, C.half],
-        ['Neural operator', 'one call', target, C.ice],
+      // the two racers share the upper part of the plate, close enough to compare shape by shape;
+      // the lower part holds the times the full demo measured (src/data/fno-measured.json)
+      const pad = 24 * DPR, x0 = pad, w = W - pad * 2;
+      const amp = H * 0.085, rows = [H * 0.2, H * 0.43];
+      const lines: [string, Float32Array, readonly number[], string][] = [
+        [`Finite differences, step ${fmt.format(step)}`, u, C.half, ''],
+        ['Neural operator, one call', target, C.ice, ''],
       ];
       const labelsOut: Label[] = [];
-      rows.forEach(([name, count, arr, col], ri) => {
-        const yMid = pad + rowH * (ri + 0.5);
-        dots(ic, x0, w, yMid, amp, C.half, 0.35, 0.9 * DPR, 4);
+      lines.forEach(([name, arr, col], ri) => {
+        const yMid = rows[ri];
+        dots(ic, x0, w, yMid, amp, C.half, 0.3, 0.9 * DPR, 4);
         dots(arr, x0, w, yMid, amp, col, 1, 1.6 * DPR);
-        labelsOut.push({ text: name, x: pad, y: yMid - 18 * DPR }, { text: count, x: pad, y: yMid + 16 * DPR, big: true });
+        labelsOut.push({ text: name, x: pad, y: yMid - amp - 16 * DPR });
       });
+      labelsOut.push(
+        { text: `Solver ${FNO_TIMES.solverMs.toFixed(1)} ms`, x: pad, y: H * 0.68, big: 'huge' },
+        { text: `Operator ${FNO_TIMES.operatorMs.toFixed(1)} ms`, x: pad, y: H * 0.86, big: 'huge' },
+      );
       setLabels(labelsOut);
     },
     still() { while (tSim < T) { fdStep(); step++; tSim += dt; } phase = 'hold'; this.frame(0, 0); },

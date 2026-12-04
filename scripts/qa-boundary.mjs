@@ -20,7 +20,7 @@ mkdirSync(dir, { recursive: true });
 // walk there gradually so the scenes load and play as they would for a reader
 for (let s = 0; s <= Number(A.to); s += Number(A.step)) {
   await page.evaluate((s) => { const st = document.getElementById('story'); window.scrollTo({ top: st.offsetTop + (s / 100) * innerHeight, behavior: 'instant' }); }, s);
-  await sleep(s >= Number(A.from) ? 500 : 120);
+  await sleep(s >= Number(A.from) ? Number(A.wait ?? 500) : 120);
   if (s >= Number(A.from)) await page.screenshot({ path: join(dir, `${String(s).padStart(4, '0')}.png`) });
 }
 console.log(dir, 'errors', errors.length, errors.slice(0, 3));

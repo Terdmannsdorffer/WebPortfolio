@@ -15,7 +15,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M1.2 Readout notch
 - [x] M1.3 Field fades out before the demos
 - [x] M1.4 Demo labels
-- [ ] M1.5 Empty plates
+- [x] M1.5 Empty plates
 - [ ] M1.6 Mobile hero order
 - [ ] M1.7 Hero halftone and drip
 - [ ] M1.8 Console errors

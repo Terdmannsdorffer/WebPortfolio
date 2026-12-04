@@ -288,20 +288,6 @@
     "text": "PagedAttention manages the key-value cache of transformer inference as virtual pages, analogous to operating system memory paging. By eliminating contiguous allocation requirements and enabling block-level sharing across requests, vLLM achieves up to 24x higher throughput than HuggingFace Transformers on LLaMA-7B serving. The technique is now adopted across most production inference servers."
   },
   {
-    "id": "warppinn",
-    "paper": "Buoso, Joyce, Kozerke (2023) — WarpPINN: cardiac motion estimation",
-    "arxiv": "2211.11380",
-    "section": "Method",
-    "tags": [
-      "pinn",
-      "cardiac",
-      "motion",
-      "mri",
-      "biomechanics"
-    ],
-    "text": "WarpPINN estimates the displacement field of the beating heart from cine magnetic resonance imaging by training a physics-informed neural network constrained by a hyperelastic strain energy and the image-similarity loss between warped reference frames and observed frames. The approach yields a continuous spatiotemporal displacement field suitable for downstream strain analysis without requiring explicit mesh-based registration."
-  },
-  {
     "id": "adam-optimizer",
     "paper": "Kingma, Ba (2015) — Adam: a method for stochastic optimization",
     "arxiv": "1412.6980",
