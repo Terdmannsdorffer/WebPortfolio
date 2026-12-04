@@ -10,6 +10,7 @@ import demoPosters from '../data/demo-posters.json';
 import manifest from '../../public/data/heart/manifest.json';
 import { stageCss, stageJson, stageAnimationCss, groundProps, NARROW } from '../lib/stage-plan';
 import { getCollection } from 'astro:content';
+import { LAB, labHref } from '../lib/lab';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const N = posters.numbers;
@@ -43,16 +44,8 @@ const SCENES = [
   { id: 'motion', alt: 'The heart cut along its four-chamber plane, the plane showing a cardiac MRI in dots with short arrows of motion.' },
   { id: 'pinn', alt: 'A grid of 64 by 32 dots in x and t, their sizes showing the PDE residual, under a row of dots tracing the solution at t = 0.42.' },
 ];
-const DEMOS = [
-  { id: 'rag', title: 'Ask the papers', href: '/projects/rag-scientific-ml/', cta: 'Open Ask the papers',
-    text: 'Ask anything about the 23 passages I keep from scientific-ML papers: BM25 finds the right ones in the page, and a model you choose can answer from them.' },
-  { id: 'fno', title: 'Operator vs. Solver', href: '/projects/fno-vs-solver/', cta: 'Open Operator vs. Solver',
-    text: 'One Burgers problem, two methods: a finite-difference solver steps through time while an operator jumps straight to the answer (an exact Cole-Hopf operator, standing in for a trained FNO), and your machine times both.' },
-  { id: 'fluid', title: 'Fluid Playground', href: '/projects/fluid-playground/', cta: 'Open Fluid Playground',
-    text: "Jos Stam's stable fluids in plain JavaScript; drag across the plate to stir it." },
-  { id: 'optim', title: 'Optimizer Race', href: '/projects/optimizer-race/', cta: 'Open Optimizer Race',
-    text: 'SGD, momentum, RMSProp and Adam start from one point on the same bumpy loss surface; momentum is the one that rolls out of the first dip.' },
-];
+// the four demos after the PINN, in the story's order (the list is shared with the Lab)
+const DEMOS = ['rag', 'fno', 'fluid', 'optim'].map((id) => LAB.find((d) => d.id === id)!).map((d) => ({ ...d, href: labHref(d) }));
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -156,7 +149,7 @@ const jsonLd = {
           <p class="intro">I'm an ML engineer in Santiago, Chile, and I build physics-informed neural networks for heart mechanics. Open to ML roles: part-time now, full-time after my MSc.</p>
           <p class="ctas">
             <a class="button" href="#demos">See the demos</a>
-            <a href="#cv">Read the CV</a>
+            <a href="/about/#cv">Read the CV</a>
           </p>
         </div>
       </div>
@@ -243,7 +236,7 @@ const jsonLd = {
             <button type="button" class="text-button pinn-draw" aria-pressed="false">Draw a starting wave</button>
             <button type="button" class="text-button pinn-reset">Reset</button>
           </p>
-          <p class="ctas"><a class="button" href="/projects/pinn-playground/">Open PINN Playground</a></p>
+          <p class="ctas"><a class="button" href="/lab/pinn-playground/">Open PINN Playground</a></p>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="pinn" alt={SCENES[3].alt} /></figure>
       </section>
@@ -252,6 +245,7 @@ const jsonLd = {
         <div class="beat-text">
           <h2 id="demos-title" class="heading">Four more demos, running in your browser.</h2>
           <p>No server of mine and nothing recorded: each is a solver or a model running on your machine, except the language model you pick in Ask the papers.</p>
+          <p><a href="/lab/">All five in the Lab</a></p>
         </div>
       </section>
 
@@ -279,10 +273,12 @@ const jsonLd = {
 
   <!-- Paper: work, about, CV. It slides up over the pinned plate. -->
   <div class="paper reading sheet">
+    <!-- v3, M4.1: selected work; only projects with a real page (one so far) -->
+    <h2 class="wrap selected-title heading" id="work">Selected work.</h2>
     {work.map((w) => (
-      <section class="work wrap grid" id="work" aria-labelledby="work-title">
+      <section class="work wrap grid" aria-labelledby={`work-${w.id}`}>
         <div class="work-text">
-          <h2 id="work-title" class="heading">{w.data.title}</h2>
+          <h3 id={`work-${w.id}`} class="heading">{w.data.title}</h3>
           <p class="context muted">{w.data.context}</p>
           <p>Carbopol is a gel that only flows once it's pushed hard enough. I built a physics-informed network for its flow, then compressed it with distillation, pruning and quantization, measuring what each one costs.</p>
           <p>Distilled, the network is 92% smaller. It keeps the flow's direction (85.1% agreement with the measurements, against 84.5%) but not its overall accuracy, which drops from 37.7% to 20.2%.</p>
@@ -292,35 +288,6 @@ const jsonLd = {
       </section>
     ))}
 
-    <section class="about wrap grid" id="about" aria-labelledby="about-title">
-      <h2 id="about-title" class="heading">Who I am.</h2>
-      <div class="letter">
-        <img class="avatar" src="/media/me.avif" width="64" height="64" alt="Tomás, in a cap and round glasses" loading="lazy" decoding="async" />
-        <div class="measure">
-          <p>I came to machine learning through scientific computing, and most of what I've done since is about making neural networks respect the physics they approximate.</p>
-          <p>My undergraduate thesis at Universidad de los Andes compressed physics-informed networks for non-Newtonian flow. Since 2025 I've been doing an MSc at PUC Chile with Francisco Sahli, which took me to Federica Caforio's group in Graz from February to August 2026.</p>
-          <p>The rest of the time I build things to find out whether they work: the demos on this page, and a file-transfer system that still runs at a mining company.</p>
-          <p>I'm open to ML and AI roles, remote or in Santiago: part-time while I finish the MSc, full-time after. Spanish is my first language and English my second; my German is A1.</p>
-          <p class="sign">Tomás<span class="muted">Santiago, Chile</span></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="cv wrap grid" id="cv" aria-labelledby="cv-title">
-      <h2 id="cv-title" class="heading">Where I've been.</h2>
-      <ol class="cv-list">
-        <li><p class="when muted readout">Feb to Aug 2026</p><div><h3>Visiting researcher</h3><p class="where">University of Graz, Federica Caforio's group</p><p>PINN architectures for cardiac mechanics in JAX: anisotropic hyperelastic models of the myocardium, evaluated across cardiac views with MSE and SSIM.</p></div></li>
-        <li><p class="when muted readout">Since 2025</p><div><h3>MSc in Engineering Sciences, Mechanical Engineering</h3><p class="where">Pontificia Universidad Católica de Chile, advised by Francisco Sahli</p><p>Physics-informed networks for cardiac fibre modelling.</p></div></li>
-        <li><p class="when muted readout">Jan to Feb 2025</p><div><h3>DevOps intern</h3><p class="where">Citi, Chile Tech Center</p><p>Kept three legacy applications running and reworked the production CI/CD pipeline so deployments took less time and fewer steps.</p></div></li>
-        <li><p class="when muted readout">2024 to 2025</p><div><h3>Undergraduate thesis</h3><p class="where">Universidad de los Andes</p><p>Distillation, pruning and quantization of PINN surrogates of Carbopol flow. <a href={`/work/${work[0].id}/`}>The case study</a></p></div></li>
-        <li><p class="when muted readout">Sep 2024</p><div><h3>Turbo Files</h3><p class="where">In production at a mining company</p><p>Fault-tolerant transfer of large files in Django: files travel as fragments, so a flaky connection doesn't kill the transfer.</p></div></li>
-        <li><p class="when muted readout">2023 to 2024</p><div><h3>Teaching assistant, six courses</h3><p class="where">Universidad de los Andes, computer science</p></div></li>
-        <li><p class="when muted readout">Dec 2023 to Feb 2024</p><div><h3>AI research intern</h3><p class="where">Falabella Retail</p><p>A prototype that writes product descriptions, which the team kept developing after the internship.</p></div></li>
-        <li><p class="when muted readout">2020 to 2025</p><div><h3>BSc in Computer Science engineering</h3><p class="where">Universidad de los Andes, minor in innovation</p></div></li>
-      </ol>
-      <p class="tools"><strong>Day to day:</strong> Python, PyTorch, JAX, CUDA; HuggingFace and TensorFlow when a project lives there. <strong>Also:</strong> JavaScript, C and C++, SQL, Django, React, Docker, AWS, Linux.</p>
-      <p class="download"><a href="/cv.pdf">Download the CV (PDF, 84 KB)</a></p>
-    </section>
   </div>
 
   <Contact />
@@ -720,33 +687,17 @@ const jsonLd = {
   /* ---------- Paper ---------- */
   .reading { padding-block: clamp(56px, 9vw, 144px); }
   .reading h2 { font-size: var(--step-4); }
+  .selected-title { font-size: var(--step-4); margin-bottom: var(--space-xl); }
+  .work-text h3 { font-size: var(--step-3); }
   .work { row-gap: var(--space-2xl); align-items: start; }
   .work-text { grid-column: 1 / span 5; }
   .work-text .context { margin-top: var(--space-xs); }
   .work-text p:not(.context) { margin-top: var(--space-m); max-width: 46ch; }
   .work-figure { grid-column: 7 / -1; }
-  .about, .cv { margin-top: clamp(72px, 11vw, 176px); row-gap: var(--space-xl); }
-  .about h2, .cv h2 { grid-column: 1 / span 3; }
-  .letter { grid-column: 4 / span 7; display: grid; grid-template-columns: 64px 1fr; gap: var(--space-xl); align-items: start; }
-  .avatar { border-radius: 0; }
-  .letter p + p { margin-top: var(--space-m); }
-  .sign { display: flex; flex-direction: column; font-weight: 500; }
-  .sign span { font-weight: 400; }
-  .cv-list { grid-column: 4 / span 8; }
-  .cv-list li { display: grid; grid-template-columns: 11rem 1fr; gap: var(--gutter); padding-block: var(--space-m); }
-  .cv-list h3 { font-size: var(--step-0); font-weight: 600; }
-  .cv-list .where { color: var(--muted); }
-  .cv-list .where + p { margin-top: var(--space-2xs); max-width: 60ch; }
-  .when { font-size: var(--step-m1); padding-top: 0.2em; }
-  .tools, .download { grid-column: 4 / span 8; }
-  .tools { margin-top: var(--space-l); max-width: 66ch; }
-  .download { margin-top: var(--space-m); }
   @media (max-width: 1023px) {
-    .work-text, .work-figure, .about h2, .cv h2, .letter, .cv-list, .tools, .download { grid-column: 1 / -1; }
+    .work-text, .work-figure { grid-column: 1 / -1; }
   }
   @media (max-width: 767px) {
     .reading h2 { font-size: var(--step-3); }
-    .letter { grid-template-columns: 1fr; gap: var(--space-m); }
-    .cv-list li { grid-template-columns: 1fr; gap: var(--space-3xs); }
   }
 </style>

@@ -26,7 +26,7 @@ src/
   layouts/Demo.astro      the five demo pages' frame
   pages/index.astro       the home page
   pages/work/[slug].astro case studies, from src/content/work/*.mdx
-  pages/projects/*/       the five demos (URLs unchanged from the old site)
+  pages/lab/*/            the five demos (moved from /projects/* in v3, M4.1; the old URLs redirect)
   pages/404.astro
   components/             Header, Band (the halftone edge), Poster, Contact, CompressionFigure
   demos/<slug>/           each demo page's markup, CSS and script

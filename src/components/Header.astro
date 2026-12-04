@@ -1,18 +1,19 @@
 ---
 // Not sticky, no blur: it sits on Mist and scrolls away. On phones the links wrap under the
 // name, so there is no menu button and nothing needs JavaScript.
-const home = Astro.url.pathname === '/';
-const h = (id: string) => (home ? `#${id}` : `/#${id}`);
+// v3, M4.1: Work, Lab, About, CV; the contact plate closes every page, so it needs no link.
+// The current section is marked with aria-current.
+const path = Astro.url.pathname;
+const here = (p: string) => (path === p || path.startsWith(p) ? 'page' : undefined);
 ---
 <header class="site-header" id="top">
   <a class="brand" href="/" translate="no">Tomás Erdmannsdörffer</a>
   <nav aria-label="Site">
     <ul>
-      <li><a href={h('demos')}>Demos</a></li>
-      <li><a href={h('work')}>Work</a></li>
-      <li><a href={h('about')}>About</a></li>
-      <li><a href={h('contact')}>Contact</a></li>
-      <li><a href={h('cv')}>CV</a></li>
+      <li><a href="/work/" aria-current={here('/work/')}>Work</a></li>
+      <li><a href="/lab/" aria-current={here('/lab/')}>Lab</a></li>
+      <li><a href="/about/" aria-current={here('/about/')}>About</a></li>
+      <li><a href="/about/#cv">CV</a></li>
     </ul>
   </nav>
 </header>

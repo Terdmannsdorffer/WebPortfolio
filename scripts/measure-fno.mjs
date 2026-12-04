@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import os from 'node:os';
 import { ROOT, args, launch } from './qa-lib.mjs';
-const A = args({ base: 'http://127.0.0.1:4322', runs: 5, route: '/projects/fno-vs-solver/' });
+const A = args({ base: 'http://127.0.0.1:4322', runs: 5, route: '/lab/operator-vs-solver/' });
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(A.base + A.route, { waitUntil: 'load' });

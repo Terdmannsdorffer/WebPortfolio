@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, launch } from './qa-lib.mjs';
 const q = process.argv[2] || 'How do physics-informed neural networks work?';
-const base = 'http://127.0.0.1:4322', route = '/projects/rag-scientific-ml/';
+const base = 'http://127.0.0.1:4322', route = '/lab/ask-the-papers/';
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(base + route, { waitUntil: 'load' });

@@ -1,0 +1,47 @@
+---
+// v3, M4.1: the Work index, a list. Only projects whose page has real content are listed.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Contact from '../../components/Contact.astro';
+import Band from '../../components/Band.astro';
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Work, Tomás Erdmannsdörffer" description="Research and projects by Tomás Erdmannsdörffer: physics-informed neural networks, their compression, and the tools around them." page="work">
+  <div class="paper work-index wrap">
+    <h1 class="heading">Work.</h1>
+    <ol class="rows">
+      {work.map((w) => (
+        <li>
+          <a href={`/work/${w.id}/`}>
+            <span class="t">{w.data.title}</span>
+            <span class="y readout muted">{w.data.year}</span>
+            <span class="k muted">{w.data.kind}</span>
+            <span class="s">{w.data.summary.split(/(?<=\.)\s/)[0]}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <Contact compact />
+  <Band slot="after" />
+</Base>
+
+<style>
+  .work-index { padding-block: clamp(40px, 7vw, 112px); }
+  h1 { font-size: var(--step-6); }
+  .rows { margin-top: clamp(32px, 5vw, 72px); }
+  .rows a {
+    display: grid; grid-template-columns: minmax(0, 5fr) 5rem 8rem minmax(0, 6fr); gap: var(--gutter);
+    align-items: baseline; padding-block: var(--space-m); color: var(--ink); text-decoration: none;
+  }
+  .rows li + li a { border-top: 1px solid var(--mist); }
+  .t { font-size: var(--step-2); font-stretch: 75%; font-weight: 300; line-height: 1.1; }
+  .rows a:hover .t, .rows a:focus-visible .t { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
+  .s { max-width: 60ch; }
+  @media (max-width: 1023px) {
+    .rows a { grid-template-columns: 1fr auto; row-gap: var(--space-2xs); }
+    .t { grid-column: 1 / -1; }
+    .s { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px) { h1 { font-size: var(--step-4); } }
+</style>

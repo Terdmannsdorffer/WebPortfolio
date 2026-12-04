@@ -1,0 +1,40 @@
+---
+// v3, M4.1: the Lab, the five demos. M4.5 gives it its own ground and layout.
+import Base from '../../layouts/Base.astro';
+import Contact from '../../components/Contact.astro';
+import Band from '../../components/Band.astro';
+import { LAB, labHref } from '../../lib/lab';
+---
+<Base title="Lab, Tomás Erdmannsdörffer" description="Five demos of scientific machine learning that run in your browser: a PINN training live, retrieval over papers, an operator against a solver, stable fluids, and an optimizer race." page="lab">
+  <div class="lab wrap">
+    <h1 class="heading">Lab.</h1>
+    <p class="intro">Five demos, each running on your machine: no server of mine and nothing recorded, except the language model you pick in Ask the papers.</p>
+    <ul class="plates">
+      {LAB.map((d) => (
+        <li>
+          <a href={labHref(d)} aria-label={d.cta}>
+            <span class="plate pic"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading="lazy" decoding="async" /></span>
+            <span class="t">{d.title}</span>
+          </a>
+          <p class="s">{d.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <Contact compact />
+  <Band slot="after" />
+</Base>
+
+<style>
+  .lab { padding-block: clamp(40px, 7vw, 112px); }
+  h1 { font-size: var(--step-6); }
+  .intro { margin-top: var(--space-m); max-width: 52ch; }
+  .plates { margin-top: clamp(32px, 5vw, 72px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl) var(--gutter); }
+  .plates a { display: block; color: var(--ink); text-decoration: none; }
+  .pic { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--plate); border-radius: var(--radius); }
+  .pic img { width: 100%; height: 100%; object-fit: cover; }
+  .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: 300; }
+  .plates a:hover .t, .plates a:focus-visible .t { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
+  .s { margin-top: var(--space-2xs); max-width: 52ch; }
+  @media (max-width: 767px) { h1 { font-size: var(--step-4); } .plates { grid-template-columns: 1fr; } }
+</style>

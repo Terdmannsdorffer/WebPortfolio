@@ -1,0 +1,73 @@
+---
+// v3, M4.1: the letter and the CV, moved here from the home page.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Contact from '../components/Contact.astro';
+import Band from '../components/Band.astro';
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="About, Tomás Erdmannsdörffer" description="ML engineer in Santiago, Chile: physics-informed neural networks for heart mechanics. MSc at PUC Chile; visiting researcher in Graz, February to August 2026." page="about">
+  <div class="paper reading">
+    <section class="about wrap grid" id="about" aria-labelledby="about-title">
+      <h1 id="about-title" class="heading">Who I am.</h1>
+      <div class="letter">
+        <img class="avatar" src="/media/me.avif" width="64" height="64" alt="Tomás, in a cap and round glasses" loading="lazy" decoding="async" />
+        <div class="measure">
+          <p>I came to machine learning through scientific computing, and most of what I've done since is about making neural networks respect the physics they approximate.</p>
+          <p>My undergraduate thesis at Universidad de los Andes compressed physics-informed networks for non-Newtonian flow. Since 2025 I've been doing an MSc at PUC Chile with Francisco Sahli, which took me to Federica Caforio's group in Graz from February to August 2026.</p>
+          <p>The rest of the time I build things to find out whether they work: the demos on this page, and a file-transfer system that still runs at a mining company.</p>
+          <p>I'm open to ML and AI roles, remote or in Santiago: part-time while I finish the MSc, full-time after. Spanish is my first language and English my second; my German is A1.</p>
+          <p class="sign">Tomás<span class="muted">Santiago, Chile</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cv wrap grid" id="cv" aria-labelledby="cv-title">
+      <h2 id="cv-title" class="heading">Where I've been.</h2>
+      <ol class="cv-list">
+        <li><p class="when muted readout">Feb to Aug 2026</p><div><h3>Visiting researcher</h3><p class="where">University of Graz, Federica Caforio's group</p><p>PINN architectures for cardiac mechanics in JAX: anisotropic hyperelastic models of the myocardium, evaluated across cardiac views with MSE and SSIM.</p></div></li>
+        <li><p class="when muted readout">Since 2025</p><div><h3>MSc in Engineering Sciences, Mechanical Engineering</h3><p class="where">Pontificia Universidad Católica de Chile, advised by Francisco Sahli</p><p>Physics-informed networks for cardiac fibre modelling.</p></div></li>
+        <li><p class="when muted readout">Jan to Feb 2025</p><div><h3>DevOps intern</h3><p class="where">Citi, Chile Tech Center</p><p>Kept three legacy applications running and reworked the production CI/CD pipeline so deployments took less time and fewer steps.</p></div></li>
+        <li><p class="when muted readout">2024 to 2025</p><div><h3>Undergraduate thesis</h3><p class="where">Universidad de los Andes</p><p>Distillation, pruning and quantization of PINN surrogates of Carbopol flow. <a href={`/work/${work[0].id}/`}>The case study</a></p></div></li>
+        <li><p class="when muted readout">Sep 2024</p><div><h3>Turbo Files</h3><p class="where">In production at a mining company</p><p>Fault-tolerant transfer of large files in Django: files travel as fragments, so a flaky connection doesn't kill the transfer.</p></div></li>
+        <li><p class="when muted readout">2023 to 2024</p><div><h3>Teaching assistant, six courses</h3><p class="where">Universidad de los Andes, computer science</p></div></li>
+        <li><p class="when muted readout">Dec 2023 to Feb 2024</p><div><h3>AI research intern</h3><p class="where">Falabella Retail</p><p>A prototype that writes product descriptions, which the team kept developing after the internship.</p></div></li>
+        <li><p class="when muted readout">2020 to 2025</p><div><h3>BSc in Computer Science engineering</h3><p class="where">Universidad de los Andes, minor in innovation</p></div></li>
+      </ol>
+      <p class="tools"><strong>Day to day:</strong> Python, PyTorch, JAX, CUDA; HuggingFace and TensorFlow when a project lives there. <strong>Also:</strong> JavaScript, C and C++, SQL, Django, React, Docker, AWS, Linux.</p>
+      <p class="download"><a href="/cv.pdf">Download the CV (PDF, 84 KB)</a></p>
+    </section>
+  </div>
+  <Contact compact />
+  <Band slot="after" />
+</Base>
+
+<style>
+  .reading { padding-block: clamp(40px, 7vw, 112px); }
+  .reading :is(h1, h2) { font-size: var(--step-4); }
+  .about { row-gap: var(--space-xl); }
+  .cv { margin-top: clamp(72px, 11vw, 176px); row-gap: var(--space-xl); }
+  .about h1, .cv h2 { grid-column: 1 / span 3; }
+  .letter { grid-column: 4 / span 7; display: grid; grid-template-columns: 64px 1fr; gap: var(--space-xl); align-items: start; }
+  .avatar { border-radius: 0; }
+  .letter p + p { margin-top: var(--space-m); }
+  .sign { display: flex; flex-direction: column; font-weight: 500; }
+  .sign span { font-weight: 400; }
+  .cv-list { grid-column: 4 / span 8; }
+  .cv-list li { display: grid; grid-template-columns: 11rem 1fr; gap: var(--gutter); padding-block: var(--space-m); }
+  .cv-list h3 { font-size: var(--step-0); font-weight: 600; }
+  .cv-list .where { color: var(--muted); }
+  .cv-list .where + p { margin-top: var(--space-2xs); max-width: 60ch; }
+  .when { font-size: var(--step-m1); padding-top: 0.2em; }
+  .tools, .download { grid-column: 4 / span 8; }
+  .tools { margin-top: var(--space-l); max-width: 66ch; }
+  .download { margin-top: var(--space-m); }
+  @media (max-width: 1023px) {
+    .about h1, .cv h2, .letter, .cv-list, .tools, .download { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px) {
+    .reading :is(h1, h2) { font-size: var(--step-3); }
+    .letter { grid-template-columns: 1fr; gap: var(--space-m); }
+    .cv-list li { grid-template-columns: 1fr; gap: var(--space-3xs); }
+  }
+</style>
