@@ -58,7 +58,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 
 ## M6: Motion and craft
 - [ ] M6.1 Intro (once per session)
-- [ ] M6.2 Hovers
+- [x] M6.2 Hovers
 - [ ] M6.3 Logo hover
 - [ ] M6.4 Chapter marker
 - [ ] M6.5 Small touches

@@ -484,8 +484,7 @@ const jsonLd = {
          (heart.ts), so it doesn't show as a box, and contrast checkers see the real ground */
       #story[data-scenes] .beat-scene .beat-text { background: var(--ground); color: var(--ground-ink); }
       #story[data-scenes] .beat-scene .beat-text :focus-visible { outline-color: var(--ground-ink); }
-      #story[data-scenes] .beat-scene .button { background: var(--ground-ink); color: var(--ground); }
-      #story[data-scenes] .beat-scene .button:hover { background: color-mix(in srgb, var(--ground-ink) 82%, var(--ground)); }
+      #story[data-scenes] .beat-scene .button { background-color: var(--ground-ink); color: var(--ground); --dot-c: color-mix(in srgb, var(--ground-ink) 70%, var(--ground)); }
       #story[data-scenes] .base-handle { color: var(--ground-ink); }
       #story[data-scenes] .base-handle .knob { border-color: var(--ground-ink); background: var(--ground); }
       #story[data-scenes] .base-handle .knob::after { background: var(--ground-ink); }
@@ -593,8 +592,8 @@ const jsonLd = {
       /* scene text carries its own Plate backing: invisible on the plate, and legible whatever the timing */
       .beat-scene .beat-text { color: var(--ice); background: var(--plate); padding: 4svh 1.5rem 1.5rem 0; }
       .beat-scene .beat-text :focus-visible { outline-color: var(--ice); }
-      .beat-scene .button { background: var(--ice); color: var(--plate); }
-      .beat-scene .button:hover { background: var(--paper); }
+      .beat-scene .button { background-color: var(--ice); color: var(--plate); --dot-c: var(--halftone); }
+      .beat-scene .button:hover { color: var(--ink); }
       .beat-intro .beat-text { top: 30svh; padding-top: 85svh; }
       .beat-demo .beat-text { top: 34svh; color: var(--ink); }
       /* each demo's text rises while its layer dissolves in and settles once the layer is whole */
@@ -647,7 +646,8 @@ const jsonLd = {
         .beat-text :focus-visible { outline-color: var(--ice); }
         .beat-scene .beat-text { padding: 18px var(--edge) 22px; }
         .beat-demo .beat-text, .beat-intro .beat-text { color: var(--ice); }
-        .beat-demo .button { background: var(--ice); color: var(--plate); }
+        .beat-demo .button { background-color: var(--ice); color: var(--plate); --dot-c: var(--halftone); }
+        .beat-demo .button:hover { color: var(--ink); }
         .beat-intro .beat-text { top: 58svh; padding-top: 22px; }
         .beat-intro { padding-top: 50svh; }
         .beat-demo { padding-top: 30svh; }

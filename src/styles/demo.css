@@ -143,11 +143,21 @@
   text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px;
   font-size: var(--step-0);
 }
-.demo-page .instrument :is(.btn, .preset):hover { background: transparent; text-decoration-thickness: 2px; }
-.demo-page .instrument :is(.btn.on, .btn.primary, button.btn.primary, #send-btn) {
-  background: var(--ice); color: var(--plate); text-decoration: none; padding: 0.5em 1em;
+/* v3, M6.2: the site's two hovers. Text controls: the underline turns dotted, filling left to right */
+.demo-page .instrument :is(.btn, .preset, button.cfg, .sug-btn) {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+  background-repeat: no-repeat; background-position: 0 calc(100% - 0.5em); background-size: 0% 2px;
+  transition: background-size var(--t-fast) var(--e-fast), text-decoration-color var(--t-fast) var(--e-fast);
 }
-.demo-page .instrument :is(.btn.on, .btn.primary):hover { background: var(--paper); color: var(--plate); }
+.demo-page .instrument :is(.btn, .preset, button.cfg, .sug-btn):hover { background-size: 100% 2px; text-decoration-color: transparent; }
+/* filled controls: Paper grows in as a halftone */
+.demo-page .instrument :is(.btn.on, .btn.primary, button.btn.primary, #send-btn) {
+  background-color: var(--ice); color: var(--plate); text-decoration: none; padding: 0.5em 1em;
+  background-image: radial-gradient(circle, var(--halftone) var(--dot-r), transparent calc(var(--dot-r) * 1.2));
+  background-size: 6px 6px; background-repeat: repeat; background-position: 0 0;
+  transition: --dot-r var(--t-fast) var(--e-fast);
+}
+.demo-page .instrument :is(.btn.on, .btn.primary, button.btn.primary, #send-btn):hover { --dot-r: 4.4px; color: var(--ink); }
 .demo-page .instrument label { display: inline-flex; align-items: center; gap: 12px; font-size: var(--step-0); }
 .demo-page .instrument .val, .demo-page .instrument .v { font-variant-numeric: tabular-nums; color: var(--ice); }
 .demo-page .instrument input[type=range] { background: var(--periwinkle); width: clamp(110px, 14vw, 180px); }

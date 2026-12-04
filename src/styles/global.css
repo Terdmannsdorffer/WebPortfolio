@@ -71,7 +71,24 @@ a {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-a:hover { text-decoration-thickness: 2px; }
+/* v3, M6.2, one hover for every link and text button: the solid underline gives way to a
+   dotted one that fills from left to right (across wrapped lines, in reading order) */
+a:not(.button), .text-button {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+  background-repeat: no-repeat;
+  background-position: 0 calc(100% - 0.02em);
+  background-size: 0% 2px;
+  transition: background-size var(--t-fast) var(--e-fast), text-decoration-color var(--t-fast) var(--e-fast);
+}
+a:not(.button):hover, .text-button:hover { background-size: 100% 2px; text-decoration-color: transparent; }
+/* a link that is a whole card (a picture and a title): its title takes the line */
+a.card-link { background-image: none; }
+.card-link .t {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+  background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 2px;
+  transition: background-size var(--t-fast) var(--e-fast);
+}
+.card-link:hover .t, .card-link:focus-visible .t, [data-active] > .card-link .t { background-size: 100% 2px; }
 
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .plate :focus-visible, .on-plate :focus-visible { outline-color: var(--ice); }
@@ -90,10 +107,16 @@ a:hover { text-decoration-thickness: 2px; }
   cursor: pointer;
   background: var(--signal);
   color: var(--paper);
+  /* v3, M6.2: on hover the next colour grows in as a halftone, dots from nothing to solid */
+  --dot-c: var(--ink);
+  background-image: radial-gradient(circle, var(--dot-c) var(--dot-r), transparent calc(var(--dot-r) * 1.2));
+  background-size: 6px 6px;
+  transition: --dot-r var(--t-fast) var(--e-fast);
 }
-.button:hover { background: var(--plate); }
-.plate .button, .on-plate .button { background: var(--ice); color: var(--plate); }
-.plate .button:hover, .on-plate .button:hover { background: var(--paper); }
+.button:hover { --dot-r: 4.4px; }
+.plate .button, .on-plate .button { background-color: var(--ice); color: var(--plate); --dot-c: var(--halftone); }
+/* Plate text on Halftone is 4.2:1, under 4.5: the text turns Ink as the dots come in (10.8:1) */
+.plate .button:hover, .on-plate .button:hover { color: var(--ink); }
 
 .text-button {
   border: 0;
@@ -104,7 +127,6 @@ a:hover { text-decoration-thickness: 2px; }
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-.text-button:hover { text-decoration-thickness: 2px; }
 
 .skip {
   position: absolute;
@@ -197,6 +219,7 @@ a:hover { text-decoration-thickness: 2px; }
    200 ms crossfade. */
 @view-transition { navigation: auto; }
 @property --vt-dot { syntax: '<number>'; inherits: false; initial-value: 9; }
+@property --dot-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root), ::view-transition-new(root) {
     mask-image: radial-gradient(circle, black calc(var(--vt-dot) * 1px), transparent calc(var(--vt-dot) * 1px + 0.75px));

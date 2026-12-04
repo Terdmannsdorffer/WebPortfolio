@@ -21,13 +21,19 @@ const files = [
 ];
 
 // [name, regex, allow(file, line) -> reason or null]
+// v3, M6.2: the two hover patterns draw dots, not colour fades; a line passes only if they are
+// its only gradients
+const withoutHoverDots = (l) => l
+  .replace(/repeating-linear-gradient\(\s*90deg\s*,\s*currentColor\s+0\s+2px\s*,\s*(?:transparent|#0000)\s+2px\s+4px\s*\)/g, '')
+  .replace(/radial-gradient\(\s*circle\s*,\s*var\(--[\w-]+\)\s+var\(--dot-r\)\s*,\s*(?:transparent|#0000)\s+calc\(\s*var\(--dot-r\)\s*\*\s*1\.2\s*\)\s*\)/g, '');
+
 const RULES = [
   ['banned font', /\b(Inter|Geist|Space Grotesk|Instrument Serif|Bricolage|Source Serif|JetBrains)\b/],
   ['monospace', /\bmonospace\b|ui-monospace/],
   ['all-caps label', /text-transform:\s*uppercase/i, (f, l) => (/!important/.test(l) && /none/.test(l) ? 'reset' : null)],
   ['tracked letter-spacing', /letter-spacing:\s*0?\.[1-9]\d*em|letter-spacing:\s*[1-9]px/],
   ['px font-size ladder', /font-size:\s*(12|14|16|18|24|30|36|48|60|72)px/],
-  ['gradient', /(linear|radial|conic)-gradient\(/, (f, l) => (/colorbar|#2950DB,#FFFFFF,#0B1B4F/i.test(l) ? 'data legend' : /mask-image/.test(l) ? 'halftone dot mask (hard-edged, never seen as a gradient)' : null)],
+  ['gradient', /(linear|radial|conic)-gradient\(/, (f, l) => (/colorbar|#2950DB,#FFFFFF,#0B1B4F/i.test(l) ? 'data legend' : /mask-image/.test(l) ? 'halftone dot mask (hard-edged, never seen as a gradient)' : !/(linear|radial|conic)-gradient\(/.test(withoutHoverDots(l)) ? 'hover dots (v3, M6.2: a dotted line, a growing halftone)' : null)],
   ['glow / shadow', /(text-shadow|drop-shadow)\(|box-shadow:\s*(?!none)[^;]*[0-9]/, (f, l) => (/!important/.test(l) ? 'reset' : null)],
   ['glassmorphism', /backdrop-filter/],
   ['coloured left border', /border-left:\s*\d/],

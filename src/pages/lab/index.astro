@@ -19,7 +19,7 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
       <ul class="plates">
         {plates.map(({ d, size }, i) => (
           <li class={size} data-id={d.id}>
-            <a href={labHref(d)} aria-label={d.cta}>
+            <a class="card-link" href={labHref(d)} aria-label={d.cta}>
               <span class="pic"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
                 <video data-src={`/media/loops/${d.id}.mp4`} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span>
               <span class="t">{d.title}</span>
@@ -75,7 +75,6 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
   .pic video.on { opacity: 1; }
   .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: 300; }
   .large .t { font-size: var(--step-3); }
-  .plates a:hover .t, .plates a:focus-visible .t { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
   .s { margin-top: var(--space-2xs); max-width: 52ch; }
   @media (max-width: 1023px) {
     .plates li:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
