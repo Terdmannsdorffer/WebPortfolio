@@ -7,7 +7,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M0.2 Inventory
 - [x] M0.3 Tools
 - [x] M0.4 QA scripts
-- [ ] M0.5 Baseline
+- [x] M0.5 Baseline
 - [ ] CHECKPOINT A
 
 ## M1: Fix the defects from review 2
