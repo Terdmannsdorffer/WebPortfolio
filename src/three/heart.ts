@@ -764,6 +764,16 @@ export async function startHeart(host: HeartHost) {
             // the handle sits on the base, which descends about 13% of the long axis at systole
             const x = pb.x + (pa.x - pb.x) * 0.13 * v, y = pb.y + (pa.y - pb.y) * 0.13 * v;
             el.style.transform = `translate(${x}px, ${y}px)`;
+            // on phones the text scrolls up across the scene: the handle (knob and label) steps
+            // aside while it would sit on the words, unless it is being held or has the focus
+            const st = host.stage.getBoundingClientRect();
+            const hx0 = st.left + x - 22, hy0 = st.top + y - 22, hx1 = hx0 + 120, hy1 = hy0 + 44;
+            const onText = koEls.some((t) => {
+              const r = t.getBoundingClientRect();
+              return r.width > 0 && hx1 > r.left && hx0 < r.right && hy1 > r.top && hy0 < r.bottom;
+            });
+            const away = onText && !held && document.activeElement !== el;
+            if (away !== (el.dataset.away === '')) el.toggleAttribute('data-away', away);
           }
           return lastPhase;
         },

@@ -511,6 +511,8 @@ const jsonLd = {
         display: flex; align-items: center; gap: 8px; margin: -14px 0 0 -14px; color: var(--ice);
       }
       .base-handle[hidden] { display: none; }
+      .base-handle { transition: opacity var(--t-fast, 160ms) ease-out; }
+      .base-handle[data-away] { opacity: 0; pointer-events: none; }
       .base-handle .knob { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ice); background: var(--plate); box-sizing: border-box; display: grid; place-items: center; }
       .base-handle .knob::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ice); }
       .base-handle .lbl { font-size: var(--step-m1); background: var(--plate); padding: 2px 6px; }
