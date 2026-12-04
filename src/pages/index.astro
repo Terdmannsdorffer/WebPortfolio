@@ -190,10 +190,10 @@ const jsonLd = {
           <h2 id="fibres-title" class="display">−60° outside, +80° inside.</h2>
           <p>Through the thickness of the wall, the fibres turn by about 140 degrees. These trails follow the fibre field that comes with this mesh, the same one a simulation of it would use. My MSc at PUC Chile, with Francisco Sahli, models these fibres with physics-informed networks.</p>
           <p class="caption comb-hint">Run the pointer through the trails: they comb flat and spring back.</p>
-          <div class="hud-helix" aria-hidden="true">
-            <p class="hud-label">Helix angle</p>
-            <p class="helix-value readout">{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
-            <div class="gauge">
+          <div class="hud-helix">
+            <p class="hud-label" aria-hidden="true">Helix angle</p>
+            <p class="helix-value readout poster-num" role="img" aria-label={`Helix angle: ${helix} degrees`}>{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
+            <div class="gauge" aria-hidden="true">
               <span>Outside</span>
               <span class="track"><i></i></span>
               <span>Inside</span>
@@ -508,7 +508,9 @@ const jsonLd = {
          Night for the dive, the fibres and the PINN, Paper for the MRI, Plate for the demos. The
          posters are baked on Plate, so without the live scenes the ground stays Plate. */
       .stage[data-scenes] .stage-plate, .stage[data-scenes] .layer-hero { background: var(--ground); }
-      #story[data-scenes] .beat-scene .beat-text { background: var(--ground); color: var(--ground-ink); }
+      /* no backing while the live scenes run: the dots clear the text's box themselves (heart.ts
+         knockOut), and a flat backing would show as a box against the canvas's grain (M3.4) */
+      #story[data-scenes] .beat-scene .beat-text { background: transparent; color: var(--ground-ink); }
       #story[data-scenes] .beat-scene .beat-text :focus-visible { outline-color: var(--ground-ink); }
       #story[data-scenes] .beat-scene .button { background: var(--ground-ink); color: var(--ground); }
       #story[data-scenes] .beat-scene .button:hover { background: color-mix(in srgb, var(--ground-ink) 82%, var(--ground)); }
@@ -587,6 +589,13 @@ const jsonLd = {
         display: block; position: static; margin-top: var(--space-l);
         color: var(--ice); width: 100%; max-width: 26rem; background: transparent;
       }
+      /* v3, M3.5: the helix angle as the scene's type: Archivo at wdth 125, wght 850 (its own small
+         face, fonts.css), as large as the column allows */
+      .hud-helix { container-type: inline-size; }
+      .hud-helix .poster-num {
+        font-stretch: 125%; font-weight: 850; line-height: 0.92; letter-spacing: 0;
+        font-size: min(clamp(64px, 18vw, 320px), 36cqi); margin: 0.04em 0 var(--space-s);
+      }
       .hud-helix .track { flex: 1; height: 2px; background: var(--halftone); position: relative; }
       .hud-helix .track i {
         position: absolute; top: -5px; left: calc(var(--g, 0) * 100% - 6px);
@@ -648,6 +657,8 @@ const jsonLd = {
         }
         .beat-text :focus-visible { outline-color: var(--ice); }
         .beat-scene .beat-text { padding: 18px var(--edge) 22px; }
+        /* here the text scrolls across the art and the PINN's labels: it keeps its backing */
+        #story[data-scenes] .beat-scene .beat-text { background: var(--ground); }
         .beat-demo .beat-text, .beat-intro .beat-text { color: var(--ice); }
         .beat-demo .button { background: var(--ice); color: var(--plate); }
         .beat-intro .beat-text { top: 58svh; padding-top: 22px; }

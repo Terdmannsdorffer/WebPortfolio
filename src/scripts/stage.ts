@@ -156,7 +156,9 @@ function update() {
     const [a, b] = T.helix;
     const f = Math.max(0, Math.min(1, (p - a) / (b - a)));
     const rho = 1 - f;                                         // from the outside of the wall to the inside
-    hudValue.textContent = fmt(helixAt(rho));
+    const deg = helixAt(rho);
+    hudValue.textContent = fmt(deg);
+    hudValue.setAttribute('aria-label', `Helix angle: ${Math.round(deg)} degrees`);
     hud.style.setProperty('--g', String(f));
   }
 

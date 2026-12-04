@@ -2,7 +2,12 @@
 
 Input:  Archivo[wdth,wght].ttf from github.com/google/fonts (ofl/archivo), SIL OFL 1.1
 Output: public/fonts/archivo-latin-var.woff2   (wdth 62-100, wght 200-600, Latin subset)
+        public/fonts/archivo-poster-num.woff2   (static wdth 125, wght 850: the poster numeral's
+                                                 glyphs only, digits, signs and the degree)
         src/styles/fonts.css                    (@font-face for Archivo and two Arial fallbacks)
+
+The poster face joins the family 'Archivo' at font-stretch 125%, font-weight 850, so only text
+set that wide and that heavy matches it, and the browser fetches it only when such text is shown.
 
 The fallbacks are local Arial with size-adjust and ascent/descent/line-gap overrides,
 so text set in the fallback occupies the same width and line box as Archivo:
@@ -23,6 +28,9 @@ from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_FONT = ROOT / "public" / "fonts" / "archivo-latin-var.woff2"
+OUT_POSTER = ROOT / "public" / "fonts" / "archivo-poster-num.woff2"
+POSTER = {"wdth": 125, "wght": 850}
+POSTER_TEXT = "0123456789+-\u2212\u00b0 .,"
 OUT_CSS = ROOT / "src" / "styles" / "fonts.css"
 ARIAL = Path("C:/Windows/Fonts/arial.ttf")
 
@@ -102,6 +110,18 @@ def main(src: str) -> None:
     font.flavor = "woff2"
     font.save(OUT_FONT)
 
+    poster = static_instance(src_path, POSTER["wdth"], POSTER["wght"])
+    popts = Options()
+    popts.layout_features = ["kern", "tnum", "lnum"]
+    popts.flavor = "woff2"
+    popts.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+    popts.notdef_outline = True
+    psub = Subsetter(options=popts)
+    psub.populate(text=POSTER_TEXT)
+    psub.subset(poster)
+    poster.flavor = "woff2"
+    poster.save(OUT_POSTER)
+
     arial = TTFont(ARIAL)
     body = static_instance(src_path, 100, 400)
     display = static_instance(src_path, 68, 250)
@@ -116,6 +136,14 @@ def main(src: str) -> None:
         "  font-style: normal;\n"
         "  font-display: swap;\n"
         "}\n"
+        "@font-face {\n"
+        "  font-family: 'Archivo';\n"
+        "  src: url('/fonts/archivo-poster-num.woff2') format('woff2');\n"
+        f"  font-weight: {POSTER['wght']};\n"
+        f"  font-stretch: {POSTER['wdth']}%;\n"
+        "  font-style: normal;\n"
+        "  font-display: swap;\n"
+        "}\n"
         + fallback_face("Archivo Fallback", body, arial, SAMPLE)
         + fallback_face("Archivo Display Fallback", display, arial, SAMPLE)
     )
@@ -123,6 +151,7 @@ def main(src: str) -> None:
     OUT_CSS.write_text(css, encoding="utf-8")
 
     print(f"{OUT_FONT.relative_to(ROOT)}: {OUT_FONT.stat().st_size / 1024:.1f} KB")
+    print(f"{OUT_POSTER.relative_to(ROOT)}: {OUT_POSTER.stat().st_size / 1024:.1f} KB")
     print(css)
 
 
