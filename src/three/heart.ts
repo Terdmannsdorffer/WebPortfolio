@@ -358,6 +358,21 @@ export async function startHeart(host: HeartHost) {
   const scene = new THREE.Scene();
   scene.add(occMesh, dotsMesh, dripMesh);
 
+  // ---------------------------------------------------------------- grain (v3, M3.4)
+  // one full-screen pass in the same render, last: each device pixel lightened or darkened by at
+  // most 0.03, a new pattern every frame (none for reduced motion). No bloom.
+  const uGrainSeed = uniform(0);
+  const grainMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false });
+  grainMat.vertexNode = vec4(positionLocal.xy, 0, 1);
+  const gPx = floor(screenUV.mul(uCanvas));
+  const gN = hash(gPx.x.add(gPx.y.mul(4099)).add(uGrainSeed.mul(7919))).sub(0.5);
+  grainMat.colorNode = vec3(step(0, gN));
+  grainMat.opacityNode = abs(gN).mul(2).mul(0.03);
+  const grainMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), grainMat);
+  grainMesh.frustumCulled = false;
+  grainMesh.renderOrder = 100;
+  scene.add(grainMesh);
+
   // ---------------------------------------------------------------- camera keys and framing
   const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
   // the heart's centre and size (the diameter of its bounding sphere), from the first level's dots:
@@ -847,6 +862,9 @@ export async function startHeart(host: HeartHost) {
 
   // ---------------------------------------------------------------- the beat and its state
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the light is in view space (the dots' normals are): it turns about the view's vertical
+  const LIGHT0 = uLight.value.clone(), VIEW_UP = new THREE.Vector3(0, 1, 0);
+  let sweepT = 0;
   const st = { bpm: 60, phase: 0, t: 0, sq: 0, sqV: 0, sqTarget: 0, fib: false, paused: reduced, shown: '' };
   const ventCurve = (p: number) => { const x = (p - 0.16) / 0.4; return x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 1.5 : 0; };
   const atrCurve = (p: number) => { const x = p / 0.14; return x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 : 0; };
@@ -1043,6 +1061,13 @@ export async function startHeart(host: HeartHost) {
     uSqueeze.value = Math.max(-0.4, Math.min(1.2, st.sq)) * beat;
     uTime.value = st.t;
     uDrip.value = st.paused || !S.hero ? 0 : 1;
+    // v3, M3.4: the key light sweeps 40 degrees round the heart in 12 s and back, only in the
+    // hero; it starts where the poster was lit, so the live heart arrives looking like the poster
+    if (S.hero && !st.paused && !reduced) sweepT += dt;
+    const sweep = (THREE.MathUtils.degToRad(40) * (1 - Math.cos(Math.PI * sweepT / 12))) / 2;
+    uLight.value.copy(LIGHT0).applyAxisAngle(VIEW_UP, -sweep);
+    grainMesh.visible = !reduced;
+    uGrainSeed.value = (uGrainSeed.value + 1) % 4096;
     uCamPos.value.copy(camera.position);
     camera.getWorldDirection(uCamFwd.value);
     uFocusD.value = Math.max(0.05, pose.focus.clone().sub(camera.position).dot(uCamFwd.value));

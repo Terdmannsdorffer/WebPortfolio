@@ -34,7 +34,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M3.1 Tokens
 - [x] M3.2 Grounds per beat
 - [x] M3.3 Depth of field and fog (TSL)
-- [ ] M3.4 Light sweep and grain
+- [x] M3.4 Light sweep and grain
 - [ ] M3.5 Poster numeral in the fibres scene
 - [ ] M3.6 Residual accent
 - [ ] M3.7 Story pacing (5 beats)
