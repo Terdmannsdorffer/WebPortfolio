@@ -11,7 +11,7 @@ import { LAB, labHref } from '../../lib/lab';
 const ORDER: [string, 'large' | 'small'][] = [['fluid', 'large'], ['pinn', 'small'], ['rag', 'small'], ['optim', 'large'], ['fno', 'small']];
 const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, size }));
 ---
-<Base title="Lab, Tomás Erdmannsdörffer" description="Five demos of scientific machine learning that run in your browser: a PINN training live, retrieval over papers, an operator against a solver, stable fluids, and an optimizer race." page="lab">
+<Base title="Lab, Tomás Erdmannsdörffer" description="Five demos of scientific machine learning that run in your browser: a PINN training live, retrieval over papers, an operator against a solver, stable fluids, and an optimizer race." page="lab" ogImage="/og/lab.png">
   <div class="lab">
     <div class="wrap">
       <h1 class="heading">Lab.</h1>

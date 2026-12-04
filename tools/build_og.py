@@ -2,7 +2,11 @@
 plate on the left, a title plate on the right, Mist around, the halftone band below). The
 picture is the page's own: the heart for the home page, each demo's own still, the PINN's
 trained grid, and for the Carbopol study the drain (dots condensing onto a grid).
+v3, M5.3: the home page, the Lab and About use frames the site renders of itself (capture mode,
+scripts/capture.mjs, in media/raw/frames/og-<state>/0001.png); the Work index shares the study's.
 
+  node scripts/capture.mjs --name og-hero --state hero --w 1200 --h 630 --full
+  node scripts/capture.mjs --name og-pinn --state pinn --w 1200 --h 630 --t 0.3   (and og-fibres)
   python tools/build_og.py
 """
 import json
@@ -59,8 +63,12 @@ def wrap(draw, text, font, width):
     return lines
 
 
-def make(name, title, sub, art="hero-mobile.avif", fit="contain"):
-    heart = Image.open(POSTERS / art).convert("RGB")
+FRAMES = ROOT / "media" / "raw" / "frames"
+
+
+def make(name, title, sub, art="hero-mobile.avif", fit="contain", focus=0.5):
+    """art: a poster under public/posters, or a Path; focus: where a cover crop centres, 0..1 across."""
+    heart = Image.open(art if isinstance(art, Path) else POSTERS / art).convert("RGB")
     img = Image.new("RGB", (W, H), hex_rgb(COL["mist"]))
     band(img, int(H * 0.72))
     d = ImageDraw.Draw(img)
@@ -75,7 +83,8 @@ def make(name, title, sub, art="hero-mobile.avif", fit="contain"):
     hw, hh = int(heart.width * k), int(heart.height * k)
     hp = heart.resize((hw, hh), Image.LANCZOS)
     layer = Image.new("RGB", (W, H), plate)
-    layer.paste(hp, (M + (lw - hw) // 2, top + (bot - top - hh) // 2))
+    ox = (lw - hw) // 2 if fit == "contain" else int(min(0, max(lw - hw, lw / 2 - hw * focus)))
+    layer.paste(hp, (M + ox, top + (bot - top - hh) // 2))
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle((M, top, M + lw, bot), radius=R, fill=255)
     img.paste(layer, (0, 0), mask)
@@ -105,7 +114,13 @@ def make(name, title, sub, art="hero-mobile.avif", fit="contain"):
     print(p.relative_to(ROOT), round(p.stat().st_size / 1024), "KB")
 
 
-make("home", "I teach physics to neural networks.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Chile")
+make("home", "I teach physics to neural networks.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Chile",
+     art=FRAMES / "og-hero" / "0001.png", fit="cover")
+make("work", "Work.", "Research and projects by Tomás Erdmannsdörffer", art="drain-mobile.avif", fit="cover")
+make("lab", "Lab.", "Five demos of scientific machine learning that run in your browser",
+     art=FRAMES / "og-pinn" / "0001.png", fit="cover", focus=0.78)
+make("about", "Who I am.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Chile",
+     art=FRAMES / "og-fibres" / "0001.png", fit="cover", focus=0.8)
 make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% smaller, about 90% of the velocity accuracy kept",
      art="drain-mobile.avif", fit="cover")
 DEMOS = {"pinn-playground": ("PINN Playground", "pinn-mobile.avif", "contain"),

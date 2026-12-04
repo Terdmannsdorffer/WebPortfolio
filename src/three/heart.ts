@@ -63,7 +63,8 @@ export interface HeartHost {
   name: HTMLElement;
   phone: boolean;
   pre?: HeartPrefetch;                             // the first files, already on their way (scripts/heart-load.ts)
-  capture?: { t: number };                         // v3, M5.2: the clock held at t seconds, every level loaded
+  capture?: { t: number; yaw?: number; full?: boolean };  // v3, M5.2/M5.3: the clock held at t seconds, every level loaded;
+                                                   // the hero camera turned by yaw degrees; the hero filling the window
 }
 
 interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number; focus: THREE.Vector3 }
@@ -416,6 +417,9 @@ export async function startHeart(host: HeartHost) {
     motion: keyOf(cams.keys.motion, 1.45),                           // further back than the poster's: the slice whole, under the text's height
     drain: keyOf(cams.keys.hero, heroScale),
   };
+  // a capture's yaw turns the camera and what it looks at round the heart's centre, so the heart
+  // stays where the poster has it
+  if (cap?.yaw) for (const v of [K.hero.pos, K.hero.target]) v.sub(heartC).applyAxisAngle(K.hero.up, THREE.MathUtils.degToRad(cap.yaw)).add(heartC);
   const camera = new THREE.PerspectiveCamera(K.hero.fov, 1, 0.02, 40);
   const pose: Key = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 30, focus: new THREE.Vector3() };
   // between two keys the camera orbits its (moving) target: the direction to it turns on a great
@@ -493,7 +497,7 @@ export async function startHeart(host: HeartHost) {
     }
     box.w = w; box.h = h;
     const img = host.poster.getBoundingClientRect();
-    box.hero = { x: img.left - c.left, y: img.top - c.top, w: Math.max(1, img.width), h: Math.max(1, img.height) };
+    box.hero = cap?.full ? { x: w * 0.1, y: h * 0.1, w: w * 0.8, h: h * 0.8 } : { x: img.left - c.left, y: img.top - c.top, w: Math.max(1, img.width), h: Math.max(1, img.height) };
     // v3, M3.7: each scene has its own part of the screen on wide layouts (the CSS sets the words
     // to match): the dive full screen, the fibres in columns 6 to 12, the MRI full width above its
     // words, the drain and the PINN right of their text. Stacked layouts keep the top part.
@@ -531,6 +535,7 @@ export async function startHeart(host: HeartHost) {
     return (hh / 2) / Math.tan((k.fov * Math.PI) / 360);
   }
   function plateRect() {
+    if (cap?.full) { uRect.value.set(-1e5, -1e5, 1e5, 1e5); uRadius.value = 0; return; }
     const c = host.stage.getBoundingClientRect(), r = host.probe.getBoundingClientRect();
     uRect.value.set(r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top);
     uRadius.value = parseFloat(getComputedStyle(host.probe).borderTopLeftRadius) || 0;

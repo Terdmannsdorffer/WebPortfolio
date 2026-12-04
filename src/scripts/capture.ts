@@ -1,11 +1,13 @@
 /* v3, M5.2: capture mode, for renders and share images made from the site itself.
-   ?capture=<state>&w=<px>&h=<px>&t=<seconds>[&mesh=<id>][&p=<0..1>]
+   ?capture=<state>&w=<px>&h=<px>&t=<seconds>[&mesh=<id>][&p=<0..1>][&yaw=<deg>][&full=1]
    The page scrolls to the state, hides every word and control, holds the field's clock at t,
    seeds its randomness, loads every level of detail, draws, and then sets
    window.__captureReady = true. scripts/capture.mjs drives it. States: hero, dive, fibres, motion,
    pinn (the home page's story); p overrides the state's scroll position. mesh=<id> reads the heart
-   from /data/atlas/<id>/ instead of /data/heart/ (data that tools build for the atlas plates). */
-export interface Capture { state: string; w: number; h: number; t: number; mesh: string | null; p: number | null }
+   from /data/atlas/<id>/ instead of /data/heart/ (data that tools build for the atlas plates).
+   yaw turns the hero camera round the heart (degrees, about the view's up); full=1 lets the hero
+   fill the window on Plate instead of sitting in its plate. */
+export interface Capture { state: string; w: number; h: number; t: number; mesh: string | null; p: number | null; yaw: number; full: boolean }
 
 export const STATES = ['hero', 'dive', 'fibres', 'motion', 'pinn'] as const;
 
@@ -19,6 +21,7 @@ function parse(): Capture | null {
     state, w: num('w', innerWidth), h: num('h', innerHeight), t: num('t', 0),
     mesh: mesh && /^[\w+-]+$/.test(mesh) ? mesh : null,
     p: q.has('p') ? Math.max(0, Math.min(1, num('p', 0))) : null,
+    yaw: num('yaw', 0), full: q.get('full') === '1',
   };
 }
 
@@ -41,7 +44,8 @@ export function seedRandom(seed = 1669) {
 
 if (CAPTURE) {
   seedRandom();
-  document.documentElement.dataset.capture = '';
+  document.documentElement.dataset.capture = CAPTURE.state;
+  if (CAPTURE.full) document.documentElement.dataset.captureFull = '';
   if (CAPTURE.w !== innerWidth || CAPTURE.h !== innerHeight) {
     console.warn(`capture: asked for ${CAPTURE.w}x${CAPTURE.h}, the window is ${innerWidth}x${innerHeight}`);
   }

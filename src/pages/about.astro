@@ -6,7 +6,7 @@ import Contact from '../components/Contact.astro';
 import Band from '../components/Band.astro';
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 ---
-<Base title="About, Tomás Erdmannsdörffer" description="ML engineer in Santiago, Chile: physics-informed neural networks for heart mechanics. MSc at PUC Chile; visiting researcher in Graz, February to August 2026." page="about">
+<Base title="About, Tomás Erdmannsdörffer" description="ML engineer in Santiago, Chile: physics-informed neural networks for heart mechanics. MSc at PUC Chile; visiting researcher in Graz, February to August 2026." page="about" ogImage="/og/about.png">
   <div class="paper reading">
     <section class="about wrap grid" id="about" aria-labelledby="about-title">
       <h1 id="about-title" class="heading">Who I am.</h1>

@@ -50,7 +50,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 ## M5: Media from the atlas and the site
 - [ ] M5.1 Download the atlas
 - [x] M5.2 Capture mode in the site
-- [ ] M5.3 Hero renders and OG images
+- [x] M5.3 Hero renders and OG images
 - [ ] M5.4 Atlas plates (print material)
 - [ ] M5.5 Demo loops
 - [ ] M5.6 Halftone photo tool

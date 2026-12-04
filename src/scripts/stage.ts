@@ -98,7 +98,7 @@ function startHeart(T: Timeline) {
       name: document.querySelector<HTMLElement>('.text-plate .name')!,
       phone: narrow,
       pre,
-      capture: CAPTURE ? { t: CAPTURE.t } : undefined,
+      capture: CAPTURE ? { t: CAPTURE.t, yaw: CAPTURE.yaw, full: CAPTURE.full } : undefined,
     }))
     .then((h) => {
       heart = h;

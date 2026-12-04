@@ -2,7 +2,7 @@
 // /?capture=<state>&w&h&t[&mesh][&p] in a headed Chromium (the real GPU, WebGPU on), waits for
 // window.__captureReady and screenshots the viewport.
 //   node scripts/capture.mjs --name hero --state hero --w 1920 --h 1080 [--t 0] [--frames 1]
-//                            [--fps 30] [--mesh <id>] [--p 0.5] [--dpr 1] [--base http://127.0.0.1:4322]
+//                            [--fps 30] [--mesh <id>] [--p 0.5] [--yaw 0] [--full] [--dpr 1] [--base http://127.0.0.1:4322]
 // Writes media/raw/frames/<name>/0001.png, 0002.png, ... (frame k at t + (k-1)/fps).
 // Needs `npm run build && npx astro preview --host 127.0.0.1 --port 4322` running.
 import { mkdirSync } from 'node:fs';
@@ -26,6 +26,8 @@ for (let k = 1; k <= frames; k++) {
   const q = new URLSearchParams({ capture: String(A.state), w: String(w), h: String(h), t: ((t0 + (k - 1) / fps)).toFixed(4) });
   if (A.mesh && A.mesh !== true) q.set('mesh', String(A.mesh));
   if (A.p !== undefined && A.p !== true) q.set('p', String(A.p));
+  if (A.yaw !== undefined && A.yaw !== true) q.set('yaw', String(A.yaw));
+  if (A.full) q.set('full', '1');
   await page.goto(`${A.base}/?${q}`, { waitUntil: 'load', timeout: 60000 });
   await page.bringToFront();
   await page.waitForFunction(() => window.__captureReady === true, null, { timeout: 90000 });
