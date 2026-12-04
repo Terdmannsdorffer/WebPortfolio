@@ -189,3 +189,25 @@ a:hover { text-decoration-thickness: 2px; }
     scroll-behavior: auto !important;
   }
 }
+
+/* v3, M4.3: the page transition. Same-origin navigations (links, back, forward) are native
+   cross-document view transitions: the old page breaks into halftone dots that shrink and drip
+   a little (450 ms), the new page forms from growing dots (--t-slow). The browser restores the
+   scroll position on back and forward. Browsers without it simply navigate. Reduced motion: a
+   200 ms crossfade. */
+@view-transition { navigation: auto; }
+@property --vt-dot { syntax: '<number>'; inherits: false; initial-value: 9; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root), ::view-transition-new(root) {
+    mask-image: radial-gradient(circle, black calc(var(--vt-dot) * 1px), transparent calc(var(--vt-dot) * 1px + 0.75px));
+    mask-size: 12px 12px; mask-position: center;
+    animation-fill-mode: both;
+  }
+  ::view-transition-old(root) { animation: vt-dots-out 450ms cubic-bezier(0.55, 0, 1, 0.45) both; }
+  ::view-transition-new(root) { animation: vt-dots-in var(--t-slow, 900ms) var(--e-slow, cubic-bezier(0.65, 0, 0.35, 1)) 120ms both; }
+}
+@keyframes vt-dots-out { from { --vt-dot: 9; translate: 0 0; } to { --vt-dot: 0; translate: 0 18px; } }
+@keyframes vt-dots-in { from { --vt-dot: 0; } to { --vt-dot: 9; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+}
