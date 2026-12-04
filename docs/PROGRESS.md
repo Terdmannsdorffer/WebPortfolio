@@ -53,8 +53,8 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M5.3 Hero renders and OG images
 - [ ] M5.4 Atlas plates (print material)
 - [ ] M5.5 Demo loops
-- [ ] M5.6 Halftone photo tool
-- [ ] M5.7 Research figures style
+- [x] M5.6 Halftone photo tool
+- [x] M5.7 Research figures style
 
 ## M6: Motion and craft
 - [ ] M6.1 Intro (once per session)

@@ -118,3 +118,58 @@ def save_avif(img, path, quality=62):
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, "AVIF", quality=quality, speed=4)
     return path.stat().st_size
+
+
+# ---------------------------------------------------------------- photographs (v3, M5.6)
+def photo(src, width=720, spacing=8, mode="ink", scale=4, crop=None):
+    """A photograph as halftone dots on a square grid, `spacing` px apart at the output size.
+    Each cell's luminance L (0 to 1, Rec. 709 weights on the encoded values) sets its dot's radius:
+    (s / 2) * sqrt(1 - L) for ink on paper, (s / 2) * sqrt(L) for light dots on night. Drawn at
+    `scale` times the size and downsampled, for round edges. crop: (x0, y0, x1, y1) as fractions."""
+    im = Image.open(src).convert("RGB")
+    if crop:
+        x0, y0, x1, y1 = crop
+        im = im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height)))
+    height = round(im.height * width / im.width)
+    nx, ny = width // spacing, height // spacing
+    cells = np.asarray(im.resize((nx, ny), Image.BOX), dtype=np.float64) / 255
+    L = cells @ np.array([0.2126, 0.7152, 0.0722])
+    lo, hi = np.percentile(L, [1, 99])                  # levels: the cells' own range, end to end
+    L = np.clip((L - lo) / max(hi - lo, 1e-6), 0, 1)
+    ink_on_paper = mode == "ink"
+    r = (spacing / 2) * np.sqrt(1 - L if ink_on_paper else L)
+    bg, fg = (COL["paper"], COL["ink"]) if ink_on_paper else (COL["night"], COL["halftone"])
+    big = Image.new("RGB", (nx * spacing * scale, ny * spacing * scale), hex_rgb(bg))
+    d = ImageDraw.Draw(big)
+    fill = hex_rgb(fg)
+    for j in range(ny):
+        for i in range(nx):
+            rr = r[j, i] * scale
+            if rr < 0.35 * scale:                       # dots under ~0.7 px across only add noise
+                continue
+            cx, cy = (i + 0.5) * spacing * scale, (j + 0.5) * spacing * scale
+            d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=fill)
+    return big.resize((nx * spacing, ny * spacing), Image.LANCZOS)
+
+
+if __name__ == "__main__":
+    import argparse
+    import subprocess
+    ap = argparse.ArgumentParser(description="Halftone a photograph: python tools/halftone.py photo media/raw/portrait.jpg")
+    ap.add_argument("cmd", choices=["photo"])
+    ap.add_argument("src", type=Path)
+    ap.add_argument("--out", type=Path, help="output path without extension (default public/media/<src stem>-<mode>)")
+    ap.add_argument("--width", type=int, default=720)
+    ap.add_argument("--spacing", type=int, default=8)
+    ap.add_argument("--mode", choices=["ink", "night"], default="ink")
+    ap.add_argument("--crop", type=lambda s: tuple(float(v) for v in s.split(",")), help="x0,y0,x1,y1 as fractions")
+    a = ap.parse_args()
+    out = (a.out or ROOT / "public" / "media" / f"{a.src.stem}-halftone-{a.mode}").resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    png = out.with_suffix(".png")
+    photo(a.src, a.width, a.spacing, a.mode, crop=a.crop).save(png, optimize=True)
+    avif = out.with_suffix(".avif")
+    subprocess.run(["node", "-e", f"require('sharp')('{png.as_posix()}').avif({{quality:55}}).toFile('{avif.as_posix()}')"],
+                   check=True, cwd=ROOT)
+    for f in (png, avif):
+        print(f.relative_to(ROOT), round(f.stat().st_size / 1024), "KB")
