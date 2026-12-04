@@ -15,6 +15,15 @@ const work = defineCollection({
     // every number shown in the copy, with where it comes from
     numbers: z.array(z.object({ value: z.string(), source: z.string() })),
     description: z.string(),
+    // v3, M7.1: the case study template's header and closing cards
+    role: z.string(),
+    result: z.string(),
+    paper: z.object({
+      title: z.string(), kind: z.string(), school: z.string(), year: z.string(), advisor: z.string().optional(),
+      bibtex: z.string(), pdf: z.string().optional(), doi: z.string().optional(), code: z.string().optional(),
+      missing: z.string().optional(),   // said plainly when a link isn't public yet
+    }),
+    credits: z.array(z.string()),
   }),
 });
 

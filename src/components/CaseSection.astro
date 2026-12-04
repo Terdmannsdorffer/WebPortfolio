@@ -1,0 +1,42 @@
+---
+// v3, M7.1: one section of a case study. The words on the left; on wide screens the section's
+// figure (slot "figure") holds the right half beside them, sticky while the words scroll, so no
+// stretch of the page goes a screen without a figure. On narrower screens it follows the words.
+// wide: the figure goes under the words at full width instead (plots whose labels need the room)
+interface Props { title: string; id?: string; wide?: boolean }
+const { title, id, wide = false } = Astro.props;
+const hid = id ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const hasFig = Astro.slots.has('figure');
+---
+<section class:list={['case-sec', { 'has-fig': hasFig, wide }]} aria-labelledby={hid}>
+  <div class="words">
+    <h2 id={hid}>{title}</h2>
+    <slot />
+  </div>
+  {hasFig && <div class="fig"><slot name="figure" /></div>}
+</section>
+
+<style>
+  .case-sec { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+  .case-sec + .case-sec { margin-top: clamp(56px, 8vw, 120px); }
+  .words { grid-column: 1 / span 6; max-width: 66ch; }
+  .fig { grid-column: 8 / span 5; align-self: start; position: sticky; top: var(--space-xl); }
+  .case-sec:not(.has-fig) .words, .wide .words { grid-column: 1 / span 7; }
+  .wide .fig { grid-column: 1 / -1; position: static; margin-top: var(--space-l); max-width: 880px; }
+  h2 {
+    font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
+    font-stretch: 75%; font-weight: 300; line-height: 1.1; font-size: var(--step-3); margin: 0 0 0.5em;
+  }
+  .words :global(p), .words :global(ul) { margin: 0 0 1em; }
+  .words :global(ul) { padding-left: 1.1em; list-style: disc; }
+  .words :global(li) { margin-bottom: 0.4em; }
+  .words :global(li::marker) { color: var(--muted); }
+  .fig :global(figure) { margin: 0; }
+  .fig :global(figure + figure) { margin-top: var(--space-xl); }
+  .fig :global(img) { display: block; inline-size: 100%; block-size: auto; }
+  .fig :global(figcaption) { margin-top: var(--space-2xs); }
+  @media (max-width: 1023px) {
+    .words, .fig, .case-sec:not(.has-fig) .words { grid-column: 1 / -1; }
+    .fig { position: static; margin-top: var(--space-l); max-width: 40rem; }
+  }
+</style>
