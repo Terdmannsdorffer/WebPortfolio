@@ -425,6 +425,9 @@ def main():
                 img = res_[0]
                 if name in ("hero", "dive", "fibres", "motion") and bp == "desktop":
                     cams[name] = cam_json(res_[1])
+                    # v3, M3.3: where the depth of field is sharp; the hero has none (the heart's centre)
+                    if name in ("dive", "fibres", "motion"):
+                        cams[name]["focus"] = cams[name]["target"]
                 if name == "motion":
                     out["numbers"]["motion"] = res_[2]
                 if name == "drain":

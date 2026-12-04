@@ -12,6 +12,7 @@ const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobi
 const page = await ctx.newPage();
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(A.base + '/', { waitUntil: 'load' });
 await page.waitForFunction(() => window.__fieldReady === true, null, { timeout: 8000 }).catch(() => {});
 await page.keyboard.press('Shift');

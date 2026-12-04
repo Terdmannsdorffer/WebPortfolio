@@ -29,7 +29,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, vec3, vec4, float, int, ivec2, instancedBufferAttribute, positionLocal, normalLocal, uv, screenUV,
   normalize, dot, max, min, clamp, smoothstep, mix, length, hash, instanceIndex, select, cos, sin, cross,
-  abs, fract, floor, modelViewMatrix, positionView, step, sqrt, mod, textureLoad, vec2, cameraProjectionMatrix,
+  abs, exp, fract, floor, modelViewMatrix, positionView, step, sqrt, mod, textureLoad, vec2, cameraProjectionMatrix,
 } from 'three/tsl';
 import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, type Dots, type Manifest, type Wall } from './points';
 import { createPinnScene, type Grid } from './pinn-scene';
@@ -64,7 +64,7 @@ export interface HeartHost {
   pre?: HeartPrefetch;                             // the first files, already on their way (scripts/heart-load.ts)
 }
 
-interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number }
+interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number; focus: THREE.Vector3 }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ramp = (p: number, r: R) => clamp01((p - r[0]) / Math.max(1e-6, r[1] - r[0]));
@@ -215,6 +215,17 @@ export async function startHeart(host: HeartHost) {
     return select(onLight, uIn, uOut);
   });
   const roundDot = Fn(() => smoothstep(0.5, 0.38, length(uv().sub(0.5))));
+  // v3, M3.3: depth of field and fog. depth = the dot's distance along the view; blur grows away
+  // from the focus (camera.json's `focus` per key, else the heart's centre): the dot grows, fades
+  // and its edge softens. Fog thins what lies past fogStart. uDof brings both in with the dive, so
+  // the hero still matches its baked poster. Not on the MRI or the landed grid: those are data
+  // images on one plane, read at their own sizes.
+  const uFocusD = uniform(1), uFocusR = uniform(0.5), uFogD = uniform(0.4), uFogS = uniform(2), uDof = uniform(0);
+  const viewDepth = () => positionView.z.negate();
+  const blurOf = (k: any) => clamp(abs(viewDepth().sub(uFocusD)).div(uFocusR), 0, 1).mul(uDof).mul(k);
+  const fogOf = () => mix(float(1), exp(uFogD.negate().mul(max(viewDepth().sub(uFogS), 0))), uDof);
+  const softDot = (b: any) => smoothstep(0.5, float(0.38).sub(b.mul(0.3)), length(uv().sub(0.5)));
+  const dofAlpha = (b: any) => softDot(b).mul(float(1).sub(b.mul(0.6)));
   // the text that crosses the scenes: dots shrink to nothing as they near it, a halftone ramp
   // (no box behind the words). Up to three rectangles in stage px: x0, y0, x1, y1.
   const OFF = new THREE.Vector4(-1e5, -1e5, -1e5 + 1, -1e5 + 1);
@@ -301,10 +312,11 @@ export async function startHeart(host: HeartHost) {
     const rim = clamp(facing.mul(2.5).add(0.35), 0, 1);
     const shaded = float(1.14).mul(uSpacing).mul(b).mul(rim).mul(uFocal).div(positionView.z.negate()).mul(step(-0.05, facing));
     const story = partShrink.mul(float(1).sub(gone)).mul(float(1).sub(smoothstep(0.25, 1, cutK))).mul(float(1).sub(uDim.mul(0.4)));
-    return mix(shaded.mul(story), landedSize, land).mul(clearOfTextLanding(land));
+    return mix(shaded.mul(story).mul(blurOf(1).mul(1.5).add(1)), landedSize, land).mul(clearOfTextLanding(land));
   })();
   dotsMat.colorNode = placeColour();
-  dotsMat.opacityNode = roundDot();
+  const dotBlur = blurOf(float(1).sub(land));
+  dotsMat.opacityNode = dofAlpha(dotBlur).mul(mix(fogOf(), float(1), land));
   const dotsMesh = new THREE.Sprite(dotsMat);
   dotsMesh.count = dots.count;
   onLevel = () => { dotsMesh.count = dots.count; uSpacing.value = RADII_MM[level] / mmpu; tierTimer = performance.now(); ft.length = 0; needsFrame = true; };
@@ -348,9 +360,21 @@ export async function startHeart(host: HeartHost) {
 
   // ---------------------------------------------------------------- camera keys and framing
   const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+  // the heart's centre and size (the diameter of its bounding sphere), from the first level's dots:
+  // the depth of field's defaults (v3, M3.3: focusRange 0.25, fog density 0.8 and fog start 1 heart)
+  const heartC = new THREE.Vector3(), heartSize = (() => {
+    const n = levels[0].count, P = dots.pos;
+    for (let i = 0; i < n; i++) heartC.x += P[i * 3], heartC.y += P[i * 3 + 1], heartC.z += P[i * 3 + 2];
+    heartC.multiplyScalar(1 / Math.max(1, n));
+    let r2 = 0;
+    for (let i = 0; i < n; i++) r2 = Math.max(r2, (P[i * 3] - heartC.x) ** 2 + (P[i * 3 + 1] - heartC.y) ** 2 + (P[i * 3 + 2] - heartC.z) ** 2);
+    return 2 * Math.sqrt(r2);
+  })();
+  uFocusR.value = 0.25 * heartSize; uFogD.value = 0.8 / heartSize; uFogS.value = heartSize;
   const keyOf = (k: { pos: number[]; target: number[]; up: number[]; fov: number }, scale = 1): Key => {
     const target = v3(k.target);
-    return { pos: v3(k.pos).sub(target).multiplyScalar(scale).add(target), target, up: v3(k.up).normalize(), fov: k.fov };
+    return { pos: v3(k.pos).sub(target).multiplyScalar(scale).add(target), target, up: v3(k.up).normalize(), fov: k.fov,
+      focus: k.focus ? v3(k.focus) : heartC.clone() };
   };
   const heroScale = host.phone ? 4.2 / 4.35 : 1;                         // the mobile poster's distance
   const K = {
@@ -361,7 +385,7 @@ export async function startHeart(host: HeartHost) {
     drain: keyOf(cams.keys.hero, heroScale),
   };
   const camera = new THREE.PerspectiveCamera(K.hero.fov, 1, 0.02, 40);
-  const pose: Key = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 30 };
+  const pose: Key = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 30, focus: new THREE.Vector3() };
   // between two keys the camera orbits its (moving) target: the direction to it turns on a great
   // circle and the distance changes linearly, so a move from one side of the heart to another goes
   // round it rather than through it
@@ -377,6 +401,7 @@ export async function startHeart(host: HeartHost) {
     pose.pos.copy(Z).applyQuaternion(qA).multiplyScalar(la + (lb - la) * t).add(pose.target);
     pose.up.lerpVectors(a.up, b.up, t).normalize();
     pose.fov = a.fov + (b.fov - a.fov) * t;
+    pose.focus.lerpVectors(a.focus, b.focus, t);
   }
   function applyPose(cam: THREE.PerspectiveCamera, k: Key) {
     cam.position.copy(k.pos);
@@ -525,9 +550,10 @@ export async function startHeart(host: HeartHost) {
     const ell = length(vec2(dot(rel, uPatchA), dot(rel, uPatchB)));
     const patchEdge = smoothstep(1.02, 0.62, ell.add(hash(wid.add(77)).mul(0.22)));
     wallMat.sizeNode = min(float((0.25 / mmpu) * DOT * (host.phone ? 1.15 : 1)).mul(uFocal).div(positionView.z.negate()), 20)
-      .mul(clamp(float(1).sub(depth.div(0.16)), 0.22, 1)).mul(layerVis).mul(grow).mul(patchEdge).mul(clearOfText());
+      .mul(clamp(float(1).sub(depth.div(0.16)), 0.22, 1)).mul(layerVis).mul(grow).mul(patchEdge).mul(clearOfText())
+      .mul(blurOf(1).mul(1.5).add(1));
     wallMat.colorNode = placeColour();
-    wallMat.opacityNode = roundDot();
+    wallMat.opacityNode = dofAlpha(blurOf(1)).mul(fogOf());
     const wallMesh = new THREE.Sprite(wallMat);
     wallMesh.count = nW;
     wallMesh.frustumCulled = false;
@@ -569,7 +595,7 @@ export async function startHeart(host: HeartHost) {
       const eye = nrm.clone().multiplyScalar(D)
         .applyAxisAngle(up, 0.3)                                  // from a little to the side
         .applyAxisAngle(right, -0.16);                            // and a little above
-      K.motion = { pos: sliceCentre.clone().add(eye), target: sliceCentre.clone(), up, fov };
+      K.motion = { pos: sliceCentre.clone().add(eye), target: sliceCentre.clone(), up, fov, focus: sliceCentre.clone() };
     }
     motionKey();
     void mu; void mv;
@@ -904,15 +930,15 @@ export async function startHeart(host: HeartHost) {
     const expand = T ? ease(ramp(p, T.expand)) : 0;
     if (!L || !story) {
       frameCameraHero(expand);
-      return { hold: 0, trails: 0, depth: 1, mri: 0, cut: 0, surf: 1, part: 0, drain: 0, pinn: 0, pinnLive: false, hero: true };
+      return { hold: 0, trails: 0, depth: 1, mri: 0, cut: 0, surf: 1, part: 0, drain: 0, pinn: 0, pinnLive: false, hero: true, dof: 0 };
     }
     const back = ease(ramp(p, L.back)), out = ease(ramp(p, L.out));
     lerpKey(K.hero, K.dive, ease(ramp(p, L.dive)));
-    const a = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone() };
+    const a = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone(), focus: pose.focus.clone() };
     lerpKey(a, K.fibres, ease(ramp(p, L.fibresCam)));
-    const b = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone() };
+    const b = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone(), focus: pose.focus.clone() };
     lerpKey(b, K.motion, back);
-    const c = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone() };
+    const c = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone(), focus: pose.focus.clone() };
     lerpKey(c, K.drain, out);
     uFocal.value = frameCamera(camera, pose, expand, liftOf() * out);
     const through = ease(ramp(p, L.through));
@@ -928,6 +954,7 @@ export async function startHeart(host: HeartHost) {
       pinn: ramp(p, [L.fall[0] + (L.fall[1] - L.fall[0]) * 0.7, L.fall[1]]) * (1 - ramp(p, L.exit)),
       pinnLive: p >= L.fall[1] - 0.004 && p < L.exit[0],
       hero: p < L.dive[0],
+      dof: ease(ramp(p, L.dive)) * (1 - out),         // back at the hero's distance for the drain: no blur, no fog
     };
   }
   const GC = Object.fromEntries(Object.entries(GROUNDS).map(([k, g]) =>
@@ -1018,6 +1045,8 @@ export async function startHeart(host: HeartHost) {
     uDrip.value = st.paused || !S.hero ? 0 : 1;
     uCamPos.value.copy(camera.position);
     camera.getWorldDirection(uCamFwd.value);
+    uFocusD.value = Math.max(0.05, pose.focus.clone().sub(camera.position).dot(uCamFwd.value));
+    uDof.value = S.dof;
     uPart.value = S.part; uSurf.value = S.surf; uCut.value = S.cut; uDrain.value = S.drain; uDim.value = S.mri;
     occMesh.visible = S.surf > 0.999 && S.cut < 0.001 && S.drain < 0.001;
     dripMesh.visible = S.hero;
