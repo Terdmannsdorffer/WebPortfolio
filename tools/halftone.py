@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 TOKENS = json.loads((ROOT / "design" / "tokens.json").read_text(encoding="utf-8"))
@@ -152,18 +152,72 @@ def photo(src, width=720, spacing=8, mode="ink", scale=4, crop=None):
     return big.resize((nx * spacing, ny * spacing), Image.LANCZOS)
 
 
+def vignette(nx, ny):
+    """An oval fade to no ink at the edges, so the background drops away (the browser uses the same)."""
+    yy, xx = np.mgrid[0:ny, 0:nx]
+    u, v = (xx + 0.5) / nx - 0.5, (yy + 0.5) / ny - 0.5
+    w = np.clip((1 - np.sqrt((u / 0.47) ** 2 + (v / 0.55) ** 2)) / 0.22, 0, 1)
+    return w * w * (3 - 2 * w)
+
+
+def cells(src, nx=64, crop=None):
+    """Each cell's luminance after equalising the crop's histogram (a selfie's face and its
+    background sit in the same mid-greys; equalised, the glasses and the jaw read at 64 dots
+    across), as a tiny greyscale PNG, one pixel per dot, white = no ink. The live dot portrait
+    (src/scripts/portrait.ts) draws from it."""
+    im = Image.open(src).convert("L")
+    if crop:
+        x0, y0, x1, y1 = crop
+        im = im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height)))
+    im = ImageOps.equalize(im)
+    ny = round(im.height * nx / im.width)
+    return im.resize((nx, ny), Image.BOX)
+
+
+def cells_still(L_img, spacing=8, scale=4):
+    """The still for reduced motion and no script: the live portrait's first frame."""
+    L = np.asarray(L_img, dtype=np.float64) / 255
+    ny, nx = L.shape
+    d = (1 - L) * vignette(nx, ny)
+    big = Image.new("RGB", (nx * spacing * scale, ny * spacing * scale), hex_rgb(COL["paper"]))
+    dr = ImageDraw.Draw(big)
+    fill = hex_rgb(COL["ink"])
+    for j in range(ny):
+        for i in range(nx):
+            r = spacing / 2 * np.sqrt(d[j, i]) * scale
+            if r < 0.35 * scale:
+                continue
+            cx, cy = (i + 0.5) * spacing * scale, (j + 0.5) * spacing * scale
+            dr.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
+    return big.resize((nx * spacing, ny * spacing), Image.LANCZOS)
+
+
 if __name__ == "__main__":
     import argparse
     import subprocess
     ap = argparse.ArgumentParser(description="Halftone a photograph: python tools/halftone.py photo media/raw/portrait.jpg")
-    ap.add_argument("cmd", choices=["photo"])
+    ap.add_argument("cmd", choices=["photo", "cells"])
     ap.add_argument("src", type=Path)
     ap.add_argument("--out", type=Path, help="output path without extension (default public/media/<src stem>-<mode>)")
     ap.add_argument("--width", type=int, default=720)
     ap.add_argument("--spacing", type=int, default=8)
     ap.add_argument("--mode", choices=["ink", "night"], default="ink")
+    ap.add_argument("--nx", type=int, default=64, help="cells: dots across")
     ap.add_argument("--crop", type=lambda s: tuple(float(v) for v in s.split(",")), help="x0,y0,x1,y1 as fractions")
     a = ap.parse_args()
+    if a.cmd == "cells":
+        out = (a.out or ROOT / "public" / "media" / f"{a.src.stem}-cells").resolve().with_suffix(".png")
+        c = cells(a.src, a.nx, a.crop)
+        c.save(out, optimize=True)
+        still = out.with_name(out.stem + "-still.png")
+        cells_still(c, a.spacing).save(still, optimize=True)
+        avif = still.with_suffix(".avif")
+        subprocess.run(["node", "-e", f"require('sharp')('{still.as_posix()}').avif({{quality:60}}).toFile('{avif.as_posix()}')"],
+                       check=True, cwd=ROOT)
+        still.unlink()
+        for f in (out, avif):
+            print(f.relative_to(ROOT), f.stat().st_size, "B")
+        raise SystemExit
     out = (a.out or ROOT / "public" / "media" / f"{a.src.stem}-halftone-{a.mode}").resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     png = out.with_suffix(".png")
