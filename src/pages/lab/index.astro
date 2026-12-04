@@ -1,40 +1,73 @@
 ---
-// v3, M4.1: the Lab, the five demos. M4.5 gives it its own ground and layout.
+// v3, M4.1 + M4.5: the Lab, the five demos, on the night ground. Five plates in two sizes:
+// Fluid Playground and Optimizer Race large, the other three smaller and staggered between them.
+// Plates show posters; M5's loops play on hover, and the field's flight into a demo comes with
+// the field on these pages (M5/M7).
 import Base from '../../layouts/Base.astro';
 import Contact from '../../components/Contact.astro';
 import Band from '../../components/Band.astro';
 import { LAB, labHref } from '../../lib/lab';
+// the composition's order and sizes; the words stay in lib/lab.ts
+const ORDER: [string, 'large' | 'small'][] = [['fluid', 'large'], ['pinn', 'small'], ['rag', 'small'], ['optim', 'large'], ['fno', 'small']];
+const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, size }));
 ---
 <Base title="Lab, Tomás Erdmannsdörffer" description="Five demos of scientific machine learning that run in your browser: a PINN training live, retrieval over papers, an operator against a solver, stable fluids, and an optimizer race." page="lab">
-  <div class="lab wrap">
-    <h1 class="heading">Lab.</h1>
-    <p class="intro">Five demos, each running on your machine: no server of mine and nothing recorded, except the language model you pick in Ask the papers.</p>
-    <ul class="plates">
-      {LAB.map((d) => (
-        <li>
-          <a href={labHref(d)} aria-label={d.cta}>
-            <span class="plate pic"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading="lazy" decoding="async" /></span>
-            <span class="t">{d.title}</span>
-          </a>
-          <p class="s">{d.text}</p>
-        </li>
-      ))}
-    </ul>
+  <div class="lab">
+    <div class="wrap">
+      <h1 class="heading">Lab.</h1>
+      <p class="intro">Five demos, each running on your machine: no server of mine and nothing recorded, except the language model you pick in Ask the papers.</p>
+      <ul class="plates">
+        {plates.map(({ d, size }, i) => (
+          <li class={size} data-id={d.id}>
+            <a href={labHref(d)} aria-label={d.cta}>
+              <span class="pic"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" /></span>
+              <span class="t">{d.title}</span>
+            </a>
+            <p class="s">{d.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
   <Contact compact />
   <Band slot="after" />
 </Base>
 
 <style>
-  .lab { padding-block: clamp(40px, 7vw, 112px); }
+  .lab { background: var(--night); color: var(--ice); padding-block: clamp(40px, 7vw, 112px) clamp(64px, 10vw, 160px); }
+  .lab :focus-visible { outline-color: var(--ice); }
   h1 { font-size: var(--step-6); }
   .intro { margin-top: var(--space-m); max-width: 52ch; }
-  .plates { margin-top: clamp(32px, 5vw, 72px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl) var(--gutter); }
-  .plates a { display: block; color: var(--ink); text-decoration: none; }
-  .pic { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--plate); border-radius: var(--radius); }
+  .plates {
+    margin-top: clamp(40px, 6vw, 96px);
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-2xl) var(--gutter);
+    align-items: start;
+  }
+  /* large plates take seven columns, small ones four, set off from the rows' tops */
+  .plates li:nth-child(1) { grid-column: 1 / span 7; }
+  .plates li:nth-child(2) { grid-column: 9 / span 4; margin-top: clamp(80px, 14vw, 240px); }
+  .plates li:nth-child(3) { grid-column: 2 / span 4; margin-top: clamp(40px, 6vw, 96px); }
+  .plates li:nth-child(4) { grid-column: 6 / span 7; }
+  .plates li:nth-child(5) { grid-column: 4 / span 4; }
+  .plates a { display: block; color: var(--ice); text-decoration: none; }
+  .pic { display: block; overflow: hidden; background: var(--plate); border-radius: var(--radius); }
+  .large .pic { aspect-ratio: 4 / 3; }
+  .small .pic { aspect-ratio: 16 / 10; }
   .pic img { width: 100%; height: 100%; object-fit: cover; }
   .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: 300; }
+  .large .t { font-size: var(--step-3); }
   .plates a:hover .t, .plates a:focus-visible .t { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
   .s { margin-top: var(--space-2xs); max-width: 52ch; }
-  @media (max-width: 767px) { h1 { font-size: var(--step-4); } .plates { grid-template-columns: 1fr; } }
+  @media (max-width: 1023px) {
+    .plates li:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
+    .plates li.small:nth-child(n) { grid-column: span 6; }
+    .plates li:nth-child(2) { grid-column: 7 / span 6; margin-top: var(--space-2xl); }
+    .plates li:nth-child(3) { grid-column: 1 / span 6; }
+    .plates li:nth-child(5) { grid-column: 4 / span 6; }
+  }
+  @media (max-width: 767px) {
+    h1 { font-size: var(--step-4); }
+    .plates li:nth-child(n), .plates li.small:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
+    .plates li.small:nth-child(n) { margin-left: 16%; }
+  }
 </style>
