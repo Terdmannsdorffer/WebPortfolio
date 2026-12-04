@@ -41,8 +41,10 @@ export function plan(scale: number) {
   const p = (s: number) => Math.max(0, Math.min(1, s / L));
   // the first demo arrives with the demos' heading, while the plate shrinks into its frame: from
   // its own beat it left the frame an empty blue panel for half a screen of scrolling
+  // (v3, M1.3: it still left two screens of empty plate after the PINN's dots had gone; it now
+  // starts as they leave)
   const reveal = (id: string): [number, number] => id === 'rag'
-    ? [p(top('demos') + 12), p(top('demos') + 40)]
+    ? [p(top('demos') - 2), p(top('demos') + 20)]
     : [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
   const at_ = (id: string, f: number) => top(id) + height(id) * f;          // svh, a fraction into a beat
   const r = (a: number, b: number): [number, number] => [p(a), p(b)];

@@ -13,7 +13,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 ## M1: Fix the defects from review 2
 - [x] M1.1 Canvas edges
 - [x] M1.2 Readout notch
-- [ ] M1.3 Field fades out before the demos
+- [x] M1.3 Field fades out before the demos
 - [ ] M1.4 Demo labels
 - [ ] M1.5 Empty plates
 - [ ] M1.6 Mobile hero order
