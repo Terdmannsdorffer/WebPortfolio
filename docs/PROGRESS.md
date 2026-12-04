@@ -5,7 +5,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 ## M0: Setup and baseline
 - [x] M0.1 Progress files
 - [x] M0.2 Inventory
-- [ ] M0.3 Tools
+- [x] M0.3 Tools
 - [ ] M0.4 QA scripts
 - [ ] M0.5 Baseline
 - [ ] CHECKPOINT A
@@ -87,5 +87,5 @@ Ask at the next checkpoint.
 4. Process material (notebook pages, derivations, whiteboard photos) for `media/raw/process/`.
 5. Papers, posters, talks and code repositories to list on About (name, year, venue, links).
 6. Data paths on this computer for the Carbopol and WarpPINN figures.
-7. Permission to install ffmpeg (if missing).
+7. Permission to install ffmpeg: it is missing (checked 2026-12-03, M0.3). Only M5.5 needs it.
 8. Should "Tiny language models" get a Work page? If yes, what can be shown.

@@ -26,3 +26,9 @@ dist/
 .astro/
 tools/.cache/
 __pycache__/
+
+# v3 tooling (local only)
+.venv/
+data-raw/
+qa/
+media/raw/
