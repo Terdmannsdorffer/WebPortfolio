@@ -44,7 +44,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M4.1 Routes
 - [x] M4.2 Persistent field (reduced: page states only; Tomás chose native transitions)
 - [x] M4.3 Dot page transition (the signature)
-- [ ] M4.4 Work index (list view)
+- [x] M4.4 Work index (list view)
 - [ ] M4.5 Lab gallery
 
 ## M5: Media from the atlas and the site

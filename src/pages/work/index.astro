@@ -1,47 +1,78 @@
 ---
-// v3, M4.1: the Work index, a list. Only projects whose page has real content are listed.
+// v3, M4.1 + M4.4: the Work index, a list. Only projects whose page has real content are listed.
+// On wide screens a preview beside the rows shows the figure of the row under the pointer or
+// the keyboard focus (the case study's own figure; M5's loops can replace it). On touch a tap
+// simply opens the page.
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Contact from '../../components/Contact.astro';
 import Band from '../../components/Band.astro';
+import CompressionFigure from '../../components/CompressionFigure.astro';
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const FIG: Record<string, any> = { 'carbopol-pinn-compression': CompressionFigure };
+const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 ---
 <Base title="Work, Tomás Erdmannsdörffer" description="Research and projects by Tomás Erdmannsdörffer: physics-informed neural networks, their compression, and the tools around them." page="work">
   <div class="paper work-index wrap">
     <h1 class="heading">Work.</h1>
-    <ol class="rows">
-      {work.map((w) => (
-        <li>
-          <a href={`/work/${w.id}/`}>
-            <span class="t">{w.data.title}</span>
-            <span class="y readout muted">{w.data.year}</span>
-            <span class="k muted">{w.data.kind}</span>
-            <span class="s">{w.data.summary.split(/(?<=\.)\s/)[0]}</span>
-          </a>
-        </li>
-      ))}
-    </ol>
+    <div class="cols">
+      <ol class="rows">
+        {work.map((w, i) => (
+          <li data-id={w.id} data-active={i === 0 ? '' : undefined}>
+            <a href={`/work/${w.id}/`}>
+              <span class="t">{w.data.title}</span>
+              <span class="y readout muted">{w.data.year}</span>
+              <span class="k muted">{w.data.kind}</span>
+              <span class="s">{firstSentence(w.data.summary)}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="preview" aria-hidden="true">
+        {work.map((w, i) => {
+          const Fig = FIG[w.id];
+          return Fig && <div class="fig" data-for={w.id} hidden={i !== 0}><Fig id={`preview-${w.id}`} /></div>;
+        })}
+      </div>
+    </div>
   </div>
   <Contact compact />
   <Band slot="after" />
 </Base>
 
+<script>
+  // the preview follows the row under the pointer or the focus; it keeps the last one shown
+  const rows = [...document.querySelectorAll<HTMLElement>('.work-index .rows li')];
+  const figs = [...document.querySelectorAll<HTMLElement>('.work-index .preview .fig')];
+  const show = (id: string) => {
+    rows.forEach((r) => r.toggleAttribute('data-active', r.dataset.id === id));
+    figs.forEach((f) => { f.hidden = f.dataset.for !== id; });
+  };
+  for (const r of rows) {
+    r.addEventListener('pointerenter', () => show(r.dataset.id!));
+    r.addEventListener('focusin', () => show(r.dataset.id!));
+  }
+</script>
+
 <style>
   .work-index { padding-block: clamp(40px, 7vw, 112px); }
   h1 { font-size: var(--step-6); }
-  .rows { margin-top: clamp(32px, 5vw, 72px); }
+  .cols { margin-top: clamp(32px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--gutter); align-items: start; }
   .rows a {
-    display: grid; grid-template-columns: minmax(0, 5fr) 5rem 8rem minmax(0, 6fr); gap: var(--gutter);
+    display: grid; grid-template-columns: minmax(0, 5fr) 4rem 6.5rem minmax(0, 6fr); gap: var(--gutter);
     align-items: baseline; padding-block: var(--space-m); color: var(--ink); text-decoration: none;
   }
   .rows li + li a { border-top: 1px solid var(--mist); }
   .t { font-size: var(--step-2); font-stretch: 75%; font-weight: 300; line-height: 1.1; }
-  .rows a:hover .t, .rows a:focus-visible .t { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
+  .rows a:hover .t, .rows a:focus-visible .t, .rows li[data-active] .t { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
   .s { max-width: 60ch; }
+  .preview { position: sticky; top: var(--space-xl); }
+  .preview :global(figcaption) { display: none; }
   @media (max-width: 1023px) {
+    .cols { grid-template-columns: 1fr; }
+    .preview { display: none; }
     .rows a { grid-template-columns: 1fr auto; row-gap: var(--space-2xs); }
-    .t { grid-column: 1 / -1; }
-    .s { grid-column: 1 / -1; }
+    .t, .s { grid-column: 1 / -1; }
   }
   @media (max-width: 767px) { h1 { font-size: var(--step-4); } }
 </style>
