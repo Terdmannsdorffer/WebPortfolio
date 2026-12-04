@@ -15,7 +15,7 @@ interface Timeline {
   live: { dive: Range; hold: Range; through: Range; fibresCam: Range; back: Range; cut: Range; mri: Range; out: Range; fall: Range; exit: Range };
 }
 // scenes 2 to 5 drawn live by the canvas: their posters are neither shown nor fetched
-const LIVE_SCENES = ['dive', 'fibres', 'motion', 'drain'];
+const LIVE_SCENES = ['dive', 'fibres', 'motion'];
 
 const plan = JSON.parse(document.getElementById('stage-plan')!.textContent!) as { wide: Timeline; narrow: Timeline; helix: { rho: number[]; deg: (number | null)[] } };
 const story = document.getElementById('story')!;

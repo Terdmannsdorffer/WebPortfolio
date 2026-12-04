@@ -467,7 +467,11 @@ export async function startHeart(host: HeartHost) {
   // the scenes own (right of the text column, or above the text on stacked layouts).
   const stackedMq = matchMedia('(max-width: 1023px)');
   const narrowMq = matchMedia('(max-width: 767px)');
-  const box = { w: 1, h: 1, hero: { x: 0, y: 0, w: 1, h: 1 }, scene: { x: 0, y: 0, w: 1, h: 1 } };
+  type Rect = { x: number; y: number; w: number; h: number };
+  const box = { w: 1, h: 1, hero: { x: 0, y: 0, w: 1, h: 1 } as Rect, scene: { x: 0, y: 0, w: 1, h: 1 } as Rect,
+    scenes: {} as Record<'dive' | 'fibres' | 'motion' | 'drain', Rect> };
+  const lerpRect = (a: Rect, b: Rect, t: number): Rect =>
+    ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
   function layout() {
     const c = host.stage.getBoundingClientRect();
     const w = Math.max(1, Math.round(c.width)), h = Math.max(1, Math.round(c.height));
@@ -481,9 +485,19 @@ export async function startHeart(host: HeartHost) {
     box.w = w; box.h = h;
     const img = host.poster.getBoundingClientRect();
     box.hero = { x: img.left - c.left, y: img.top - c.top, w: Math.max(1, img.width), h: Math.max(1, img.height) };
-    box.scene = stackedMq.matches
-      ? { x: 0, y: 0, w, h: h * (narrowMq.matches ? 0.53 : 0.57) }
-      : { x: w * 0.27, y: 0, w: w * 0.73, h };
+    // v3, M3.7: each scene has its own part of the screen on wide layouts (the CSS sets the words
+    // to match): the dive full screen, the fibres in columns 6 to 12, the MRI full width above its
+    // words, the drain and the PINN right of their text. Stacked layouts keep the top part.
+    const top = { x: 0, y: 0, w, h: h * (narrowMq.matches ? 0.53 : 0.57) };
+    box.scenes = stackedMq.matches
+      ? { dive: top, fibres: top, motion: top, drain: top }
+      : {
+        dive: { x: 0, y: 0, w, h },
+        fibres: { x: w * 5 / 12, y: 0, w: w * 7 / 12, h },
+        motion: { x: 0, y: 0, w, h: h * 0.64 },
+        drain: { x: w * 0.27, y: 0, w: w * 0.73, h },
+      };
+    box.scene = box.scenes.dive;
     // drips fall about a fifth of the stage, toward the band. With the plates stacked, the text
     // plate sits under the heart instead: they fall half as far and stop at the plate's edge
     const stacked = stackedMq.matches;
@@ -492,13 +506,13 @@ export async function startHeart(host: HeartHost) {
     uClip.value = stacked ? 1 : 0;
     uRamp.value = stacked ? 44 : 96;
     // the fall clears the whole canvas, also where the scenes own only its upper part
-    uFallG.value = 3.6 * Math.max(1, h / box.scene.h);
+    uFallG.value = 3.6 * Math.max(1, h / box.scenes.drain.h);
     const band = host.stage.querySelector('.band-wrap')?.getBoundingClientRect();
     uBandTop.value = band ? band.top - c.top : 1e6;
     if (story) story.layout();
   }
-  function frameCamera(cam: THREE.PerspectiveCamera, k: Key, e: number, lift: number) {
-    const H = box.hero, S = box.scene;
+  function frameCamera(cam: THREE.PerspectiveCamera, k: Key, e: number, lift: number, S: Rect = box.scene) {
+    const H = box.hero;
     const x = H.x + (S.x - H.x) * e, w = H.w + (S.w - H.w) * e;
     const hh = H.h + (S.h - H.h) * e, y = H.y + (S.y - H.y) * e - lift * hh;
     applyPose(cam, k);
@@ -610,7 +624,7 @@ export async function startHeart(host: HeartHost) {
     const sliceW = (umax - umin) * Uw.length(), sliceH = (vmax - vmin) * Vw.length();
     function motionKey() {
       const fov = 30, tan = Math.tan((fov * Math.PI) / 360);
-      const S = box.scene, aspect = S.w / S.h;
+      const S = box.scenes.motion, aspect = S.w / S.h;
       const D = Math.max((sliceH / 0.8) / (2 * tan), (sliceW / 0.86) / (2 * tan * aspect));
       const up = Vw.clone().normalize().negate();
       const nrm = v3(M.normal).normalize();
@@ -698,7 +712,7 @@ export async function startHeart(host: HeartHost) {
       const [fx0, fx1, fy0, fy1] = g.box;
       const pitch = (fx1 - fx0) * pw / (g.nx - 1);
       // the camera as it will be when they land
-      frameCamera(gridCam, K.drain, 1, liftOf());
+      frameCamera(gridCam, K.drain, 1, liftOf(), box.scenes.drain);
       const fwd = new THREE.Vector3(); gridCam.getWorldDirection(fwd);
       const planeD = K.drain.target.clone().sub(gridCam.position).dot(fwd);
       const v = new THREE.Vector3(), dir = new THREE.Vector3();
@@ -967,6 +981,13 @@ export async function startHeart(host: HeartHost) {
     lerpKey(b, K.motion, back);
     const c = { ...pose, pos: pose.pos.clone(), target: pose.target.clone(), up: pose.up.clone(), focus: pose.focus.clone() };
     lerpKey(c, K.drain, out);
+    const Sc = box.scenes;
+    if (Sc.dive) {
+      let r = Sc.dive;
+      r = lerpRect(r, Sc.fibres, ease(ramp(p, L.fibresCam)));
+      r = lerpRect(r, Sc.motion, back);
+      box.scene = lerpRect(r, Sc.drain, out);
+    }
     uFocal.value = frameCamera(camera, pose, expand, liftOf() * out);
     const through = ease(ramp(p, L.through));
     return {

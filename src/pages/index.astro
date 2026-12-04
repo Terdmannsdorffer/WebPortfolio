@@ -41,7 +41,6 @@ const SCENES = [
   { id: 'dive', alt: "Close on the heart's left ventricle, its dots parting around the point of view." },
   { id: 'fibres', alt: "Trails of dots running diagonally across the view: the fibres of the left ventricle's wall at about half its depth." },
   { id: 'motion', alt: 'The heart cut along its four-chamber plane, the plane showing a cardiac MRI in dots with short arrows of motion.' },
-  { id: 'drain', alt: "The heart's dots falling from the bottom up and landing on a regular grid." },
   { id: 'pinn', alt: 'A grid of 64 by 32 dots in x and t, their sizes showing the PDE residual, under a row of dots tracing the solution at t = 0.42.' },
 ];
 const DEMOS = [
@@ -232,18 +231,11 @@ const jsonLd = {
         <figure class="beat-poster plate fallback-only"><Poster name="motion" alt={SCENES[2].alt} /></figure>
       </section>
 
-      <section class="beat beat-scene" data-beat="drain" id="drain" aria-labelledby="drain-title">
-        <div class="beat-text">
-          <h2 id="drain-title" class="display"><span class="n-wide">2,048</span><span class="n-narrow">1,152</span> of these dots are about to become collocation points.</h2>
-          <p>A physics-informed network is trained at collocation points: the places where its output has to satisfy the equation.</p>
-        </div>
-        <figure class="beat-poster plate fallback-only"><Poster name="drain" alt={SCENES[3].alt} /></figure>
-      </section>
-
+      <!-- v3, M3.7: the drain and the PINN are one beat: the dots fall onto the grid, then train -->
       <section class="beat beat-scene" data-beat="pinn" id="pinn" aria-labelledby="pinn-title">
         <div class="beat-text">
-          <h2 id="pinn-title" class="display">PINN Playground</h2>
-          <p>A small network learns Burgers' equation with no data at all: its loss is the equation itself, checked at every dot. Each dot shrinks as the equation's error there goes to zero.</p>
+          <h2 id="pinn-title" class="display"><span class="n-wide">2,048</span><span class="n-narrow">1,152</span> of these dots become collocation points.</h2>
+          <p>A physics-informed network is trained at collocation points: the places where its output has to satisfy the equation. Here a small one learns Burgers' equation with no data at all: its loss is the equation itself, checked at every dot. Each dot shrinks as the equation's error there goes to zero.</p>
           <p class="caption poster-caption">The grid shows one training run, saved after {steps} steps, loss {sci(N.pinn.loss)}. Dot size is the equation's error at that point.</p>
           <p class="caption live-caption">It is training now, in your browser: step <span class="pinn-step">0</span>, loss <span class="pinn-loss">not yet</span>. Dot size is the equation's error at that point; the row above is the network's answer, u(x, t), as t runs from 0 to 1.</p>
           <p class="pinn-controls">
@@ -253,7 +245,7 @@ const jsonLd = {
           </p>
           <p class="ctas"><a class="button" href="/projects/pinn-playground/">Open PINN Playground</a></p>
         </div>
-        <figure class="beat-poster plate fallback-only"><Poster name="pinn" alt={SCENES[4].alt} /></figure>
+        <figure class="beat-poster plate fallback-only"><Poster name="pinn" alt={SCENES[3].alt} /></figure>
       </section>
 
       <section class="beat beat-intro" data-beat="demos" id="demos" aria-labelledby="demos-title">
@@ -460,7 +452,8 @@ const jsonLd = {
         position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 1;
         /* the banner's geometry (hero) and the demo frame, as insets of the stage */
         --hdr: 3.4rem; --band: 124px;
-        --W: calc((100% - 2 * var(--edge) - var(--gutter)) * 0.519);
+        /* v3, M3.7: the heart's plate takes 7 of 12 columns, the text plate 5 */
+        --W: calc((100% - 2 * var(--edge) - var(--gutter)) * 7 / 12);
         --hx0: var(--edge); --hx1: calc(100% - var(--edge) - var(--W));
         --hy0: var(--hdr); --hy1: var(--band);
         --fx0: 40%; --fx1: var(--edge); --fy0: 9svh; --fy1: 9svh; --frame-r: var(--radius);
@@ -502,8 +495,8 @@ const jsonLd = {
       /* with the live scenes running, their posters never show: the canvas draws scenes 2 to 6 */
       /* if they arrive while a poster is showing, it fades out under the live dots instead of vanishing */
       .layer-scene { transition: opacity 0.6s ease; }
-      .stage[data-scenes] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain, .layer-pinn) { opacity: 0; }
-      .stage[data-scenes-settled] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain, .layer-pinn) { visibility: hidden !important; }
+      .stage[data-scenes] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-pinn) { opacity: 0; }
+      .stage[data-scenes-settled] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-pinn) { visibility: hidden !important; }
       /* v3, M3.2: with the live scenes running, the ground follows the story (lib/stage-plan.ts):
          Night for the dive, the fibres and the PINN, Paper for the MRI, Plate for the demos. The
          posters are baked on Plate, so without the live scenes the ground stays Plate. */
@@ -630,6 +623,23 @@ const jsonLd = {
       .fallback-only { display: none !important; }
       .stage-only { display: block; }
       [data-beat="dive"] { padding-top: 58svh; }
+      /* v3, M3.7: a different composition per beat on wide screens (the canvas frames each scene
+         to match, src/three/heart.ts layout): the dive's headline centred over the dots; the
+         fibres' numeral in columns 1 to 5, the trails in 6 to 12; the MRI full width with its
+         words in three columns under it */
+      @media (min-width: 1024px) {
+        [data-beat="dive"] { padding-top: 30svh; }
+        [data-beat="dive"] .beat-text { width: min(56rem, 72%); margin-inline: auto; text-align: center; top: 20svh; }
+        [data-beat="dive"] .beat-text h2 { font-size: clamp(69px, 6vw, 86px); }
+        [data-beat="dive"] .beat-text > p, [data-beat="dive"] .engraving { margin-inline: auto; }
+        [data-beat="fibres"] .beat-text { width: calc((100% - 2 * var(--edge)) * 5 / 12 - var(--gutter)); }
+        [data-beat="fibres"] .hud-helix { max-width: none; }
+        [data-beat="motion"] .beat-text {
+          width: auto; margin-inline: var(--edge); top: 67svh;
+          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); align-items: start;
+        }
+        [data-beat="motion"] .beat-text > * { margin-top: 0; }
+      }
 
       .sheet { position: relative; z-index: 6; }
 
@@ -665,7 +675,7 @@ const jsonLd = {
         .beat-intro { padding-top: 50svh; }
         .beat-demo { padding-top: 30svh; }
         [data-beat="dive"] .beat-text { padding-top: 18px; }
-        [data-beat="dive"] { padding-top: 40svh; }
+        [data-beat="dive"] { padding-top: 30svh; }
       }
       @media (max-width: 767px) {
         .stage { --hdr: 4.9rem; --band: min(78px, 10svh); --need: 400px; --hh-max: 39svh; }

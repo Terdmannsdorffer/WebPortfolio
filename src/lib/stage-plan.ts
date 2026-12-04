@@ -8,15 +8,19 @@
 
 import { color } from './colors';
 
-export interface Beat { id: string; h: number; layer?: string }
+// h: the beat's height on wide screens; n: on phones, where it isn't h scaled by NARROW
+export interface Beat { id: string; h: number; n?: number; layer?: string }
 
+// v3, M3.7: the story is five beats (hero, dive, fibres, MRI, collocation + PINN), 5.5 screens
+// on wide screens; on phones 4.5 (the card asks for 4, but the words alone are 1.9 screens there,
+// each starting at 58svh, and 4 left them overlapping and covering the scenes). The old drain and
+// PINN beats are one.
 export const BEATS: Beat[] = [
-  { id: 'hero', h: 100 },
-  { id: 'dive', h: 150, layer: 'dive' },
-  { id: 'fibres', h: 160, layer: 'fibres' },
-  { id: 'motion', h: 120, layer: 'motion' },
-  { id: 'drain', h: 90, layer: 'drain' },
-  { id: 'pinn', h: 140, layer: 'pinn' },
+  { id: 'hero', h: 100, n: 100 },
+  { id: 'dive', h: 100, n: 70, layer: 'dive' },
+  { id: 'fibres', h: 130, n: 80, layer: 'fibres' },
+  { id: 'motion', h: 100, n: 80, layer: 'motion' },
+  { id: 'pinn', h: 120, n: 120, layer: 'pinn' },
   { id: 'demos', h: 150 },
   { id: 'rag', h: 110, layer: 'rag' },
   { id: 'fno', h: 110, layer: 'fno' },
@@ -32,7 +36,7 @@ const REVEAL_FROM = 60, REVEAL_TO = 22;
 export const NARROW = 0.8;
 
 export function plan(scale: number) {
-  const hs = BEATS.map((b) => (b.id === 'hero' ? 100 : Math.round(b.h * scale)));
+  const hs = BEATS.map((b) => (b.id === 'hero' ? 100 : scale < 1 && b.n ? b.n : Math.round(b.h * scale)));
   const tops: number[] = [];
   let y = 0;
   for (const h of hs) { tops.push(y); y += h; }
@@ -57,6 +61,8 @@ export function plan(scale: number) {
   // the scene, which owns the upper half; their beats are short and the texts long, so the
   // later scenes peak earlier there, while their text is still low.
   const lead = scale < 1 ? 46 : 0;
+  // phones keep the plate full screen through the demos, so the dots can stay later there
+  const exitAt = top('demos') - (scale < 1 ? 16 : 28);
   const live = {
     dive: r(top('dive') - 60, at_('dive', 0.62)),              // the camera flies in; the dots part around its path
     hold: r(top('dive') - 30, at_('dive', 0.4)),               // the beat settles to a hold
@@ -65,9 +71,11 @@ export function plan(scale: number) {
     back: r(at_('fibres', 0.62) - lead, top('motion') - 22 - lead),  // the trails go, the surface returns, the camera goes round to the front
     cut: r(top('motion') - 24 - lead, at_('motion', 0.22) - lead),    // then the front half flows off the four-chamber plane
     mri: r(top('motion') - 8 - lead, at_('motion', 0.35) - lead),     // the MRI arrives on the plane, in dots that move with it
-    out: r(at_('motion', 0.7) - lead / 2, top('drain') - lead / 2),  // the MRI goes, the heart closes, the camera squares up
-    fall: r(at_('drain', 0.05), top('pinn') - 18),             // every dot falls; the collocation set lands on its grid
-    exit: r(top('demos') - 28, top('demos') - 6),              // after the PINN trains on them, the dots leave for the demos
+    out: r(at_('motion', 0.7) - lead / 2, top('pinn') - lead / 2),   // the MRI goes, the heart closes, the camera squares up
+    // every dot falls; the collocation set lands on its grid. On phones earlier, as the MRI goes:
+    // the merged text holds in the lower half first, and the grid has to be there while it does
+    fall: scale < 1 ? r(top('pinn') - 24, top('pinn') + 6) : r(top('pinn') - 10, at_('pinn', 0.35)),
+    exit: r(exitAt, exitAt + (scale < 1 ? 14 : 22)),           // after the PINN trains on them, the dots leave for the demos
   };
   // v3, M3.2: the ground under the live scenes. Night for the dive, the fibres and the PINN;
   // Paper for the MRI (its dots in Ink, the one reversal); Plate again for the demos. Each change
@@ -79,7 +87,7 @@ export function plan(scale: number) {
     ...g(top('dive') - 30, 'plate', 'night'),                              // once the plate fills the screen
     ...g(top('motion') - 36 - lead, 'night', 'paper'),                     // before the heart is cut open on the MRI's plane
     ...g(at_('motion', 0.7) - lead / 2, 'paper', 'night'),                 // as the MRI goes
-    ...g(top('demos') - 28, 'night', 'plate'),                             // as the dots leave for the demos
+    ...g(exitAt, 'night', 'plate'),                                        // as the dots leave for the demos
     [1, 'plate'],
   ];
   return {
