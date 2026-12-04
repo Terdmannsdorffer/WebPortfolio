@@ -106,6 +106,8 @@ export async function startHeart(host: HeartHost) {
   // scene 6: each landed dot's size is the PDE residual at its grid point, as 0..1 (R channel),
   // first the PINN poster's, then the live trainer's
   const resData = new Float32Array(64 * 32 * 4);
+  let gridN = 0;                                  // cells in use (64 x 32, or 48 x 24 on phones)
+  const resSorted = new Float32Array(64 * 32);    // for the median (M3.6)
   const resTex = new THREE.DataTexture(resData, 64, 32, THREE.RGBAFormat, THREE.FloatType);
   resTex.minFilter = resTex.magFilter = THREE.NearestFilter;
   resTex.needsUpdate = true;
@@ -154,6 +156,9 @@ export async function startHeart(host: HeartHost) {
   // (Halftone on Plate and Night, Ink on Paper); uGround cuts the comets out of the MRI; uHi is
   // the one highlighted thing (Ice on the dark grounds, Plate on Paper).
   const uGround = uniform(new THREE.Color(color.plate));
+  const uAccent = uniform(new THREE.Color(color.accent));
+  const uNight = uniform(0);                      // 1 on the Night ground
+  const uResMedian = uniform(2);                  // above every residual until the grid is known
   const uHi = uniform(new THREE.Color(color.ice));
   const uDown = uniform(new THREE.Vector3(0, 0, -1));
   const uFall = uniform(0.3);
@@ -314,7 +319,10 @@ export async function startHeart(host: HeartHost) {
     const story = partShrink.mul(float(1).sub(gone)).mul(float(1).sub(smoothstep(0.25, 1, cutK))).mul(float(1).sub(uDim.mul(0.4)));
     return mix(shaded.mul(story).mul(blurOf(1).mul(1.5).add(1)), landedSize, land).mul(clearOfTextLanding(land));
   })();
-  dotsMat.colorNode = placeColour();
+  // v3, M3.6: on the PINN's grid, the dots whose residual is above the median take the accent;
+  // the rest keep the ground's dot colour. Only on Night (uNight), the one place the accent lives.
+  const hot = step(uResMedian, resS).mul(land).mul(uNight);
+  dotsMat.colorNode = mix(placeColour(), uAccent, hot);
   const dotBlur = blurOf(float(1).sub(land));
   dotsMat.opacityNode = dofAlpha(dotBlur).mul(mix(fogOf(), float(1), land));
   const dotsMesh = new THREE.Sprite(dotsMat);
@@ -706,6 +714,7 @@ export async function startHeart(host: HeartHost) {
       const total = Math.min(g.nx * g.nt, cand.length);
       uGridNx.value = g.nx;
       uCellR.value = pitch * 0.5 * 0.92 * s * DOT;
+      gridN = g.nx * g.nt;
       if (!pinnStarted) for (let k = 0; k < g.nx * g.nt; k++) resData[k * 4] = g.size[k] / 255;
       resTex.needsUpdate = true;
       for (let k = 0; k < total; k++) {
@@ -989,6 +998,7 @@ export async function startHeart(host: HeartHost) {
     uIn.value.copy(GC[a].dot).lerp(GC[b].dot, f);
     uGround.value.copy(GC[a].bg).lerp(GC[b].bg, f);
     uHi.value.copy(GC[a].hi).lerp(GC[b].hi, f);
+    uNight.value = (a === 'night' ? 1 - f : 0) + (b === 'night' ? f : 0);
   }
   function frameCameraHero(expand: number) {
     uFocal.value = frameCamera(camera, K.hero, expand, 0);
@@ -1072,6 +1082,11 @@ export async function startHeart(host: HeartHost) {
     camera.getWorldDirection(uCamFwd.value);
     uFocusD.value = Math.max(0.05, pose.focus.clone().sub(camera.position).dot(uCamFwd.value));
     uDof.value = S.dof;
+    if (S.drain > 0 && gridN) {
+      for (let k = 0; k < gridN; k++) resSorted[k] = resData[k * 4];
+      const v = resSorted.subarray(0, gridN).sort();
+      uResMedian.value = (v[(gridN - 1) >> 1] + v[gridN >> 1]) / 2;
+    }
     uPart.value = S.part; uSurf.value = S.surf; uCut.value = S.cut; uDrain.value = S.drain; uDim.value = S.mri;
     occMesh.visible = S.surf > 0.999 && S.cut < 0.001 && S.drain < 0.001;
     dripMesh.visible = S.hero;

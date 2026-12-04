@@ -36,7 +36,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M3.3 Depth of field and fog (TSL)
 - [x] M3.4 Light sweep and grain
 - [x] M3.5 Poster numeral in the fibres scene
-- [ ] M3.6 Residual accent
+- [x] M3.6 Residual accent
 - [ ] M3.7 Story pacing (5 beats)
 - [ ] CHECKPOINT B
 
