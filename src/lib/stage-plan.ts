@@ -61,6 +61,13 @@ export function plan(scale: number) {
   // the scene, which owns the upper half; their beats are short and the texts long, so the
   // later scenes peak earlier there, while their text is still low.
   const lead = scale < 1 ? 46 : 0;
+  // v3, M3.7: on wide screens the MRI's words hold under it (sticky at 67svh) from 67svh before
+  // its beat until 94svh before its end; the MRI builds while they hold and leaves as they move
+  // on, so they never scroll across it
+  const ml = scale < 1 ? lead : 50;
+  const outR: [number, number] = scale < 1
+    ? [at_('motion', 0.7) - lead / 2, top('pinn') - lead / 2]
+    : [top('motion') + height('motion') - 94, top('pinn') - 8];
   // phones keep the plate full screen through the demos, so the dots can stay later there
   const exitAt = top('demos') - (scale < 1 ? 16 : 28);
   const live = {
@@ -68,13 +75,13 @@ export function plan(scale: number) {
     hold: r(top('dive') - 30, at_('dive', 0.4)),               // the beat settles to a hold
     through: r(at_('dive', 0.5), at_('fibres', 0.12)),         // the surface blows open; the fibre trails grow
     fibresCam: r(at_('dive', 0.6), at_('fibres', 0.15)),
-    back: r(at_('fibres', 0.62) - lead, top('motion') - 22 - lead),  // the trails go, the surface returns, the camera goes round to the front
-    cut: r(top('motion') - 24 - lead, at_('motion', 0.22) - lead),    // then the front half flows off the four-chamber plane
-    mri: r(top('motion') - 8 - lead, at_('motion', 0.35) - lead),     // the MRI arrives on the plane, in dots that move with it
-    out: r(at_('motion', 0.7) - lead / 2, top('pinn') - lead / 2),   // the MRI goes, the heart closes, the camera squares up
+    back: r(at_('fibres', 0.62) - ml, top('motion') - 22 - ml),  // the trails go, the surface returns, the camera goes round to the front
+    cut: r(top('motion') - 24 - ml, at_('motion', 0.22) - ml),    // then the front half flows off the four-chamber plane
+    mri: r(top('motion') - 8 - ml, at_('motion', 0.35) - ml),     // the MRI arrives on the plane, in dots that move with it
+    out: r(outR[0], outR[1]),                                     // the MRI goes, the heart closes, the camera squares up
     // every dot falls; the collocation set lands on its grid. On phones earlier, as the MRI goes:
     // the merged text holds in the lower half first, and the grid has to be there while it does
-    fall: scale < 1 ? r(top('pinn') - 24, top('pinn') + 6) : r(top('pinn') - 10, at_('pinn', 0.35)),
+    fall: scale < 1 ? r(top('pinn') - 24, top('pinn') + 6) : r(outR[1], at_('pinn', 0.35)),
     exit: r(exitAt, exitAt + (scale < 1 ? 14 : 22)),           // after the PINN trains on them, the dots leave for the demos
   };
   // v3, M3.2: the ground under the live scenes. Night for the dive, the fibres and the PINN;
@@ -85,8 +92,8 @@ export function plan(scale: number) {
   const grounds: [number, Ground][] = [
     [0, 'plate'],
     ...g(top('dive') - 30, 'plate', 'night'),                              // once the plate fills the screen
-    ...g(top('motion') - 36 - lead, 'night', 'paper'),                     // before the heart is cut open on the MRI's plane
-    ...g(at_('motion', 0.7) - lead / 2, 'paper', 'night'),                 // as the MRI goes
+    ...g(top('motion') - 36 - ml, 'night', 'paper'),                       // before the heart is cut open on the MRI's plane
+    ...g(outR[0], 'paper', 'night'),                                       // as the MRI goes
     ...g(exitAt, 'night', 'plate'),                                        // as the dots leave for the demos
     [1, 'plate'],
   ];

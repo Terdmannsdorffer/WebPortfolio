@@ -501,9 +501,9 @@ const jsonLd = {
          Night for the dive, the fibres and the PINN, Paper for the MRI, Plate for the demos. The
          posters are baked on Plate, so without the live scenes the ground stays Plate. */
       .stage[data-scenes] .stage-plate, .stage[data-scenes] .layer-hero { background: var(--ground); }
-      /* no backing while the live scenes run: the dots clear the text's box themselves (heart.ts
-         knockOut), and a flat backing would show as a box against the canvas's grain (M3.4) */
-      #story[data-scenes] .beat-scene .beat-text { background: transparent; color: var(--ground-ink); }
+      /* the words keep a backing in the ground's colour: the grain averages to the ground
+         (heart.ts), so it doesn't show as a box, and contrast checkers see the real ground */
+      #story[data-scenes] .beat-scene .beat-text { background: var(--ground); color: var(--ground-ink); }
       #story[data-scenes] .beat-scene .beat-text :focus-visible { outline-color: var(--ground-ink); }
       #story[data-scenes] .beat-scene .button { background: var(--ground-ink); color: var(--ground); }
       #story[data-scenes] .beat-scene .button:hover { background: color-mix(in srgb, var(--ground-ink) 82%, var(--ground)); }
@@ -667,8 +667,6 @@ const jsonLd = {
         }
         .beat-text :focus-visible { outline-color: var(--ice); }
         .beat-scene .beat-text { padding: 18px var(--edge) 22px; }
-        /* here the text scrolls across the art and the PINN's labels: it keeps its backing */
-        #story[data-scenes] .beat-scene .beat-text { background: var(--ground); }
         .beat-demo .beat-text, .beat-intro .beat-text { color: var(--ice); }
         .beat-demo .button { background: var(--ice); color: var(--plate); }
         .beat-intro .beat-text { top: 58svh; padding-top: 22px; }

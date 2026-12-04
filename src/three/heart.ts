@@ -370,12 +370,18 @@ export async function startHeart(host: HeartHost) {
   // one full-screen pass in the same render, last: each device pixel lightened or darkened by at
   // most 0.03, a new pattern every frame (none for reduced motion). No bloom.
   const uGrainSeed = uniform(0);
+  // the ground's brightness as drawn (sRGB, 0..1): lightening by alpha a moves a pixel a(1 - L),
+  // darkening a L, so the two alphas are weighted to move it by the same amount and the grain
+  // averages to the ground itself (a flat backing under the words then can't show as a box).
+  // White can't be lightened: on Paper the grain fades out.
+  const uGroundL = uniform(0.44);
   const grainMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false });
   grainMat.vertexNode = vec4(positionLocal.xy, 0, 1);
   const gPx = floor(screenUV.mul(uCanvas));
   const gN = hash(gPx.x.add(gPx.y.mul(4099)).add(uGrainSeed.mul(7919))).sub(0.5);
+  const gAmp = abs(gN).mul(2).mul(0.03).mul(clamp(float(1).sub(uGroundL).mul(2), 0, 1));
   grainMat.colorNode = vec3(step(0, gN));
-  grainMat.opacityNode = abs(gN).mul(2).mul(0.03);
+  grainMat.opacityNode = min(select(gN.greaterThan(0), gAmp.div(max(float(1).sub(uGroundL), 0.05)), gAmp.div(max(uGroundL, 0.05))), 1);
   const grainMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), grainMat);
   grainMesh.frustumCulled = false;
   grainMesh.renderOrder = 100;
@@ -625,7 +631,9 @@ export async function startHeart(host: HeartHost) {
     function motionKey() {
       const fov = 30, tan = Math.tan((fov * Math.PI) / 360);
       const S = box.scenes.motion, aspect = S.w / S.h;
-      const D = Math.max((sliceH / 0.8) / (2 * tan), (sliceW / 0.86) / (2 * tan * aspect));
+      // on wide screens closer: the scan's black border (dropped by the tone curve) may leave the
+      // frame, so the heart itself spans the width (v3, M3.7)
+      const D = Math.max((sliceH / 0.8) / (2 * tan), (sliceW / 0.86) / (2 * tan * aspect)) * (stackedMq.matches ? 1 : 0.72);
       const up = Vw.clone().normalize().negate();
       const nrm = v3(M.normal).normalize();
       const right = new THREE.Vector3().crossVectors(nrm.clone().negate(), up).normalize();
@@ -1020,6 +1028,8 @@ export async function startHeart(host: HeartHost) {
     uGround.value.copy(GC[a].bg).lerp(GC[b].bg, f);
     uHi.value.copy(GC[a].hi).lerp(GC[b].hi, f);
     uNight.value = (a === 'night' ? 1 - f : 0) + (b === 'night' ? f : 0);
+    const gs = uGround.value.clone().convertLinearToSRGB();
+    uGroundL.value = (gs.r + gs.g + gs.b) / 3;
   }
   function frameCameraHero(expand: number) {
     uFocal.value = frameCamera(camera, K.hero, expand, 0);
