@@ -56,7 +56,9 @@ interface Print { img: HTMLImageElement; canvas: HTMLCanvasElement; mode: string
 
 function render(p: Print, f: number) {
   if (!p.ink || !p.px || !noise) return;
-  const buf = new Uint32Array(p.px.data.buffer), inkC = abgr(MODES[p.mode].ink), paperC = abgr(MODES[p.mode].paper);
+  // on Plate the paper is left out (transparent): the ground under the words shows through, Plate
+  // or, with the live story, Night (v3, M3.2)
+  const buf = new Uint32Array(p.px.data.buffer), inkC = abgr(MODES[p.mode].ink), paperC = p.mode === 'on-plate' ? 0 : abgr(MODES[p.mode].paper);
   const t = Math.round(f * 256);
   for (let y = 0, i = 0; y < p.h; y++) {
     const row = (y & 63) << 6;

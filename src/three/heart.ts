@@ -35,6 +35,7 @@ import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, ty
 import { createPinnScene, type Grid } from './pinn-scene';
 import type { HeartPrefetch } from '../scripts/heart-load';
 import { color } from '../lib/colors';
+import { GROUNDS, type Ground } from '../lib/stage-plan';
 
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
 const DOT = 1 / 0.44;                             // sprite size per px of dot radius (see above)
@@ -46,6 +47,7 @@ type R = [number, number];
 export interface Timeline {
   expand: R; helix: R;
   live: { dive: R; hold: R; through: R; fibresCam: R; back: R; cut: R; mri: R; out: R; fall: R; exit: R };
+  grounds?: [number, Ground][];
 }
 
 export interface HeartHost {
@@ -148,6 +150,11 @@ export async function startHeart(host: HeartHost) {
   const uIn = uniform(new THREE.Color(color.halftone));
   const uOut = uniform(new THREE.Color(color.plate));
   const uIce = uniform(new THREE.Color(color.ice));
+  // v3, M3.2: the ground under the story (lib/stage-plan.ts). uIn is the dots' colour on it
+  // (Halftone on Plate and Night, Ink on Paper); uGround cuts the comets out of the MRI; uHi is
+  // the one highlighted thing (Ice on the dark grounds, Plate on Paper).
+  const uGround = uniform(new THREE.Color(color.plate));
+  const uHi = uniform(new THREE.Color(color.ice));
   const uDown = uniform(new THREE.Vector3(0, 0, -1));
   const uFall = uniform(0.3);
   const uDrip = uniform(1);
@@ -616,7 +623,7 @@ export async function startHeart(host: HeartHost) {
       const m = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true, depthTest: false });
       m.positionNode = cometPos;
       m.sizeNode = (halo ? cometR.add(2.2) : cometR).mul(DOT).mul(step(0.01, cometR)).mul(clearOfText());
-      m.colorNode = halo ? uOut : uIce;
+      m.colorNode = halo ? uGround : uHi;
       m.opacityNode = roundDot();
       const s = new THREE.Sprite(m);
       s.count = C.length * TRAILS; s.frustumCulled = false; s.renderOrder = halo ? 4 : 5; s.visible = false;
@@ -923,6 +930,21 @@ export async function startHeart(host: HeartHost) {
       hero: p < L.dive[0],
     };
   }
+  const GC = Object.fromEntries(Object.entries(GROUNDS).map(([k, g]) =>
+    [k, { bg: new THREE.Color(g.bg), dot: new THREE.Color(g.dot), hi: new THREE.Color(g.hi) }])) as Record<Ground, { bg: THREE.Color; dot: THREE.Color; hi: THREE.Color }>;
+  function groundAt(p: number) {
+    const G = T?.grounds;
+    let a: Ground = 'plate', b: Ground = 'plate', f = 0;
+    if (G && G.length) {
+      let i = 0;
+      while (i < G.length - 1 && p > G[i + 1][0]) i++;
+      const [p0, g0] = G[i], [p1, g1] = G[Math.min(i + 1, G.length - 1)];
+      a = g0; b = g1; f = p1 > p0 ? clamp01((p - p0) / (p1 - p0)) : 0;
+    }
+    uIn.value.copy(GC[a].dot).lerp(GC[b].dot, f);
+    uGround.value.copy(GC[a].bg).lerp(GC[b].bg, f);
+    uHi.value.copy(GC[a].hi).lerp(GC[b].hi, f);
+  }
   function frameCameraHero(expand: number) {
     uFocal.value = frameCamera(camera, K.hero, expand, 0);
   }
@@ -983,6 +1005,7 @@ export async function startHeart(host: HeartHost) {
       st.phase = (st.phase + dt * st.bpm / 60) % 1;
     }
     const S = storyAt(progress);
+    groundAt(progress);
     const beat = 1 - S.hold;
     let vent = st.paused ? 0 : ventCurve(st.phase), atr = st.paused ? 0 : atrCurve(st.phase);
     if (st.fib && !st.paused) { vent = 0.15 + 0.3 * noise(st.t * 1.7); atr = 0.2 + 0.4 * noise(st.t * 2.9 + 3); }

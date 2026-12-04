@@ -6,6 +6,8 @@
 // viewport's top, p = 1 when its bottom meets the viewport's bottom. A scroll offset s (svh
 // into the story) maps to p = s / (H - 100).
 
+import { color } from './colors';
+
 export interface Beat { id: string; h: number; layer?: string }
 
 export const BEATS: Beat[] = [
@@ -67,8 +69,21 @@ export function plan(scale: number) {
     fall: r(at_('drain', 0.05), top('pinn') - 18),             // every dot falls; the collocation set lands on its grid
     exit: r(top('demos') - 28, top('demos') - 6),              // after the PINN trains on them, the dots leave for the demos
   };
+  // v3, M3.2: the ground under the live scenes. Night for the dive, the fibres and the PINN;
+  // Paper for the MRI (its dots in Ink, the one reversal); Plate again for the demos. Each change
+  // takes 12svh of scrolling (about 600 ms at an easy pace) and plays back when you scroll back.
+  const T = 12;
+  const g = (s: number, from: Ground, to: Ground): [number, Ground][] => [[p(s), from], [p(s + T), to]];
+  const grounds: [number, Ground][] = [
+    [0, 'plate'],
+    ...g(top('dive') - 30, 'plate', 'night'),                              // once the plate fills the screen
+    ...g(top('motion') - 36 - lead, 'night', 'paper'),                     // before the heart is cut open on the MRI's plane
+    ...g(at_('motion', 0.7) - lead / 2, 'paper', 'night'),                 // as the MRI goes
+    ...g(top('demos') - 28, 'night', 'plate'),                             // as the dots leave for the demos
+    [1, 'plate'],
+  ];
   return {
-    hs, tops, H, L, top, height, p, reveal, live,
+    hs, tops, H, L, top, height, p, reveal, live, grounds,
     expand: [p(0), p(72)] as [number, number],                               // hero plate -> full screen
     chromeOff: p(64),                                                          // header, text plate, band hidden under it
     shrink: [p(top('demos') - 5), p(top('demos') + 35)] as [number, number],  // full screen -> demo frame, after the PINN text has gone
@@ -78,6 +93,19 @@ export function plan(scale: number) {
 }
 
 const pc = (x: number) => `${(x * 100).toFixed(3)}%`;
+
+export type Ground = 'plate' | 'night' | 'paper';
+// each ground: its colour, the text on it, its dots (Halftone on the dark grounds, Ink on Paper)
+// and the one highlighted thing
+export const GROUNDS: Record<Ground, { bg: string; ink: string; dot: string; hi: string }> = {
+  plate: { bg: color.plate, ink: color.ice, dot: color.halftone, hi: color.ice },
+  night: { bg: color.night, ink: color.ice, dot: color.halftone, hi: color.ice },
+  paper: { bg: color.paper, ink: color.ink, dot: color.ink, hi: color.plate },
+};
+// registered, so the scroll timeline interpolates them (top level: @property can't sit in @media)
+export const groundProps =
+  `@property --ground{syntax:'<color>';inherits:true;initial-value:${color.plate}}` +
+  `@property --ground-ink{syntax:'<color>';inherits:true;initial-value:${color.ice}}`;
 
 // The stage-mode CSS for one timeline (wide screens, or phones with the story compressed).
 // Selectors start at #story so they outrank the page's scoped rules, whose `animation`
@@ -116,18 +144,20 @@ export function stageCss(scale: number, media: string, name: string): string {
   // with the live scenes running, the canvas stays through the PINN and leaves before the demos
   const [x0, x1] = P.live.exit;
   const scenes = `#story .stage[data-scenes] .heart-canvas{animation-range:contain ${pc(x0)} contain ${pc(x1)},contain ${pc(x1)} contain ${pc(x1 + 0.002)}}`;
+  const ground = `@keyframes ground-${name}{` +
+    P.grounds.map(([at, gname]) => `${pc(at)}{--ground:${GROUNDS[gname].bg};--ground-ink:${GROUNDS[gname].ink}}`).join('') + '}';
   const hud = `@keyframes helix-${name}{0%,${pc(h0)}{visibility:hidden}${pc(h0 + 0.0001)},${pc(h1)}{visibility:visible}${pc(h1 + 0.0001)},100%{visibility:hidden}}`;
   return `@media ${media}{${beats}${layers}` +
-    `#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart + scenes +
+    `#story{animation-name:ground-${name}}#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart + scenes +
     `#story + .sheet{margin-top:-${P.hs[P.hs.length - 1]}svh}}` +
-    plate + probe + chrome + hud + intro;
+    plate + probe + chrome + hud + intro + ground;
 }
 
 // The animation wiring, as longhands, in the inline (unprocessed) stylesheet. The build's CSS
 // minifier folds `animation: linear both; animation-timeline: --story` into `animation: none`
 // and drops the timeline, so none of this may live in the page's processed styles.
 export const stageAnimationCss =
-  '#story .stage-plate,#story .plate-probe,#story .stage-chrome,#story .hud-helix,#story .beat-intro .beat-text{' +
+  '#story,#story .stage-plate,#story .plate-probe,#story .stage-chrome,#story .hud-helix,#story .beat-intro .beat-text{' +
   'animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;' +
   'animation-timeline:--story;animation-range-start:contain 0%;animation-range-end:contain 100%}' +
   '#story .layer:not(.layer-hero){animation-name:halftone-in,covered;animation-duration:auto,auto;' +
@@ -149,6 +179,7 @@ export function stageJson() {
       helix: P.helix,
       expand: P.expand,
       live: P.live,
+      grounds: P.grounds,
     };
   }
   return out;

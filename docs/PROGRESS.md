@@ -32,7 +32,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 
 ## M3: Night ground and depth
 - [x] M3.1 Tokens
-- [ ] M3.2 Grounds per beat
+- [x] M3.2 Grounds per beat
 - [ ] M3.3 Depth of field and fog (TSL)
 - [ ] M3.4 Light sweep and grain
 - [ ] M3.5 Poster numeral in the fibres scene

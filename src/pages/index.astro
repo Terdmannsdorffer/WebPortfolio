@@ -8,7 +8,7 @@ import CompressionFigure from '../components/CompressionFigure.astro';
 import posters from '../data/posters.json';
 import demoPosters from '../data/demo-posters.json';
 import manifest from '../../public/data/heart/manifest.json';
-import { stageCss, stageJson, stageAnimationCss, NARROW } from '../lib/stage-plan';
+import { stageCss, stageJson, stageAnimationCss, groundProps, NARROW } from '../lib/stage-plan';
 import { getCollection } from 'astro:content';
 
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -26,7 +26,7 @@ const P = posters.posters as Record<string, PosterEntry>;
 const D = demoPosters as Record<string, { src: string; width: number; height: number; mobile?: { src: string } }>;
 
 // the stage's CSS and the numbers its script reads, both from lib/stage-plan.ts
-const stageStyles =
+const stageStyles = groundProps +
   '@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%){@media (prefers-reduced-motion: no-preference) and (min-height: 500px){' +
   stageAnimationCss + stageCss(1, '(min-width: 768px)', 'wide') + stageCss(NARROW, '(max-width: 767px)', 'narrow') + '}}';
 const level0 = manifest.surface.levels[0];
@@ -504,7 +504,19 @@ const jsonLd = {
       .layer-scene { transition: opacity 0.6s ease; }
       .stage[data-scenes] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain, .layer-pinn) { opacity: 0; }
       .stage[data-scenes-settled] :is(.layer-dive, .layer-fibres, .layer-motion, .layer-drain, .layer-pinn) { visibility: hidden !important; }
-      .stage[data-scenes] .stage-plate { background: var(--plate); }
+      /* v3, M3.2: with the live scenes running, the ground follows the story (lib/stage-plan.ts):
+         Night for the dive, the fibres and the PINN, Paper for the MRI, Plate for the demos. The
+         posters are baked on Plate, so without the live scenes the ground stays Plate. */
+      .stage[data-scenes] .stage-plate, .stage[data-scenes] .layer-hero { background: var(--ground); }
+      #story[data-scenes] .beat-scene .beat-text { background: var(--ground); color: var(--ground-ink); }
+      #story[data-scenes] .beat-scene .beat-text :focus-visible { outline-color: var(--ground-ink); }
+      #story[data-scenes] .beat-scene .button { background: var(--ground-ink); color: var(--ground); }
+      #story[data-scenes] .beat-scene .button:hover { background: color-mix(in srgb, var(--ground-ink) 82%, var(--ground)); }
+      #story[data-scenes] .base-handle { color: var(--ground-ink); }
+      #story[data-scenes] .base-handle .knob { border-color: var(--ground-ink); background: var(--ground); }
+      #story[data-scenes] .base-handle .knob::after { background: var(--ground-ink); }
+      #story[data-scenes] .base-handle .lbl { background: var(--ground); }
+      #story[data-scenes] .base-handle:focus-visible { outline-color: var(--ground-ink); }
       #story[data-scenes] .poster-caption { display: none; }
       #story[data-scenes] .live-caption { display: block; }
       @media (hover: hover) { #story[data-scenes] .comb-hint { display: block; } }
