@@ -38,6 +38,8 @@ import type { HeartPrefetch } from '../scripts/heart-load';
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
 const DOT = 1 / 0.44;                             // sprite size per px of dot radius (see above)
 const LOG = (...a: unknown[]) => { if (import.meta.env.DEV) console.debug('[heart]', ...a); };
+// ?debug=1: a red outline on the field's canvas and its size in the console
+const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
 
 type R = [number, number];
 export interface Timeline {
@@ -210,17 +212,40 @@ export async function startHeart(host: HeartHost) {
   const OFF = new THREE.Vector4(-1e5, -1e5, -1e5 + 1, -1e5 + 1);
   const uKO = [0, 1, 2].map(() => uniform(OFF.clone()));
   const uRamp = uniform(96);                      // px; narrower where the text sits right under the scene
-  const clearOfText = Fn(() => {
+  // A straight ramp around a tall text block read as a ruled line through the dots (review 2:
+  // the cuts at the column's edge, 140px from the top, 725px down). So the ramp is wider, its
+  // corners are round, and each dot meets it at its own distance (a fixed hash of the dot): the
+  // edge becomes a dithered band, like the halftone itself, never a line.
+  // Every dot also shrinks over the last 6% of the screen on each side, so nothing ends on the
+  // canvas's own edge.
+  const edgeFade = (suv: any) => smoothstep(0.0, 0.06, suv.x).mul(smoothstep(1.0, 0.94, suv.x))
+    .mul(smoothstep(0.0, 0.06, suv.y)).mul(smoothstep(1.0, 0.94, suv.y));
+  const screenPos = () => {
     const clip = cameraProjectionMatrix.mul(vec4(positionView, 1));
     const ndc = clip.xy.div(clip.w);
-    const px = vec2(ndc.x.mul(0.5).add(0.5).mul(uCanvas.x), float(0.5).sub(ndc.y.mul(0.5)).mul(uCanvas.y));
+    return vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5)));
+  };
+  const textClear = (suv: any) => {
+    const px = suv.mul(uCanvas);
+    const ramp = uRamp.mul(1.3);
+    // one-sided: a dot only ever starts later, never inside the words
+    const jitter = hash(float(instanceIndex).mul(0.6180339).add(17.0)).mul(ramp).mul(-0.8);
     let f: any = float(1);
     for (const u of uKO) {
-      const q = abs(px.sub(u.xy.add(u.zw).mul(0.5))).sub(u.zw.sub(u.xy).mul(0.5));
-      f = f.mul(smoothstep(0, uRamp, length(max(q, 0)).add(min(max(q.x, q.y), 0))));
+      const r = uRamp;                              // corner radius, as wide as the old ramp
+      const q = abs(px.sub(u.xy.add(u.zw).mul(0.5))).sub(u.zw.sub(u.xy).mul(0.5)).add(r);
+      const d = length(max(q, 0)).add(min(max(q.x, q.y), 0)).sub(r);
+      f = f.mul(smoothstep(0, ramp, d.add(jitter)));
     }
     return f;
-  });
+  };
+  const clearOfText = Fn(() => { const suv = screenPos(); return textClear(suv).mul(edgeFade(suv)); });
+  // for dots that may land on the PINN's grid: the grid hands over to scene 6 at its own sizes,
+  // so the screen-edge fade lets go of a dot as it lands
+  const clearOfTextLanding = (land: any) => Fn(() => {
+    const suv = screenPos();
+    return textClear(suv).mul(mix(edgeFade(suv), float(1), land));
+  })();
 
   // ---------------------------------------------------------------- dots
   const aPos = instancedBufferAttribute(posAttr);
@@ -268,7 +293,7 @@ export async function startHeart(host: HeartHost) {
     const rim = clamp(facing.mul(2.5).add(0.35), 0, 1);
     const shaded = float(1.14).mul(uSpacing).mul(b).mul(rim).mul(uFocal).div(positionView.z.negate()).mul(step(-0.05, facing));
     const story = partShrink.mul(float(1).sub(gone)).mul(float(1).sub(smoothstep(0.25, 1, cutK))).mul(float(1).sub(uDim.mul(0.4)));
-    return mix(shaded.mul(story), landedSize, land).mul(clearOfText());
+    return mix(shaded.mul(story), landedSize, land).mul(clearOfTextLanding(land));
   })();
   dotsMat.colorNode = placeColour();
   dotsMat.opacityNode = roundDot();
@@ -392,6 +417,11 @@ export async function startHeart(host: HeartHost) {
     const w = Math.max(1, Math.round(c.width)), h = Math.max(1, Math.round(c.height));
     renderer.setSize(w, h, false);
     uCanvas.value.set(w, h);
+    if (DEBUG) {
+      canvas.style.outline = '1px solid red'; canvas.style.outlineOffset = '-1px';
+      const r = canvas.getBoundingClientRect();
+      console.info('[field] canvas', { x: r.left, y: r.top, w: r.width, h: r.height, buffer: [canvas.width, canvas.height], dpr });
+    }
     box.w = w; box.h = h;
     const img = host.poster.getBoundingClientRect();
     box.hero = { x: img.left - c.left, y: img.top - c.top, w: Math.max(1, img.width), h: Math.max(1, img.height) };
@@ -470,8 +500,24 @@ export async function startHeart(host: HeartHost) {
     const layerVis = smoothstep(-0.05, -0.02, depth).mul(float(1).sub(smoothstep(0.13, 0.17, depth)));
     const th = float(1).sub(aR).mul(0.55).add(hash(wid.add(5)).mul(0.1));
     const grow = smoothstep(th, th.add(0.35), uTrails);
+    // the patch is cut from the wall by a range of coordinates, so its edges were straight: an
+    // elliptical falloff in the wall's own frame (around the axis, along it), each trail dot meeting
+    // it at its own distance, rounds the patch off into the dots
+    const cen = new THREE.Vector3();
+    for (let i = 0; i < nW; i++) cen.x += wall.pos[i * 3], cen.y += wall.pos[i * 3 + 1], cen.z += wall.pos[i * 3 + 2];
+    cen.multiplyScalar(1 / Math.max(1, nW));
+    const ext = (dir: THREE.Vector3) => {
+      const v: number[] = [];
+      for (let i = 0; i < nW; i += 7) v.push(Math.abs((wall.pos[i * 3] - cen.x) * dir.x + (wall.pos[i * 3 + 1] - cen.y) * dir.y + (wall.pos[i * 3 + 2] - cen.z) * dir.z));
+      v.sort((a, b) => a - b);
+      return v[Math.floor(v.length * 0.98)] || 1;
+    };
+    const uPatchC = uniform(cen), uPatchA = uniform(axis.clone().divideScalar(ext(axis))), uPatchB = uniform(circ.clone().divideScalar(ext(circ)));
+    const rel = aW.sub(uPatchC);
+    const ell = length(vec2(dot(rel, uPatchA), dot(rel, uPatchB)));
+    const patchEdge = smoothstep(1.02, 0.62, ell.add(hash(wid.add(77)).mul(0.22)));
     wallMat.sizeNode = min(float((0.25 / mmpu) * DOT * (host.phone ? 1.15 : 1)).mul(uFocal).div(positionView.z.negate()), 20)
-      .mul(clamp(float(1).sub(depth.div(0.16)), 0.22, 1)).mul(layerVis).mul(grow).mul(clearOfText());
+      .mul(clamp(float(1).sub(depth.div(0.16)), 0.22, 1)).mul(layerVis).mul(grow).mul(patchEdge).mul(clearOfText());
     wallMat.colorNode = placeColour();
     wallMat.opacityNode = roundDot();
     const wallMesh = new THREE.Sprite(wallMat);

@@ -11,7 +11,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] CHECKPOINT A (answered 2026-12-03)
 
 ## M1: Fix the defects from review 2
-- [ ] M1.1 Canvas edges
+- [x] M1.1 Canvas edges
 - [ ] M1.2 Readout notch
 - [ ] M1.3 Field fades out before the demos
 - [ ] M1.4 Demo labels
