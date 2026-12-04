@@ -6,8 +6,11 @@
    pinn (the home page's story); p overrides the state's scroll position. mesh=<id> reads the heart
    from /data/atlas/<id>/ instead of /data/heart/ (data that tools build for the atlas plates).
    yaw turns the hero camera round the heart (degrees, about the view's up); full=1 lets the hero
-   fill the window on Plate instead of sitting in its plate. */
-export interface Capture { state: string; w: number; h: number; t: number; mesh: string | null; p: number | null; yaw: number; full: boolean }
+   fill the window on Plate instead of sitting in its plate. ground=plate|night|paper holds one
+   ground (paper: ink dots, the print material); still=1 stops the drips. Once ready,
+   window.__captureFrame({ t, yaw }) draws another frame without a reload. */
+export interface Capture { state: string; w: number; h: number; t: number; mesh: string | null; p: number | null; yaw: number; full: boolean;
+  ground: 'plate' | 'night' | 'paper' | null; still: boolean }
 
 export const STATES = ['hero', 'dive', 'fibres', 'motion', 'pinn'] as const;
 
@@ -22,6 +25,8 @@ function parse(): Capture | null {
     mesh: mesh && /^[\w+-]+$/.test(mesh) ? mesh : null,
     p: q.has('p') ? Math.max(0, Math.min(1, num('p', 0))) : null,
     yaw: num('yaw', 0), full: q.get('full') === '1',
+    ground: (['plate', 'night', 'paper'] as const).find((g) => g === q.get('ground')) ?? null,
+    still: q.get('still') === '1',
   };
 }
 
@@ -46,6 +51,7 @@ if (CAPTURE) {
   seedRandom();
   document.documentElement.dataset.capture = CAPTURE.state;
   if (CAPTURE.full) document.documentElement.dataset.captureFull = '';
+  if (CAPTURE.ground) document.documentElement.style.setProperty('--capture-ground', `var(--${CAPTURE.ground})`);
   if (CAPTURE.w !== innerWidth || CAPTURE.h !== innerHeight) {
     console.warn(`capture: asked for ${CAPTURE.w}x${CAPTURE.h}, the window is ${innerWidth}x${innerHeight}`);
   }

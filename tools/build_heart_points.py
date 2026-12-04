@@ -28,6 +28,11 @@ Encoding (all little-endian), per level, dots sorted along a Morton curve:
 usage:
   python tools/build_heart_points.py tools/.cache/rodero/average.tar.gz
   python tools/build_heart_points.py <average.vtk | average.tar.gz | npy cache dir> [--out public/data/heart]
+  v3, M5.4, atlas mode (any other heart of the atlas, for the plates; the hero's data is untouched):
+  python tools/build_heart_points.py data-raw/atlas/ct/01/01.vtk --atlas --out data-raw/atlas-dots/ct01 --label "CT case 01"
+    turns the heart into the average's frame (apex to base along the same axis, the right ventricle
+    on the same side, the same mid-point), uses one scale for every atlas heart (--unit-mm) so
+    their sizes compare, skips the fibre trails and helix, and leaves the poster cache alone.
 """
 import argparse
 import gzip
@@ -200,6 +205,10 @@ def main():
     ap.add_argument("--occluder-tris", type=int, default=6000)
     ap.add_argument("--wall-seeds", type=int, default=720)
     ap.add_argument("--wall-phone", type=int, default=12000)
+    ap.add_argument("--atlas", action="store_true")
+    ap.add_argument("--ref", type=Path, default=ROOT / "public" / "data" / "heart" / "manifest.json")
+    ap.add_argument("--unit-mm", type=float, default=84.0)    # the average's 64.7, with room for the largest hearts
+    ap.add_argument("--label", default="")
     args = ap.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
@@ -231,12 +240,45 @@ def main():
     def frame(X):
         return (X - centre) / scale
 
-    lv_pts = valid & (V < 0)
-    apex = pts[lv_pts][np.argmin(Z[lv_pts] + 0.2 * (1 - RHO[lv_pts]))]
-    base = pts[lv_pts & (Z > 0.95)].mean(0)
+    def landmarks():
+        lv_pts = valid & (V < 0)
+        apex = pts[lv_pts][np.argmin(Z[lv_pts] + 0.2 * (1 - RHO[lv_pts]))]
+        base = pts[lv_pts & (Z > 0.95)].mean(0)
+        centroid = {t: pts[np.unique(tets[tag == t])].mean(0) for t in (LV, RV, LA, RA)}
+        return apex, base, centroid
+    apex, base, centroid = landmarks()
+
+    if args.atlas:
+        # one rigid turn and shift into the average's frame, then the average's frame with a
+        # common scale: apex-to-base on the average's axis, the right ventricle toward its side
+        ref = json.loads(args.ref.read_text(encoding="utf-8"))
+        rc, rs = np.array(ref["frame"]["centreMm"]), ref["frame"]["mmPerUnit"]
+        ra = ref["anatomy"]
+        r_apex, r_base = np.array(ra["apex"]) * rs + rc, np.array(ra["base"]) * rs + rc
+        r_axis = np.array(ra["axis"]); r_rv = -np.array(ra["freeWall"])
+
+        def basis(ax, rv):
+            ax = ax / np.linalg.norm(ax)
+            rv = rv - (rv @ ax) * ax
+            rv /= np.linalg.norm(rv)
+            return np.stack([ax, rv, np.cross(ax, rv)])
+        ax0 = (base - apex) / np.linalg.norm(base - apex)
+        B = basis(ax0, centroid[RV] - centroid[LV])
+        Rm = basis(r_axis, r_rv).T @ B                    # maps this heart's axes onto the average's
+        m0, m1 = (apex + base) / 2, (r_apex + r_base) / 2
+        pts = (pts - m0) @ Rm.T + m1
+        fib = fib @ Rm.T
+        p0, p1, p2 = pts[bf[:, 0]], pts[bf[:, 1]], pts[bf[:, 2]]
+        fn = fn @ Rm.T
+        apex, base, centroid = landmarks()
+        centre, scale = rc, float(args.unit_mm)
+        ext = np.abs(frame(pts[used])).max()
+        log(f"atlas: aligned to the average; extent {ext:.3f} of the frame at {scale} mm per unit")
+        if ext > 1:
+            log("atlas: WARNING, the heart leaves the frame; raise --unit-mm")
+
     axis = (base - apex) / np.linalg.norm(base - apex)
     length = float(np.linalg.norm(base - apex))
-    centroid = {t: pts[np.unique(tets[tag == t])].mean(0) for t in (LV, RV, LA, RA)}
     ra_surf = used[np.isin(used, np.unique(bf[btag == RA]))]
     sa = pts[ra_surf][np.argmax((pts[ra_surf] - apex) @ axis)]   # top of the right atrium
     log("long axis", axis.round(3).tolist(), "length", round(length, 1), "mm")
@@ -360,6 +402,9 @@ def main():
         f"linear fit {fit[1]:.1f} -> {fit[1] + fit[0]:.1f} deg")
 
     # ------------------------------------------------ wall trails (scene 3)
+    if args.atlas:
+        return write_atlas(args, out, frame, pts, used, bf, manifest_levels, region_ids, apex, base, axis, length,
+                           centroid, sa, centre, scale, A_tot)
     vent = np.isin(tag, [LV])
     cent = pts[tets[vent]].mean(1)
     F = fib[vent]
@@ -495,6 +540,54 @@ def main():
                         bounds=np.array(bounds), wall=frame(wp), wall_t=wt, wall_rho=wrho,
                         occ_v=frame(V2), occ_f=F2, apex=frame(apex), axis=axis, base=frame(base),
                         lv=frame(centroid[LV]), rv=frame(centroid[RV]), free_wall=-rv_dir)
+
+
+def occluder(pts, used, bf, frame, out, tris):
+    import fast_simplification
+    SV = pts[used]
+    remap = np.full(len(pts), -1)
+    remap[used] = np.arange(len(used))
+    SF = remap[bf]
+    red = max(0.0, 1.0 - tris / len(SF))
+    V2, F2 = fast_simplification.simplify(SV.astype(np.float32), SF.astype(np.int32), target_reduction=red)
+    V2, F2 = np.asarray(V2, np.float64), np.asarray(F2, np.int64)
+    qv = np.clip(np.round(frame(V2) * 32767), -32767, 32767).astype("<i2")
+    occ = struct.pack("<II", len(V2), len(F2)) + qv.tobytes() + F2.astype("<u2").tobytes()
+    (out / "occluder.bin").write_bytes(gzip.compress(occ, compresslevel=9, mtime=0))
+    return len(V2), len(F2)
+
+
+def write_atlas(args, out, frame, pts, used, bf, levels, region_ids, apex, base, axis, length, centroid, sa,
+                centre, scale, A_tot):
+    """Atlas mode's manifest: the surface levels, the occluder and the anatomy; no trails, no helix."""
+    nv, nt = occluder(pts, used, bf, frame, out, args.occluder_tris)
+    rv_dir = centroid[RV] - centroid[LV]
+    rv_dir -= (rv_dir @ axis) * axis
+    rv_dir /= np.linalg.norm(rv_dir)
+    fr = lambda X: [round(float(v), 5) for v in frame(np.asarray(X))]
+    manifest = {
+        "version": 1,
+        "source": {"mesh": f"{args.label or args.src.stem}, Rodero et al. 2021, PLOS Comput Biol, doi:10.1371/journal.pcbi.1008851",
+                   "data": "https://doi.org/10.5281/zenodo." + ("4593739" if "ssm" in args.src.parts else "4590294"),
+                   "licence": "CC BY 4.0",
+                   "changes": "Turned into the average heart's frame; boundary surface resampled into Poisson-disk dots; quantised.",
+                   "built": "tools/build_heart_points.py --atlas"},
+        "frame": {"centreMm": [round(float(v), 3) for v in centre], "mmPerUnit": round(scale, 4),
+                  "note": "the average heart's frame, at the atlas's common scale"},
+        "surface": {"levels": levels,
+                    "label": {"regionMask": 31, "cavityBit": 128,
+                              "regions": {str(i): {"tag": t, "name": NAMES.get(t, f"tag {t}")} for t, i in region_ids.items()}},
+                    "phone": levels[0]["count"]},
+        "wall": {"files": [], "count": 0, "phoneCount": 0, "trails": 0},
+        "occluder": {"file": "occluder.bin", "verts": nv, "tris": nt},
+        "anatomy": {"apex": fr(apex), "base": fr(base), "axis": [round(float(v), 5) for v in axis],
+                    "lengthMm": round(length, 2), "lv": fr(centroid[LV]), "rv": fr(centroid[RV]),
+                    "la": fr(centroid[LA]), "ra": fr(centroid[RA]), "sinusNode": fr(sa),
+                    "freeWall": [round(float(v), 5) for v in -rv_dir]},
+        "areaCm2": round(A_tot / 100, 1),
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    log("wrote", out / "manifest.json")
 
 
 if __name__ == "__main__":

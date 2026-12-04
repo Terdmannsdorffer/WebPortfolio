@@ -98,7 +98,7 @@ function startHeart(T: Timeline) {
       name: document.querySelector<HTMLElement>('.text-plate .name')!,
       phone: narrow,
       pre,
-      capture: CAPTURE ? { t: CAPTURE.t, yaw: CAPTURE.yaw, full: CAPTURE.full } : undefined,
+      capture: CAPTURE ? { t: CAPTURE.t, yaw: CAPTURE.yaw, full: CAPTURE.full, ground: CAPTURE.ground ?? undefined, still: CAPTURE.still } : undefined,
     }))
     .then((h) => {
       heart = h;
@@ -116,7 +116,10 @@ function startHeart(T: Timeline) {
       if (CAPTURE) {
         h.captureReady(CAPTURE.state !== 'hero')
           .then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-          .then(() => { (window as any).__captureReady = true; });
+          .then(() => {
+            (window as any).__captureFrame = (o: { t?: number; yaw?: number }) => h.captureSet(o);
+            (window as any).__captureReady = true;
+          });
       }
     })
     .catch((e) => {

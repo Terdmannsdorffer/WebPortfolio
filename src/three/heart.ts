@@ -63,8 +63,9 @@ export interface HeartHost {
   name: HTMLElement;
   phone: boolean;
   pre?: HeartPrefetch;                             // the first files, already on their way (scripts/heart-load.ts)
-  capture?: { t: number; yaw?: number; full?: boolean };  // v3, M5.2/M5.3: the clock held at t seconds, every level loaded;
-                                                   // the hero camera turned by yaw degrees; the hero filling the window
+  // v3, M5.2 to M5.4, capture mode: the clock held at t seconds, every level loaded; the hero
+  // camera turned by yaw degrees; the hero filling the window; one ground throughout; no drips
+  capture?: { t: number; yaw?: number; full?: boolean; ground?: Ground; still?: boolean };
 }
 
 interface Key { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number; focus: THREE.Vector3 }
@@ -419,7 +420,12 @@ export async function startHeart(host: HeartHost) {
   };
   // a capture's yaw turns the camera and what it looks at round the heart's centre, so the heart
   // stays where the poster has it
-  if (cap?.yaw) for (const v of [K.hero.pos, K.hero.target]) v.sub(heartC).applyAxisAngle(K.hero.up, THREE.MathUtils.degToRad(cap.yaw)).add(heartC);
+  const heroBase = { pos: K.hero.pos.clone(), target: K.hero.target.clone() };
+  function applyYaw(deg: number) {
+    K.hero.pos.copy(heroBase.pos); K.hero.target.copy(heroBase.target);
+    if (deg) for (const v of [K.hero.pos, K.hero.target]) v.sub(heartC).applyAxisAngle(K.hero.up, THREE.MathUtils.degToRad(deg)).add(heartC);
+  }
+  if (cap?.yaw) applyYaw(cap.yaw);
   const camera = new THREE.PerspectiveCamera(K.hero.fov, 1, 0.02, 40);
   const pose: Key = { pos: new THREE.Vector3(), target: new THREE.Vector3(), up: new THREE.Vector3(), fov: 30, focus: new THREE.Vector3() };
   // between two keys the camera orbits its (moving) target: the direction to it turns on a great
@@ -1024,7 +1030,7 @@ export async function startHeart(host: HeartHost) {
   const GC = Object.fromEntries(Object.entries(GROUNDS).map(([k, g]) =>
     [k, { bg: new THREE.Color(g.bg), dot: new THREE.Color(g.dot), hi: new THREE.Color(g.hi) }])) as Record<Ground, { bg: THREE.Color; dot: THREE.Color; hi: THREE.Color }>;
   function groundAt(p: number) {
-    const G = T?.grounds;
+    const G: [number, Ground][] | undefined = cap?.ground ? [[0, cap.ground]] : T?.grounds;
     let a: Ground = 'plate', b: Ground = 'plate', f = 0;
     if (G && G.length) {
       let i = 0;
@@ -1111,7 +1117,7 @@ export async function startHeart(host: HeartHost) {
     uVent.value = vent * beat; uAtr.value = atr * beat; uFib.value = st.fib ? beat : 0;
     uSqueeze.value = Math.max(-0.4, Math.min(1.2, st.sq)) * beat;
     uTime.value = st.t;
-    uDrip.value = st.paused || !S.hero ? 0 : 1;
+    uDrip.value = st.paused || !S.hero || cap?.still ? 0 : 1;
     // v3, M3.4: the key light sweeps 40 degrees round the heart in 12 s and back, only in the
     // hero; it starts where the poster was lit, so the live heart arrives looking like the poster
     if (S.hero && !st.paused && !reduced) sweepT += dt;
@@ -1130,7 +1136,7 @@ export async function startHeart(host: HeartHost) {
     }
     uPart.value = S.part; uSurf.value = S.surf; uCut.value = S.cut; uDrain.value = S.drain; uDim.value = S.mri;
     occMesh.visible = S.surf > 0.999 && S.cut < 0.001 && S.drain < 0.001;
-    dripMesh.visible = S.hero;
+    dripMesh.visible = S.hero && !cap?.still;
     dotsMesh.visible = S.surf > 0.001;
     story?.update({ trails: S.trails, depth: S.depth, mri: S.mri, phase: (st.t / 1.5) % 1, pinn: S.pinn, pinnLive: S.pinnLive && active && !cap, time: st.t });
     knockOut(!!story && !S.hero);
@@ -1209,5 +1215,12 @@ export async function startHeart(host: HeartHost) {
     setProgress(p: number, t: Timeline) { if (p !== progress || t !== T) { progress = p; T = t; needsFrame = true; kick(); } },
     get scenes() { return !!story; },
     captureReady,
+    /** capture mode: another frame without reloading, at time t and/or yaw degrees */
+    async captureSet(o: { t?: number; yaw?: number }) {
+      if (!cap) return;
+      if (o.t !== undefined) cap.t = o.t;
+      if (o.yaw !== undefined) applyYaw(o.yaw);
+      for (let i = 0; i < 3; i++) { needsFrame = true; kick(); await new Promise((r) => requestAnimationFrame(r)); }
+    },
   };
 }

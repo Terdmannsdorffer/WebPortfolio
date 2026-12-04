@@ -309,7 +309,7 @@ const jsonLd = {
   :global(html[data-capture] .heart-cap),
   :global(html[data-capture] .heart-loader) { visibility: hidden !important; }
   :global(html[data-capture] *) { transition: none !important; }
-  :global(html[data-capture-full] .stage) { background: var(--plate); }
+  :global(html[data-capture-full] .stage) { background: var(--capture-ground, var(--plate)); }
   :global(html[data-capture-full] .stage-plate) { visibility: hidden !important; }
   /* =====================================================================================
      The static layout: reduced motion, and browsers without scroll-driven animations.
