@@ -7,9 +7,9 @@
    and leaves the same way on the way back; elsewhere (reduced motion, the static layout) it is
    simply printed. */
 import maps from '../data/dither.json';
+import { color, rgbOf } from '../lib/colors';
 
-const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const PLATE = rgb('#2950DB'), ICE = rgb('#EEF2FF');
+const PLATE = rgbOf(color.plate), ICE = rgbOf(color.ice);
 const abgr = ([r, g, b]: number[]) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
 // how each tinted file was made (tools/prepare_media.py): which colour is the ink, which the
 // paper, and the gamma the tint applied, so the engraver's original tone can be recovered

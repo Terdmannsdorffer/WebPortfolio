@@ -32,4 +32,4 @@
 #slice-canvas{height:190px}
 #loss-canvas{height:170px}
 .colorbar{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:var(--step-m1)}
-.colorbar .grad{flex:1;height:8px;background:linear-gradient(to right,#2950DB,#FFFFFF,#0B1B4F)}
+.colorbar .grad{flex:1;height:8px;background:linear-gradient(to right,var(--color-plate),var(--color-paper),var(--color-ink))}

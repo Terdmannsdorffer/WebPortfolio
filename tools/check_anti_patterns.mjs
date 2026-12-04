@@ -3,8 +3,9 @@
 // Exit code 1 if anything is found. Allowed exceptions are listed per rule, with the reason.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const walk = (dir, exts, out = []) => {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);

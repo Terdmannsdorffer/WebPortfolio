@@ -1,5 +1,6 @@
 // The only script the home page needs up front. Everything heavier loads after.
 import { startIntro } from './intro';
+import { color } from '../lib/colors';
 
 // on a first visit, the loading screen (if the inline script in the page chose to show it) starts
 // the heart's download now and develops the heart while it arrives
@@ -9,7 +10,7 @@ console.info(
   '%cThe dots are the average adult heart of Rodero et al. 2021 (CC BY 4.0, doi.org/10.5281/zenodo.4593739).\n' +
   'The sampled points and the fibre trails: /data/heart/manifest.json\n' +
   'The script that makes them: github.com/Terdmannsdorffer/WebPortfolio/blob/main/tools/build_heart_points.py',
-  'color:#2950DB;font:14px/1.5 Archivo,Arial,sans-serif',
+  `color:${color.plate};font:14px/1.5 Archivo,Arial,sans-serif`,
 );
 
 // The stage (one sticky plate that changes as you scroll) runs under the same conditions as its

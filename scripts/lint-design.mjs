@@ -55,7 +55,7 @@ function blockRules(f, text) {
   while ((m = re.exec(text))) {
     const sel = m[1].trim(), body = m[2];
     const line = text.slice(0, m.index + m[1].length).split('\n').length;
-    if (/box-shadow\s*:\s*(?!none)/.test(body) && !/:focus/.test(sel)) out.push([line, 'box-shadow', sel.slice(-60)]);
+    if (/box-shadow\s*:(?!\s*none)/.test(body) && !/:focus/.test(sel)) out.push([line, 'box-shadow', sel.slice(-60)]);
     if (/text-transform\s*:\s*uppercase/.test(body) && /letter-spacing\s*:\s*(?!0|normal)/.test(body)) out.push([line, 'tracked uppercase', sel.slice(-60)]);
   }
   return out;

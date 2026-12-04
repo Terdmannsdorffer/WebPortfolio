@@ -60,7 +60,7 @@
   background: var(--paper); border: 0 !important;
 }
 .demo-page canvas { border: 0 !important; background: var(--plate); }
-.demo-page :is(.panel, .viz-card, .stat, .card, .racer, .chat, .side, .verdict, .modal .box, .pde-box) { --muted: #5B6B99; }
+.demo-page :is(.panel, .viz-card, .stat, .card, .racer, .chat, .side, .verdict, .modal .box, .pde-box) { --muted: var(--color-muted); }
 
 /* buttons: Signal fill for the main action, Mist fill for the rest */
 .demo-page .btn, .demo-page button.btn, .demo-page .preset, .demo-page .modal button, .demo-page .settings-bar button {

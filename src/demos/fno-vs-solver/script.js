@@ -1,5 +1,9 @@
 'use strict';
 
+/* the palette, from the page's tokens (this script is inlined, so it reads the CSS) */
+const TOK = (n) => getComputedStyle(document.documentElement).getPropertyValue('--color-' + n).trim();
+const C = { periwinkle: TOK('periwinkle'), ice: TOK('ice'), halftone: TOK('halftone'), paper: TOK('paper') };
+
 /* ============== CONFIG ============== */
 const NU_OPTS = [0.003, 0.005, 0.01, 0.02, 0.05];
 const NX_OPTS = [128, 192, 256, 384];
@@ -133,7 +137,7 @@ function drawCurve(ctx, u, color, ghost, overlay){
   }
   ctx.strokeStyle = 'rgba(255,255,255,.14)';
   ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
-  ctx.fillStyle = '#CBD6FF';
+  ctx.fillStyle = C.periwinkle;
   ctx.font = `${13 * DPR}px Archivo, Arial, sans-serif`;
   ctx.fillText('+1.5', 5 * DPR, 13 * DPR);
   ctx.fillText('−1.5', 5 * DPR, H - 6 * DPR);
@@ -155,13 +159,13 @@ function drawCurve(ctx, u, color, ghost, overlay){
   };
   plot(ghost, color, 1.2, .22);
   plot(u, color, 2.2, 1);
-  plot(overlay, '#EEF2FF', 1.6, .85, [5 * DPR, 4 * DPR]);
+  plot(overlay, C.ice, 1.6, .85, [5 * DPR, 4 * DPR]);
 }
 
 function drawIdle(){
   const ic = makeIC(state.icType, state.Nx);
-  drawCurve(fdC.getContext('2d'), ic, '#C9D1ED');
-  drawCurve(opC.getContext('2d'), ic, '#FFFFFF');
+  drawCurve(fdC.getContext('2d'), ic, C.halftone);
+  drawCurve(opC.getContext('2d'), ic, C.paper);
 }
 
 /* ============== THE RACE (both start simultaneously) ============== */
@@ -185,7 +189,7 @@ async function runFD(ic){
     const n = Math.min(perFrame, totalSteps - cur);
     for(let s = 0; s < n; s++){ u = fdStep(u, realDt, nu); cur++; }
     wall += performance.now() - t0;
-    drawCurve(ctx, u, '#C9D1ED', ic);
+    drawCurve(ctx, u, C.halftone, ic);
     $('fd-step').textContent = cur;
     $('fd-time').textContent = (cur * realDt).toFixed(3);
     $('fd-wall').textContent = wall.toFixed(1);
@@ -218,7 +222,7 @@ async function runOp(ic){
   const sweep = 24;
   for(let i = 1; i <= sweep; i++){
     const t = i / sweep * T_FINAL;
-    drawCurve(ctx, op.predict(t), '#FFFFFF', ic);
+    drawCurve(ctx, op.predict(t), C.paper, ic);
     $('op-prog').style.width = (i / sweep * 100) + '%';
     await new Promise(r => requestAnimationFrame(r));
   }
@@ -244,8 +248,8 @@ async function race(){
   $('op-status').textContent = 'Done';
 
   // verification overlay: solver final (dashed ink) on operator canvas
-  drawCurve(opC.getContext('2d'), op.uOp, '#FFFFFF', ic, fd.u);
-  drawCurve(fdC.getContext('2d'), fd.u, '#C9D1ED', ic);
+  drawCurve(opC.getContext('2d'), op.uOp, C.paper, ic, fd.u);
+  drawCurve(fdC.getContext('2d'), fd.u, C.halftone, ic);
 
   let err = 0, norm = 0;
   for(let i = 0; i < fd.u.length; i++){

@@ -34,6 +34,7 @@ import {
 import { decodeMotion, decodeOccluder, decodeSurface, decodeWall, fetchBytes, type Dots, type Manifest, type Wall } from './points';
 import { createPinnScene, type Grid } from './pinn-scene';
 import type { HeartPrefetch } from '../scripts/heart-load';
+import { color } from '../lib/colors';
 
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
 const DOT = 1 / 0.44;                             // sprite size per px of dot radius (see above)
@@ -144,9 +145,9 @@ export async function startHeart(host: HeartHost) {
   const uRadius = uniform(24);
   const uCanvas = uniform(new THREE.Vector2(1, 1));
   const uBandTop = uniform(1e6);
-  const uIn = uniform(new THREE.Color('#C9D1ED'));
-  const uOut = uniform(new THREE.Color('#2950DB'));
-  const uIce = uniform(new THREE.Color('#EEF2FF'));
+  const uIn = uniform(new THREE.Color(color.halftone));
+  const uOut = uniform(new THREE.Color(color.plate));
+  const uIce = uniform(new THREE.Color(color.ice));
   const uDown = uniform(new THREE.Vector3(0, 0, -1));
   const uFall = uniform(0.3);
   const uDrip = uniform(1);

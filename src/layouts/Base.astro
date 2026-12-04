@@ -1,7 +1,7 @@
 ---
 import '../styles/fonts.css';
 import '../styles/global.css';
-import { tokenCss } from '../lib/tokens';
+import { tokenCss, colors } from '../lib/tokens';
 import Header from '../components/Header.astro';
 
 interface Preload { href: string; as: 'image' | 'fetch'; media?: string; type?: string; srcset?: string; sizes?: string }
@@ -31,7 +31,7 @@ const og = new URL(ogImage, site).href;
 <title>{title}</title>
 <meta name="description" content={description}>
 <link rel="canonical" href={canonical}>
-<meta name="theme-color" content="#D4D4E7">
+<meta name="theme-color" content={colors.mist}>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tomás Erdmannsdörffer">
 <meta property="og:title" content={title}>

@@ -9,9 +9,10 @@
 import maps from '../data/dither.json';
 import DevelopWorker from './develop-worker?worker&inline';
 import { loadHeart, onDots } from './heart-load';
+import { color, rgbOf } from '../lib/colors';
 
 const MAX_MS = 3600;                               // lands by itself this long after navigation
-const HALFTONE = 0xffedd1c9;                       // #C9D1ED as one RGBA pixel (little-endian)
+const HALFTONE = (([r, g, b]) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0)(rgbOf(color.halftone));   // one RGBA pixel, little-endian
 
 const decode = (src: string) => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
 function grey(img: HTMLImageElement, w: number, h: number) {

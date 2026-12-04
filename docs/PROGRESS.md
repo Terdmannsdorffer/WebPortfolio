@@ -31,7 +31,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M2.7 Carbopol metric (answered: thesis)
 
 ## M3: Night ground and depth
-- [ ] M3.1 Tokens
+- [x] M3.1 Tokens
 - [ ] M3.2 Grounds per beat
 - [ ] M3.3 Depth of field and fog (TSL)
 - [ ] M3.4 Light sweep and grain

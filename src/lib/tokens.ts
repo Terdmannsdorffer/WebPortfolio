@@ -32,7 +32,13 @@ const shape = tokens.shape as Record<string, any>;
 export const tokenCss =
   `:root{${colorVars}${stepVars.join('')}${spaceVars}` +
   `--radius:${shape.radius.$value};--edge:${shape.edge.$value};--gutter:${shape.gutter.$value};` +
-  `--ease:${tokens.motion.ease};}`;
+  `--ease:${tokens.motion.ease};` +
+  // v3 motion: durations, each with its easing
+  Object.entries((tokens.motion as any).durations).filter(([k]) => !k.startsWith('$')).map(([k, v]) => `--t-${k}:${v};`).join('') +
+  Object.entries((tokens.motion as any).easings).map(([k, v]) => `--e-${k}:${v};`).join('') +
+  // fixed aliases: a scope may repoint --muted and friends, never --color-muted
+  Object.entries(tokens.color as Record<string, Tok>).map(([k, v]) => `--color-${k}:${v.$value};`).join('') +
+  '}';
 
 export const colors = Object.fromEntries(
   Object.entries(tokens.color as Record<string, Tok>).map(([k, v]) => [k, v.$value]),

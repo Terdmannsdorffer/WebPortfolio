@@ -1,4 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
+import { color } from '../../lib/colors';
 
 'use strict';
 
@@ -176,7 +177,7 @@ function paintSlices(arr){
     ctx.stroke();
   });
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#CBD6FF';
+  ctx.fillStyle = color.periwinkle;
   ctx.font = `${13 * DPR}px Archivo, Arial, sans-serif`;
   ctx.fillText('x = -1', 6 * DPR, H - 6 * DPR);
   ctx.fillText('x = +1', W - 42 * DPR, H - 6 * DPR);
@@ -213,7 +214,7 @@ function drawLoss(){
   if(data.length < 2) return;
 
   const series = ['total', 'pde', 'bc'];
-  const colors = { total:'#FFFFFF', pde:'#0B1B4F', bc:'#C9D1ED' };
+  const colors = { total: color.paper, pde: color.ink, bc: color.halftone };
   // told apart by pattern too, not only by colour: total solid, PDE dashed, boundary dotted
   const dashes = { total:[], pde:[7 * DPR, 4 * DPR], bc:[1.5 * DPR, 4 * DPR] };
   let ymin = Infinity, ymax = -Infinity;
@@ -231,7 +232,7 @@ function drawLoss(){
   const plotW = W - padL - 6 * DPR, plotH = H - padT - padB;
   const x0 = data[0].iter, xr = Math.max(1, data[data.length-1].iter - x0);
 
-  ctx.fillStyle = '#CBD6FF';
+  ctx.fillStyle = color.periwinkle;
   ctx.font = `${12 * DPR}px Archivo, Arial, sans-serif`;
   for(let i = 0; i <= 4; i++){
     const ly = ymax - i/4 * (ymax - ymin);

@@ -10,6 +10,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, float, vec3, vec4, uniform, instancedBufferAttribute, instanceIndex, hash, fract, sin, clamp, dot, normalize,
   modelViewMatrix, positionView, smoothstep, length, uv, step, max } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { color } from '../../lib/colors';
 
 const D = 3;                 // domain: x, y in [-D, D]
 const STEPS_PER_FRAME = 2;
@@ -49,16 +50,16 @@ const H = (x: number, y: number) => (FN.f(x, y) - hMid) * hScale;
 interface Opt { label: string; colour: string; pattern: number[]; st: Record<string, number>; reset(): void; step(p: number[], g: number[], lr: number): void }
 // pattern: which of the trail's dots are drawn, repeating (1 = a dot, 0 = a gap)
 const optimizers: Opt[] = [
-  { label: 'SGD', colour: '#FFFFFF', pattern: [1], st: {},
+  { label: 'SGD', colour: color.paper, pattern: [1], st: {},
     reset() {}, step(p, g, lr) { p[0] -= lr * g[0]; p[1] -= lr * g[1]; } },
-  { label: 'Momentum', colour: '#0B1B4F', pattern: [1, 1, 1, 1, 0, 0], st: { vx: 0, vy: 0 },
+  { label: 'Momentum', colour: color.ink, pattern: [1, 1, 1, 1, 0, 0], st: { vx: 0, vy: 0 },
     reset() { this.st.vx = 0; this.st.vy = 0; },
     step(p, g, lr) {
       const s = this.st;
       s.vx = .92 * s.vx - lr * g[0]; s.vy = .92 * s.vy - lr * g[1];
       p[0] += s.vx; p[1] += s.vy;
     } },
-  { label: 'RMSProp', colour: '#C9D1ED', pattern: [1, 0, 0], st: { sx: 0, sy: 0 },
+  { label: 'RMSProp', colour: color.halftone, pattern: [1, 0, 0], st: { sx: 0, sy: 0 },
     reset() { this.st.sx = 0; this.st.sy = 0; },
     step(p, g, lr) {
       const s = this.st;
@@ -66,7 +67,7 @@ const optimizers: Opt[] = [
       p[0] -= lr * .6 * g[0] / (Math.sqrt(s.sx) + 1e-8);
       p[1] -= lr * .6 * g[1] / (Math.sqrt(s.sy) + 1e-8);
     } },
-  { label: 'Adam', colour: '#EEF2FF', pattern: [1, 1, 1, 0, 1, 0], st: { mx: 0, my: 0, vx: 0, vy: 0, t: 0 },
+  { label: 'Adam', colour: color.ice, pattern: [1, 1, 1, 0, 1, 0], st: { mx: 0, my: 0, vx: 0, vy: 0, t: 0 },
     reset() { const s = this.st; s.mx = s.my = s.vx = s.vy = s.t = 0; },
     step(p, g, lr) {
       const s = this.st, b1 = .9, b2 = .999;
