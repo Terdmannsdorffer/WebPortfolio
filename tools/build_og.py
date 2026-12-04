@@ -109,7 +109,7 @@ make("home", "I teach physics to neural networks.", "Tomás Erdmannsdörffer, ML
 make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% smaller, about 90% of the velocity accuracy kept",
      art="drain-mobile.avif", fit="cover")
 DEMOS = {"pinn-playground": ("PINN Playground", "pinn-mobile.avif", "contain"),
-         "rag-scientific-ml": ("Ask Research", "demos/rag-mobile.avif", "contain"),
+         "rag-scientific-ml": ("Ask the papers", "demos/rag-mobile.avif", "contain"),
          "fno-vs-solver": ("Operator vs. Solver", "demos/fno-mobile.avif", "cover"),
          "fluid-playground": ("Fluid Playground", "demos/fluid-mobile.avif", "cover"),
          "optimizer-race": ("Optimizer Race", "demos/optim-mobile.avif", "cover")}

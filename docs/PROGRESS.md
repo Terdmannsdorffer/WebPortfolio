@@ -25,7 +25,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M2.1 Title and meta (home)
 - [x] M2.2 Collocation heading
 - [x] M2.3 Rename the operator demo
-- [ ] M2.4 Rename Ask Research
+- [x] M2.4 Rename Ask Research
 - [ ] M2.5 Demos intro claim
 - [ ] M2.6 Heading voice and availability
 - [ ] M2.7 Carbopol metric (answered: thesis)
