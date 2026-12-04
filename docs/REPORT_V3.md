@@ -94,3 +94,24 @@ All eight are in `qa/checkpoint-c/`:
 8. `8-phone-menu-390.png`: the phone menu.
 
 Preview of this build: see the latest URL in the hand-over message. Production is untouched.
+
+## After checkpoint C (2026-12-04)
+
+Your answers: 1 build the intro; 2 the 4.5-screen phone story is not OK; 3 you don't remember which model the npz is from; 4 don't link the thesis; 5 WarpPINN-Fiber not yet; 6 use the portrait somewhere; 7 the preview runs well on your laptop and phone.
+
+- **M6.1 intro** (`6a4dbac`): on the first page of a visit, dots stream in along a spiral and form the heart while the readout counts 0 to 60 bpm; the heart beats once; the plate lands and the name, H1 and header appear together. 1.6 s, once per session, never under reduced motion, and any scroll, key or tap drops it. It replaces the 1-bit loading screen.
+- **Phone story, 4 screens** (`07bb08e`): the hero hands over in 70svh instead of 100, the four beats are shorter, and the shape-modes video is on wide screens only. Each scene still shows above its words; wide screens are unchanged.
+- **Thesis:** no link, and the "isn't online yet" note is gone from the paper card (`68d4204`). No network-against-PIV figure (question 3).
+- **Portrait** (`f15c65b`): small, under "Who I am." on About, in place of the 64 px avatar. Its dots ripple slowly and enlarge under the pointer; reduced motion shows the still.
+- **M7.3** stays blocked.
+
+Lighthouse after these changes (single runs):
+
+| Page | Form | Perf | A11y | BP | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|---|
+| `/` | mobile | 96 | 100 | 100 | 100 | 1.0 s | 0.003 | 200 ms |
+| `/` | desktop | 98 | 100 | 100 | 100 | 1.0 s | 0.001 | 0 ms |
+| `/about/` | mobile | 100 | 100 | 100 | 100 | 0.8 s | 0 | 20 ms |
+| `/about/` | desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 | 0 ms |
+
+Home desktop LCP went from 0.26 s to 1.0 s, still under the 1.5 s budget. The likely cause is the intro, which keeps the poster hidden until it ends. `qa:screens` on `/`, `/about/` and the case study at four widths: no overflow, 0 errors.

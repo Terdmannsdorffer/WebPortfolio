@@ -76,7 +76,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 
 ## M9: QA and report
 - [x] M9 QA report
-- [ ] CHECKPOINT C
+- [x] CHECKPOINT C (answered 2026-12-04; follow-ups done, see REPORT_V3)
 
 ## Questions for Tomás
 
