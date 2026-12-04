@@ -1,0 +1,19 @@
+# Tomás's MSc thesis (data-raw/memoria/chapters/chapter04.tex, table tab:comparativo_modelos):
+# compressed PINN surrogates of Carbopol flow against PIV. Accuracies in percent, size in MB,
+# inference in microseconds, compression in percent of the original's size.
+model,family,global,directional,magnitude,size_mb,inference_us,compression
+Original,original,37.72,84.53,38.35,378.93,320,0
+Pruned_Magnitude_0.1,pruned,38.07,85.84,38.16,338.97,406,10.55
+Pruned_Random_0.1,pruned,42.71,91.34,43.46,338.97,392,10.55
+Pruned_Structured_0.1,pruned,20.21,73.48,12.13,338.38,536,10.7
+Pruned_Magnitude_0.3,pruned,36.62,83.79,37.95,263.97,387,30.34
+Pruned_Random_0.3,pruned,25.94,91.51,35.37,263.97,466,30.34
+Pruned_Structured_0.3,pruned,0.00,45.51,0.00,265.14,363,30.03
+Pruned_Magnitude_0.5,pruned,15.06,60.49,38.54,188.96,921,50.13
+Pruned_Random_0.5,pruned,14.22,82.31,30.72,188.96,389,50.13
+Pruned_Structured_0.5,pruned,24.54,89.93,37.87,188.96,370,50.13
+Quantized_4bit,quantized,13.81,80.47,0.00,47.06,306,87.58
+Quantized_6bit,quantized,35.84,76.69,39.33,70.59,335,81.37
+Quantized_8bit,quantized,38.61,87.27,38.16,94.12,408,75.16
+Distilled_student_25pct,distilled,20.22,85.14,29.23,31.98,165,91.56
+Distilled_student_10pct,distilled,19.76,85.73,26.32,12.67,172,96.66
