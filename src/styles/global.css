@@ -194,7 +194,7 @@ a.card-link { background-image: none; }
   line-height: 1.3;
 }
 .site-header .brand { font-weight: 500; text-decoration: none; }
-.site-header .brand:hover { text-decoration: underline; }
+.site-header .brand:hover { text-decoration: none; }
 .site-header ul { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; }
 .site-header nav a { text-decoration: none; }
 .site-header nav a:hover { text-decoration: underline; }

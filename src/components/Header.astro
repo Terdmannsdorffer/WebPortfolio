@@ -7,7 +7,7 @@ const path = Astro.url.pathname;
 const here = (p: string) => (path === p || path.startsWith(p) ? 'page' : undefined);
 ---
 <header class="site-header" id="top">
-  <a class="brand" href="/" translate="no">Tomás Erdmannsdörffer</a>
+  <a class="brand" href="/" translate="no"><span class="brand-text">Tomás Erdmannsdörffer</span></a>
   <nav aria-label="Site">
     <ul>
       <li><a href="/work/" aria-current={here('/work/')}>Work</a></li>
@@ -17,3 +17,82 @@ const here = (p: string) => (path === p || path.startsWith(p) ? 'page' : undefin
     </ul>
   </nav>
 </header>
+
+<script>
+  // v3, M6.3: on hover or keyboard focus the name loosens into dots (sampled from the text as it
+  // is drawn, so they are its own pixels) that drift a little while it is held, and snap back
+  // into the letters in --t-base when it is let go. Nothing under reduced motion.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const base = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t-base')) || 420;
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.site-header .brand')) {
+    const text = a.querySelector<HTMLElement>('.brand-text')!;
+    let cv: HTMLCanvasElement | null = null, dots: { x: number; y: number; dx: number; dy: number; ph: number }[] = [];
+    let target = 0, k = 0, raf = 0, last = 0, held = 0, pad = 14, dpr = 1, r = 0.9;
+    const build = () => {
+      const box = text.getBoundingClientRect(), cs = getComputedStyle(text);
+      dpr = Math.min(2, devicePixelRatio || 1);
+      cv = document.createElement('canvas');
+      cv.className = 'brand-dots'; cv.setAttribute('aria-hidden', 'true');
+      const w = box.width + 2 * pad, h = box.height + 2 * pad;
+      cv.width = Math.ceil(w * dpr); cv.height = Math.ceil(h * dpr);
+      cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+      const g = cv.getContext('2d')!;
+      g.scale(dpr, dpr);
+      g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;   // (a percentage stretch would void the shorthand)
+      g.textBaseline = 'alphabetic';
+      const m = g.measureText(text.textContent!);
+      const y = pad + (box.height + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+      g.fillText(text.textContent!, pad, y);
+      const img = g.getImageData(0, 0, cv.width, cv.height).data;
+      const step = Math.max(2, Math.round(1.5 * dpr));
+      dots = [];
+      for (let j = 0; j < cv.height; j += step) for (let i = 0; i < cv.width; i += step) {
+        if (img[(j * cv.width + i) * 4 + 3] > 110) {
+          const ang = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3.5;
+          dots.push({ x: i / dpr, y: j / dpr, dx: Math.cos(ang) * d, dy: Math.sin(ang) * d, ph: Math.random() * 6.28 });
+        }
+      }
+      r = step / dpr * 0.45;
+      a.append(cv);
+    };
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    const draw = (now: number) => {
+      const dt = last ? now - last : 16; last = now; held += dt / 1000;
+      k += Math.sign(target - k) * Math.min(Math.abs(target - k), dt / base);
+      const g = cv!.getContext('2d')!;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, cv!.width, cv!.height);
+      g.fillStyle = getComputedStyle(a).color;
+      const e = ease(k);
+      g.beginPath();
+      for (const p of dots) {
+        const wob = target ? 0.8 * Math.sin(held * 2 + p.ph) : 0;           // held: the loose dots drift
+        const x = p.x + e * (p.dx + wob), y = p.y + e * (p.dy + wob * 0.6);
+        g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832);
+      }
+      g.fill();
+      if (k === 0 && target === 0) { a.classList.remove('loose'); raf = 0; last = 0; return; }
+      raf = requestAnimationFrame(draw);
+    };
+    const go = (on: boolean) => {
+      if (reduce.matches) return;
+      if (on && !cv) build();
+      if (!cv) return;
+      target = on ? 1 : 0;
+      if (on) { a.classList.add('loose'); held = 0; }
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    a.addEventListener('pointerenter', () => go(true));
+    a.addEventListener('pointerleave', () => go(false));
+    a.addEventListener('focus', () => { if (a.matches(':focus-visible')) go(true); });
+    a.addEventListener('blur', () => go(false));
+    addEventListener('resize', () => { cv?.remove(); cv = null; });
+  }
+</script>
+
+<style is:global>
+  .site-header .brand { position: relative; display: inline-block; background-image: none; }
+  .site-header .brand .brand-dots { position: absolute; left: -14px; top: -14px; max-width: none; pointer-events: none; }
+  .site-header .brand.loose .brand-text { visibility: hidden; }
+  .site-header .brand:not(.loose) .brand-dots { visibility: hidden; }
+</style>
