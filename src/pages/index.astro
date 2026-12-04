@@ -217,7 +217,7 @@ const jsonLd = {
         <div class="beat-text">
           <h2 id="motion-title" class="display">From images to motion.</h2>
           <!-- v3, M5.4: the shape model's two first modes, a small inset; live story only (it moves) -->
-          <figure class="mode-inset live-only">
+          <figure class="mode-inset scenes-only">
             <video data-loop data-src="/media/plates/modes-web.mp4" poster="/media/plates/modes-web.avif" width="720" height="480"
               muted loop playsinline preload="none"
               aria-label="The average adult heart between its two main shape variations, two standard deviations either way: mode 1 changes its size, mode 2 its shape. Ink dots on paper, turning slowly."></video>
@@ -415,7 +415,7 @@ const jsonLd = {
   .beat h2.display { font-size: var(--step-5); }
   .beat-text > p { margin-top: var(--space-l); max-width: 44ch; }
   .beat-text > p.caption { max-width: 52ch; }
-  .live-caption, .pinn-controls, .comb-hint, .live-only { display: none; }
+  .live-caption, .pinn-controls, .comb-hint, .scenes-only { display: none; }
   .mode-inset { max-inline-size: 20rem; margin-top: var(--space-m); }
   .mode-inset video { inline-size: 100%; block-size: auto; mix-blend-mode: multiply; }   /* its paper takes the ground's colour: no box */
   .mode-inset figcaption { margin-top: var(--space-2xs); }
@@ -541,7 +541,7 @@ const jsonLd = {
       #story[data-scenes] .base-handle:focus-visible { outline-color: var(--ground-ink); }
       #story[data-scenes] .poster-caption { display: none; }
       #story[data-scenes] .live-caption { display: block; }
-      #story[data-scenes] .live-only { display: block; }
+      #story[data-scenes] .scenes-only { display: block; }
       @media (hover: hover) { #story[data-scenes] .comb-hint { display: block; } }
       /* the MRI's base: a handle over the heart, placed by src/three/heart.ts */
       .base-handle {
