@@ -10,7 +10,7 @@ type Msg =
   | { type: 'stop' };
 
 let ctx: OffscreenCanvasRenderingContext2D | null = null;
-let colour = '#fff';
+let colour = '';                                  // set by init (the Halftone token)
 let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, far = 0;
 let N = 0;
 let tx = new Float32Array(0), ty = new Float32Array(0), r0 = new Float32Array(0);
