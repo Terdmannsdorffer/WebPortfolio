@@ -22,7 +22,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M1.9 Security re-check
 
 ## M2: Copy, names and meta
-- [ ] M2.1 Title and meta (home)
+- [x] M2.1 Title and meta (home)
 - [ ] M2.2 Collocation heading
 - [ ] M2.3 Rename the operator demo
 - [ ] M2.4 Rename Ask Research
