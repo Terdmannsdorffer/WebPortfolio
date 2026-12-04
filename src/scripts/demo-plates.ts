@@ -26,6 +26,38 @@ function fit(canvas: HTMLCanvasElement) {
   return true;
 }
 
+/* Labels over a plate's canvas, in the DOM (canvas text could not be read at 13px and piled up
+   when the racers bunched): at least 14px, on a padded Plate backing, and a label that would
+   overlap an earlier one moves down by its height plus 4px. x, y in canvas px; y is the centre. */
+interface Label { text: string; x: number; y: number; big?: boolean }
+function labelLayer(canvas: HTMLCanvasElement) {
+  const layer = document.createElement('div');
+  layer.className = 'plate-labels';
+  layer.setAttribute('aria-hidden', 'true');
+  canvas.after(layer);
+  const spans: (HTMLSpanElement & { _k?: string; _w?: number; _h?: number })[] = [];
+  return (items: Label[]) => {
+    while (spans.length < items.length) { const sp = document.createElement('span'); layer.appendChild(sp); spans.push(sp); }
+    spans.forEach((sp, i) => { sp.hidden = i >= items.length; });
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    const boxes = items.map((it, i) => {
+      const sp = spans[i], key = `${it.big ? 1 : 0}${it.text}`;
+      if (sp._k !== key) { sp.textContent = it.text; sp.classList.toggle('big', !!it.big); sp._k = key; sp._w = sp.offsetWidth; sp._h = sp.offsetHeight; }
+      const w = sp._w || 0, h = sp._h || 0;
+      return { sp, w, h, x: clamp(it.x / DPR, 4, Math.max(4, W - w - 4)), y: clamp(it.y / DPR - h / 2, 4, Math.max(4, H - h - 4)) };
+    });
+    const order = [...boxes].sort((a, b) => a.y - b.y);
+    for (let i = 1; i < order.length; i++) {
+      const b = order[i];
+      for (let j = 0; j < i; j++) {
+        const a = order[j];
+        if (b.x < a.x + a.w && b.x + b.w > a.x && b.y < a.y + a.h && b.y + b.h > a.y) b.y = a.y + a.h + 4;
+      }
+    }
+    for (const b of boxes) b.sp.style.transform = `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px)`;
+  };
+}
+
 /* ================= Ask Research ================= */
 const QUERIES = [
   'How do physics-informed neural networks work?',
@@ -158,6 +190,7 @@ function makeRag(canvas: HTMLCanvasElement): Demo {
 /* ================= FNO vs. Solver ================= */
 function makeFno(canvas: HTMLCanvasElement): Demo {
   const ctx = canvas.getContext('2d')!;
+  const setLabels = labelLayer(canvas);
   const NX = 256, NU = 0.01, T = 0.2, ICS = ['2sin', 'cos3', 'bump', 'sin'];
   let ic = new Float32Array(NX), u = new Float32Array(NX), target = new Float32Array(NX);
   let step = 0, tSim = 0, dt = 0, k = -1, phase: 'run' | 'hold' = 'run', hold = 0;
@@ -234,15 +267,14 @@ function makeFno(canvas: HTMLCanvasElement): Demo {
         ['Finite differences', `step ${fmt.format(step)}`, u, C.half],
         ['Neural operator', 'one call', target, C.ice],
       ];
+      const labelsOut: Label[] = [];
       rows.forEach(([name, count, arr, col], ri) => {
         const yMid = pad + rowH * (ri + 0.5);
         dots(ic, x0, w, yMid, amp, C.half, 0.35, 0.9 * DPR, 4);
         dots(arr, x0, w, yMid, amp, col, 1, 1.6 * DPR);
-        ctx.fillStyle = rgb(C.ice); ctx.textBaseline = 'middle';
-        ctx.font = FONT(15 * DPR, 400); ctx.fillText(name, pad, yMid - 16 * DPR);
-        ctx.font = FONT(clamp(W / 26, 22 * DPR, 36 * DPR), 300, '75%');
-        ctx.fillText(count, pad, yMid + 15 * DPR);
+        labelsOut.push({ text: name, x: pad, y: yMid - 18 * DPR }, { text: count, x: pad, y: yMid + 16 * DPR, big: true });
       });
+      setLabels(labelsOut);
     },
     still() { while (tSim < T) { fdStep(); step++; tSim += dt; } phase = 'hold'; this.frame(0, 0); },
   };
@@ -366,6 +398,7 @@ function makeFluid(canvas: HTMLCanvasElement): Demo {
 /* ================= Optimizer Race ================= */
 function makeOptim(canvas: HTMLCanvasElement): Demo {
   const ctx = canvas.getContext('2d')!;
+  const setLabels = labelLayer(canvas);
   const D = 3, LR = 0.024, START: [number, number] = [2.4, -2.3];
   const f = (x: number, y: number) => 0.15 * (x * x + y * y) + 0.7 * Math.sin(1.5 * x) * Math.cos(1.5 * y);
   const gx = (x: number, y: number) => 0.3 * x + 1.05 * Math.cos(1.5 * x) * Math.cos(1.5 * y);
@@ -423,16 +456,16 @@ function makeOptim(canvas: HTMLCanvasElement): Demo {
       } else if ((hold += dt) > 3) reset();
       ctx.drawImage(field!, 0, 0);
       ctx.fillStyle = rgb(C.ice);
+      const racers: Label[] = [];
       opts.forEach((o, i) => {
         ctx.beginPath();
         for (const [x, y] of trails[i]) { const [sx, sy] = toScreen(x, y); const r = o.r * DPR; ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, TAU); }
         ctx.fill();
         const [hx, hy] = toScreen(pos[i][0], pos[i][1]);
         ctx.beginPath(); ctx.arc(hx, hy, 4.2 * DPR, 0, TAU); ctx.fill();
-        ctx.font = FONT(13 * DPR, 500); ctx.textBaseline = 'middle';
-        const lx = Math.min(hx + 10 * DPR, canvas.width - ctx.measureText(o.label).width - 8 * DPR);
-        ctx.fillText(o.label, lx, clamp(hy + (i - 1.5) * 17 * DPR, 12 * DPR, canvas.height - 12 * DPR));
+        racers.push({ text: o.label, x: hx + 10 * DPR, y: hy });
       });
+      setLabels(racers);
     },
     still() { field = null; reset(); for (let k = 0; k < 400; k++) this.frame(k / 60, 1 / 60); },
   };
