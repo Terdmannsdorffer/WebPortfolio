@@ -3,8 +3,8 @@
 Work through these in order. One card at a time; tick when its "Done when" passes. See `docs/BUILD_PROMPT_V3.md`.
 
 ## M0: Setup and baseline
-- [ ] M0.1 Progress files
-- [ ] M0.2 Inventory
+- [x] M0.1 Progress files
+- [x] M0.2 Inventory
 - [ ] M0.3 Tools
 - [ ] M0.4 QA scripts
 - [ ] M0.5 Baseline

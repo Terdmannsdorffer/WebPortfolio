@@ -10,3 +10,4 @@ One line per card: date, card id, what changed, what was checked. Earlier histor
 ## Log
 
 - 2026-12-03, M0.1: added `docs/BUILD_PROMPT_V3.md`, `docs/PROGRESS.md`, this log, `docs/CREDITS.md`. Checked: the four files exist.
+- 2026-12-03, M0.2: wrote `docs/INVENTORY.md` (Astro 7.4, 8 routes, 3D modules, 12-beat story at 1430 svh desktop, data pipeline, demos). Found two more conflicts: WarpPINN-Fiber was off-limits per earlier instructions (M7.3 plans a page), and the shipped Archivo subset stops at wdth 100 / wght 600, below the poster moment's wdth 125 / wght 850 (the Google Fonts source goes to wdth 125 / wght 900, so `tools/build_fonts.py` can widen it).
