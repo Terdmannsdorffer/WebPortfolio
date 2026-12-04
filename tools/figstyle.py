@@ -86,5 +86,35 @@ def carbopol_size():
     return save(fig, "carbopol-size-accuracy")
 
 
+def carbopol_piv():
+    """The measured flow the network was checked against: averaged steady-state PIV in the L-pipe,
+    2,602 vectors. Streamlines through the measured field only (interpolated on a grid, blanked
+    farther than 1.5 spacings from any measurement, since the pipe is concave); line width grows
+    with speed. The file is in image coordinates, so y and v are flipped."""
+    import numpy as np
+    from scipy.interpolate import griddata
+    from scipy.spatial import cKDTree
+    a = np.loadtxt(ROOT / "tools" / "data" / "carbopol_piv.csv", delimiter=",", comments="#", skiprows=2)
+    x, y, u, v = a[:, 0] * 100, -a[:, 1] * 100, a[:, 2] * 1000, -a[:, 3] * 1000     # cm and mm/s, y up
+    gx, gy = np.meshgrid(np.linspace(x.min(), x.max(), 240), np.linspace(y.min(), y.max(), 170))
+    U = griddata((x, y), u, (gx, gy), method="linear")
+    V = griddata((x, y), v, (gx, gy), method="linear")
+    step = np.median(np.diff(np.unique(np.round(x, 2))))
+    far = cKDTree(np.c_[x, y]).query(np.c_[gx.ravel(), gy.ravel()])[0].reshape(gx.shape) > 1.5 * step
+    U[far] = np.nan; V[far] = np.nan
+    S = np.hypot(U, V)
+    use()
+    fig, ax = plt.subplots(figsize=(560 * PX / 72, 420 * PX / 72))
+    ax.streamplot(gx, gy, U, V, density=1.6, color=COL["plate"], linewidth=0.5 + 2.2 * np.nan_to_num(S) / np.nanmax(S),
+                  arrowsize=0.7, broken_streamlines=True)
+    ax.set_aspect("equal")
+    ax.set_xlabel("x (cm)")
+    ax.set_ylabel("y (cm)")
+    ax.set_title("Measured flow (PIV), averaged at steady state")
+    fig.tight_layout()
+    return save(fig, "carbopol-piv-streamlines")
+
+
 if __name__ == "__main__":
-    carbopol_size()
+    import sys
+    {"size": carbopol_size, "piv": carbopol_piv}.get(sys.argv[1] if len(sys.argv) > 1 else "size", carbopol_size)()

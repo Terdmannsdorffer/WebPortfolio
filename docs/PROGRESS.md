@@ -65,8 +65,8 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M6.6 Craft details
 
 ## M7: Content pages
-- [ ] M7.1 Case study template
-- [ ] M7.2 Carbopol rebuild
+- [x] M7.1 Case study template
+- [x] M7.2 Carbopol rebuild
 - [ ] M7.3 WarpPINN-Fiber page
   BLOCKED: Tomás, 2026-12-03: no WarpPINN yet.
 - [ ] M7.4 About

@@ -13,17 +13,48 @@ numbers:
     source: same table
   - value: overall agreement with PIV 37.72% (original) vs 20.22% (distilled)
     source: same table
+  - value: "pruning: structured 0.00% overall at 30%, magnitude 15.06% at 50%, random 42.71% at 10%"
+    source: same table, and chapter 4's pruning sections (random pruning was the control; its best score is partly luck)
+role: Author. I built the network, compressed it three ways and measured each against PIV.
+result: Distilled, the network is 92% smaller and still points the flow the right way (85.1% agreement in direction), but its overall agreement with the measurements drops from 37.7% to 20.2%.
+paper:
+  title: Estudio de compresión de PINNs para mecánica de fluidos mediante métodos de knowledge distillation, quantization y pruning
+  kind: Undergraduate thesis, in Spanish
+  school: Universidad de los Andes, Chile
+  year: August 2025
+  advisor: Jorge Gómez Mir
+  missing: The PDF and the code aren't online yet.
+  bibtex: |-
+    @thesis{erdmannsdorffer2025pinns,
+      author = {Erdmannsdörffer Muñoz, Tomás},
+      title = {Estudio de compresión de PINNs para mecánica de fluidos mediante métodos de knowledge distillation, quantization y pruning},
+      type = {Undergraduate thesis},
+      school = {Universidad de los Andes},
+      year = {2025},
+      month = aug
+    }
+credits:
+  - "Advisor: Jorge Gómez Mir, Universidad de los Andes."
+  - "Every number and figure here comes from the thesis: its results table (chapter 4) and its averaged PIV measurements, redrawn for this page."
 ---
 
+import CaseSection from '../../components/CaseSection.astro';
 import CompressionFigure from '../../components/CompressionFigure.astro';
 
-## The problem
+<CaseSection title="The problem">
 
 Carbopol is a yield-stress gel. Below a certain stress it holds its shape like a soft solid; above it, it flows. That threshold makes its flow hard to simulate and a good test for a physics-informed network, which learns the flow from the governing equations rather than from labelled data.
 
 A network that gets the flow right ends up larger than it needs to be to run cheaply. My thesis asked how much of it could be removed, and what each way of removing it costs.
 
-## What I did
+<figure slot="figure">
+  <img src="/media/work/carbopol-rig-900.avif" srcset="/media/work/carbopol-rig-480.avif 480w, /media/work/carbopol-rig-900.avif 900w" sizes="(min-width: 1024px) 36vw, 100vw" width="900" height="1200" loading="lazy" decoding="async" alt="A clear acrylic channel shaped like an L, full of gel flecked with thin gold fibres: a tall column that turns into a short horizontal outlet at the bottom right." />
+  <figcaption class="caption">The L-shaped pipe the gel flows through. Photo from the thesis.</figcaption>
+</figure>
+
+</CaseSection>
+
+<CaseSection title="What I did">
 
 I wrote the baseline PINN for the Carbopol flow first, then compressed it three ways:
 
@@ -31,10 +62,32 @@ I wrote the baseline PINN for the Carbopol flow first, then compressed it three 
 - **Pruning:** the weights that matter least are removed.
 - **Quantization:** the remaining weights are stored with fewer bits.
 
-For each, I measured the accuracy lost against the size saved, on the quantity the simulation is for: the velocity field.
+For each, I measured the accuracy lost against the size saved, on the quantity the simulation is for: the velocity field, checked against PIV measurements of the real flow.
 
-## The result
+<figure slot="figure">
+  <img src="/media/figures/carbopol-piv-streamlines.svg" width="548" height="410" loading="lazy" decoding="async" alt="Streamlines of the measured flow in the L-pipe: the gel moves down the tall column, bends toward the bottom right and speeds up along the outlet, where the lines are thickest." />
+  <figcaption class="caption">What every network was checked against: the flow measured by PIV, 2,602 vectors averaged at steady state. Line width grows with speed.</figcaption>
+</figure>
+
+</CaseSection>
+
+<CaseSection title="The result">
 
 Distilled into a student network, it is 92% smaller (11.9 times). Against PIV measurements of the real flow, it points the velocity the same way the original does, 85.1% agreement in direction against 84.5%, but its overall agreement drops from 37.7% to 20.2%. The original's own 37.7% is the honest ceiling here: the base network was still in development, and the thesis says so.
 
-<CompressionFigure />
+<div slot="figure"><CompressionFigure /></div>
+
+</CaseSection>
+
+<CaseSection title="What didn't work" wide>
+
+Pruning. Removing whole neurons (structured pruning) was erratic: at 30% the network's overall agreement with the measurements fell to zero, though at 50% it partly came back. Removing the smallest weights (magnitude pruning) held up to 30% and fell apart at 50%, down to 15.1% overall.
+
+The best score of the whole study came from random pruning, which was there as a control: at 10% it reached 42.7% overall, above the original. The thesis puts that partly down to luck, and one lucky draw isn't a method, so distillation is the one I'd use.
+
+<figure slot="figure">
+  <img src="/media/figures/carbopol-size-accuracy.svg" width="866" height="369" loading="lazy" decoding="async" alt="Two scatter plots of model size against accuracy for every compressed model. In flow direction most models stay between 75 and 90%. Overall, pruned models scatter from 0 to 43%, and the distilled ones sit near 20% at a tenth of the size." />
+  <figcaption class="caption">Every compressed model in the thesis, size against accuracy. Squares are pruned, triangles quantized, diamonds distilled.</figcaption>
+</figure>
+
+</CaseSection>
