@@ -301,7 +301,7 @@ function setStatus(text, cls){
   const el = $('status');
   el.classList.remove('training','error');
   if(cls) el.classList.add(cls);
-  $('status-text').innerHTML = text;
+  $('status-text').textContent = text;
 }
 
 function startTraining(){

@@ -19,7 +19,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M1.6 Mobile hero order
 - [x] M1.7 Hero halftone and drip
 - [x] M1.8 Console errors
-- [ ] M1.9 Security re-check
+- [x] M1.9 Security re-check
 
 ## M2: Copy, names and meta
 - [ ] M2.1 Title and meta (home)
