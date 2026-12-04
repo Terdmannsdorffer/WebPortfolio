@@ -111,3 +111,11 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 6. Data paths on this computer for the Carbopol and WarpPINN figures.
 7. Permission to install ffmpeg: it is missing (checked 2026-12-03, M0.3). Only M5.5 needs it.
 8. Should "Tiny language models" get a Work page? If yes, what can be shown.
+
+## Session notes (for the next session)
+
+- 2026-12-03: stopped after M1.4 (context full). Next card: M1.5.
+- Servers already running here: `astro dev` on 127.0.0.1:4321 and `astro preview` on 127.0.0.1:4322 (both started Dec 1; preview serves `dist/` from disk, so rebuild and it's current). QA scripts default to 4322.
+- Tools: `scripts/qa-boundary.mjs` (fine scroll steps across a stretch of the story, `--from/--to` in svh from #story's top), `scripts/qa-sheet.mjs` (contact sheet of a qa folder). Git Bash: `MSYS_NO_PATHCONV=1` before `--routes`.
+- ffmpeg installed with winget (Gyan.FFmpeg); a new shell may be needed for it to be on PATH.
+- Phone story offsets (scale 0.8): dive 100, fibres 220, motion 348, drain 444, pinn 516, demos 628, rag 748, fno 836, fluid 924, optim 1012.
