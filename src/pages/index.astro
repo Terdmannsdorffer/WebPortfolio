@@ -49,9 +49,9 @@ const DEMOS = [
     text: 'Ask anything about the 23 passages I keep from scientific-ML papers: BM25 finds the right ones in the page, and a model you choose can answer from them.' },
   { id: 'fno', title: 'Operator vs. Solver', href: '/projects/fno-vs-solver/', cta: 'Open Operator vs. Solver',
     text: 'One Burgers problem, two methods: a finite-difference solver steps through time while an operator jumps straight to the answer (an exact Cole-Hopf operator, standing in for a trained FNO), and your machine times both.' },
-  { id: 'fluid', title: 'Fluid Playground', href: '/projects/fluid-playground/', cta: 'Open the Fluid Playground',
+  { id: 'fluid', title: 'Fluid Playground', href: '/projects/fluid-playground/', cta: 'Open Fluid Playground',
     text: "Jos Stam's stable fluids in plain JavaScript; drag across the plate to stir it." },
-  { id: 'optim', title: 'Optimizer Race', href: '/projects/optimizer-race/', cta: 'Open the Optimizer Race',
+  { id: 'optim', title: 'Optimizer Race', href: '/projects/optimizer-race/', cta: 'Open Optimizer Race',
     text: 'SGD, momentum, RMSProp and Adam start from one point on the same bumpy loss surface; momentum is the one that rolls out of the first dip.' },
 ];
 
@@ -154,7 +154,7 @@ const jsonLd = {
         <div class="plate text-plate stage-chrome">
           <p class="name heading" translate="no">Tomás Erdmannsdörffer</p>
           <h1 id="hero-title" class="display">I teach physics to neural networks.</h1>
-          <p class="intro">I'm an ML engineer in Santiago, Chile, and I build physics-informed neural networks for heart mechanics.</p>
+          <p class="intro">I'm an ML engineer in Santiago, Chile, and I build physics-informed neural networks for heart mechanics. Open to ML roles: part-time now, full-time after my MSc.</p>
           <p class="ctas">
             <a class="button" href="#demos">See the demos</a>
             <a href="#cv">Read the CV</a>
@@ -251,7 +251,7 @@ const jsonLd = {
             <button type="button" class="text-button pinn-draw" aria-pressed="false">Draw a starting wave</button>
             <button type="button" class="text-button pinn-reset">Reset</button>
           </p>
-          <p class="ctas"><a class="button" href="/projects/pinn-playground/">Open the PINN demo</a></p>
+          <p class="ctas"><a class="button" href="/projects/pinn-playground/">Open PINN Playground</a></p>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="pinn" alt={SCENES[4].alt} /></figure>
       </section>
@@ -301,7 +301,7 @@ const jsonLd = {
     ))}
 
     <section class="about wrap grid" id="about" aria-labelledby="about-title">
-      <h2 id="about-title" class="heading">About</h2>
+      <h2 id="about-title" class="heading">Who I am.</h2>
       <div class="letter">
         <img class="avatar" src="/media/me.avif" width="64" height="64" alt="Tomás, in a cap and round glasses" loading="lazy" decoding="async" />
         <div class="measure">
@@ -645,7 +645,7 @@ const jsonLd = {
         [data-beat="dive"] { padding-top: 40svh; }
       }
       @media (max-width: 767px) {
-        .stage { --hdr: 4.9rem; --band: min(78px, 10svh); --need: 340px; --hh-max: 39svh; }
+        .stage { --hdr: 4.9rem; --band: min(78px, 10svh); --need: 400px; --hh-max: 39svh; }
         .text-plate { padding: 20px 22px; justify-content: flex-start; }
         .text-plate .name { font-size: min(var(--step-2), 4.4svh); }
         .text-plate h1 { font-size: min(var(--step-4), 6.6svh); }
