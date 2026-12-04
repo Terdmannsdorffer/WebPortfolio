@@ -57,7 +57,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M5.7 Research figures style
 
 ## M6: Motion and craft
-- [ ] M6.1 Intro (once per session)
+- [x] M6.1 Intro (once per session)
 - [x] M6.2 Hovers
 - [x] M6.3 Logo hover
 - [x] M6.4 Chapter marker
@@ -79,6 +79,16 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [ ] CHECKPOINT C
 
 ## Questions for Tomás
+
+### Answers (CHECKPOINT C, 2026-12-04)
+
+1. Intro: build M6.1; it replaces the 1-bit loading screen.
+2. Phone story at 4.5 screens: not OK. Fit it in 4.
+3. Carbopol PINN npz: he doesn't remember which model. No network-against-PIV figure.
+4. Thesis PDF: don't link it.
+5. WarpPINN-Fiber: not yet. M7.3 stays blocked.
+6. Halftone portrait: use it somewhere.
+7. Frame rate on his mid-range laptop and Android phone: works.
 
 ### Answers (CHECKPOINT A, 2026-12-03)
 

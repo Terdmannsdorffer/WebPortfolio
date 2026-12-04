@@ -66,20 +66,20 @@ One family: **Archivo** variable, self-hosted, one Latin woff2 instanced to wdth
 
 ## Loading
 
-- **A loading screen on the first page of a visit, and only there** (`src/scripts/intro.ts`). The plate covers the screen and the heart develops on it in 1-bit (see below) as its first level's bytes arrive, the caption counting the real dots in ("Loading it: 12,480 of 29,232 dots"). The live heart takes over under the dither (a 0.6s fade), then the plate lands in the banner's layout (1.1s), uncovering the words, the header and the band. It holds no one up: a scroll, key, wheel or tap drops it in 0.22s, and it lands by itself 3.6s after navigation, with the dither still flowing in the plate if the heart isn't live yet.
+- **An intro on the first page of a visit, and only there** (`src/scripts/intro.ts`, v3 M6.1, replacing the 1-bit loading screen at Tomás's choice). The plate covers the screen; dots stream in from beyond its edges along a spiral and settle into the heart (one dot per cell of the poster's density map, radius carrying the density), the readout counting 0 to 60 bpm (1.0s); the heart beats once and the plate lands in the banner's layout (0.6s), uncovering the name, the H1, the header and the band together. 1.6s in all, once per session (`sessionStorage.intro`), never under reduced motion, skipped if the page starts more than 2.5s after navigation. A scroll, key, wheel or tap drops it in 0.22s. The live heart loads under it as on any first visit.
 - It is decided before the first paint (an inline script sets `html[data-intro]`) and skipped on a later page of the same visit, a reload, back/forward, a link with a hash, reduced motion, no scroll-driven animations, no 3D context, or a screen under 500px tall. Those get the old behaviour: the hero poster is the heart until the live one, matched to it, takes over invisibly.
 - Either way the first paint is real content (the hero's words, the LCP, are painted under the cover); detail streams in levels (30k, 80k, 200k dots); the heart's code and first files are fetched together, and its pipelines compile off the main thread before its first frame.
-- Outside the loading screen an indicator appears only when someone is waiting: the 3D is more than 2.5s late, or they pressed the heart before it was live. It counts the dots that have arrived. Never a percentage.
-- Nothing heavy is requested before the hero's largest paint, whoever asks (`painted()` in `src/scripts/heart-load.ts`); without the loading screen it also waits for idle time or the first scroll.
+- An indicator appears only when someone is waiting: the 3D is more than 2.5s late, or they pressed the heart before it was live. It counts the dots that have arrived. Never a percentage.
+- Nothing heavy is requested before the hero's largest paint, whoever asks (`painted()` in `src/scripts/heart-load.ts`); outside the first visit it also waits for idle time or the first scroll.
 
 ## 1-bit
 
-Where a picture is reduced to ink or no ink (the loading screen's heart, the two engravings):
+Where a picture is reduced to ink or no ink (the two engravings):
 - **One image pixel per device pixel**, drawn at runtime at the size shown (`image-rendering: pixelated`) and redrawn on resize. A 1-bit picture that gets resampled turns grey or moirés.
-- **Anything that moves is ordered-dithered** against one 64×64 blue-noise map (`src/data/dither.json`, made by `tools/build_dither.py`): a pixel is ink where the tone beats its threshold, so it is stable from frame to frame. The loading screen's threshold map drifts down a pixel at a time, so its grain flows with the drips. Error diffusion only for stills: it crawls when animated.
+- **Anything that moves is ordered-dithered** against one 64×64 blue-noise map (`src/data/dither.json`, made by `tools/build_dither.py`): a pixel is ink where the tone beats its threshold, so it is stable from frame to frame. Error diffusion only for stills: it crawls when animated.
 - **Stills use Atkinson** error diffusion, which passes on three quarters of each pixel's error: the paper's stains drop out and engraved lines stay whole. The faintest tones are dropped before dithering (they are the paper, not the engraver).
 - On the stage an engraving's ink arrives as it scrolls into view, pixel by pixel in blue-noise order, and leaves the same way; the static layout prints it whole.
-- Colour follows place, as for dots: Halftone on Plate for the loading screen, Ice ink on Plate and Plate ink on Ice for the engravings.
+- Colour follows place, as for dots: Ice ink on Plate and Plate ink on Ice for the engravings.
 
 ## Demo pages
 
@@ -115,4 +115,4 @@ Run before calling any milestone done. Every grep must come back empty, and then
 - **The halftone dissolve** uses `radial-gradient` only as a `mask-image`: a hard-edged dot (solid to clear in 0.75px) tiled on a 12px grid, its radius scrubbed by the scroll. It is never seen as a gradient.
 - **Equations** are MathML, set in Archivo with the browser's math font only as the fallback for operators Archivo lacks.
 - **White (Paper) on Plate** marks the highlighted item in demo canvases (the operator's curve, the current trail). Paper is a token; it reads as the brightest tone, not a new hue.
-- **1-bit pixels are square and are not data dots.** The loading screen's and the engravings' pixels are a printing process, one device pixel each, not samples of data: they follow the 1-bit rules above, not "round dots, radius carries the value". The loading screen's heart is still the heart's own density, baked from its poster.
+- **1-bit pixels are square and are not data dots.** The engravings' pixels are a printing process, one device pixel each, not samples of data: they follow the 1-bit rules above, not "round dots, radius carries the value".

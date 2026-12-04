@@ -1,18 +1,17 @@
-/* The loading screen, on a reader's first page of a visit (decided before the first paint by the
+/* The intro (v3, M6.1), on a reader's first page of a visit (decided before the first paint by the
    inline script in pages/index.astro, which sets html[data-intro]).
-   The plate fills the screen, the heart develops on it in 1-bit dots as its data arrives (the
-   caption counts them), the live heart takes over from the dither, and the plate settles into
-   the banner's layout, uncovering the words, the header and the band.
-   It never holds anyone up: a scroll, a key or a tap lands it at once, and it lands by itself
-   after a few seconds; if the heart isn't live yet, the dither keeps flowing in the plate until
-   it is. Without a usable 3D heart there is no loading screen at all (the inline script). */
+   The plate fills the screen; dots stream in and form the heart while the readout counts 0 to
+   60 bpm; then the plate settles into the banner's layout and uncovers the name, the H1 and the
+   header together. 1.6 s in all. Any scroll, key or tap drops it at once. The live heart loads
+   under it as on any visit and takes over from the poster when it's ready. Never under reduced
+   motion (the inline script), once per session (sessionStorage.intro). */
 import maps from '../data/dither.json';
-import DevelopWorker from './develop-worker?worker&inline';
-import { loadHeart, onDots } from './heart-load';
-import { color, rgbOf } from '../lib/colors';
+import IntroWorker from './intro-worker?worker&inline';
+import { color } from '../lib/colors';
 
-const MAX_MS = 3600;                               // lands by itself this long after navigation
-const HALFTONE = (([r, g, b]) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0)(rgbOf(color.halftone));   // one RGBA pixel, little-endian
+const COUNT_MS = 1000;                             // the dots form and the readout reaches 60
+const LAND_MS = 600;                               // the plate settles: 1.6 s in all
+const TOO_LATE = 2500;                             // a page this slow to start skips the intro
 
 const decode = (src: string) => { const i = new Image(); i.src = src; return i.decode().then(() => i); };
 function grey(img: HTMLImageElement, w: number, h: number) {
@@ -27,7 +26,7 @@ function grey(img: HTMLImageElement, w: number, h: number) {
 }
 
 let failed: (() => void) | null = null;
-/** The heart couldn't start: land now and give the plate back to the poster. */
+/** The live heart couldn't start: nothing to wait for, so drop the intro if it is still up. */
 export function introFailed() { failed?.(); }
 
 export function startIntro() {
@@ -35,77 +34,57 @@ export function startIntro() {
   if (!('intro' in root.dataset)) return;
   const stage = document.querySelector<HTMLElement>('.stage');
   const cover = stage?.querySelector<HTMLElement>('.intro-cover');
-  const canvas = stage?.querySelector<HTMLCanvasElement>('.hero-dither');
+  const canvas = stage?.querySelector<HTMLCanvasElement>('.hero-intro');
   const img = stage?.querySelector<HTMLImageElement>('.hero-poster img');
-  const live = stage?.querySelector<HTMLCanvasElement>('.heart-canvas');
   const probe = stage?.querySelector<HTMLElement>('.plate-probe');
-  const loader = stage?.querySelector<HTMLElement>('.heart-loader');
-  const count = loader?.querySelector<HTMLElement>('.loader-count');
-  if (!stage || !cover || !canvas || !img || !live || !probe || !loader || !count || !('transferControlToOffscreen' in canvas)) {
+  const bpm = stage?.querySelector<HTMLElement>('.bpm');
+  if (!stage || !cover || !canvas || !img || !probe || !bpm || !('transferControlToOffscreen' in canvas) || performance.now() > TOO_LATE) {
     delete root.dataset.intro;
     return;
   }
 
-  loadHeart();                                     // what this screen is for: as soon as the first paint is in
-  loader.hidden = false;
-  const fmt = new Intl.NumberFormat('en');
-  let fraction = 0, isLive = false, landed = false, done = false;
+  let done = false, landed = false;
+  const bpmWasHidden = bpm.hidden;
 
-  // ---- the heart, developing
-  const worker = new DevelopWorker();
+  // ---- the dots
+  const worker = new IntroWorker();
   const off = canvas.transferControlToOffscreen();
   canvas.dataset.on = '';
+  worker.postMessage({ type: 'init', canvas: off, colour: color.halftone }, [off]);
   const narrow = matchMedia('(max-width: 767px)').matches;   // the <picture> chose its poster by the same rule
   const map = maps[narrow ? 'heart-mobile' : 'heart-desktop'];
   let mapImg: HTMLImageElement | null = null;
-  const send = () => worker.postMessage({ type: 'target', r: isLive ? 1 : 0.15 + 0.7 * fraction });
   function size() {
     if (!mapImg) return;
-    // one dither pixel per CSS pixel, rounded to whole device pixels so none is ever resampled
+    // the canvas covers the whole frame, so the dots can fall in from its top; the heart sits
+    // where the poster's picture sits
     const f = canvas!.parentElement!.getBoundingClientRect(), b = img!.getBoundingClientRect();
-    const dpr = devicePixelRatio || 1, k = Math.max(1, Math.round(dpr));
-    const cw = Math.max(1, Math.round((b.width * dpr) / k)), ch = Math.max(1, Math.round((b.height * dpr) / k));
-    Object.assign(canvas!.style, {
-      left: `${b.left - f.left}px`, top: `${b.top - f.top}px`,
-      width: `${(cw * k) / dpr}px`, height: `${(ch * k) / dpr}px`,
-    });
-    const dens = grey(mapImg, cw, ch);
-    worker.postMessage({ type: 'size', cw, ch, dens }, [dens.buffer]);
+    const mw = Math.max(1, Math.round(b.width)), mh = Math.max(1, Math.round(b.height));
+    const dens = grey(mapImg, mw, mh);
+    worker.postMessage({ type: 'size', w: f.width, h: f.height, dpr: Math.min(2, devicePixelRatio || 1), ox: b.left - f.left, oy: b.top - f.top, mw, mh, dens }, [dens.buffer]);
   }
-  Promise.all([decode(maps.noise), decode(map.src)]).then(([n, m]) => {
-    worker.postMessage({ type: 'init', canvas: off, noise: grey(n, 64, 64), colour: HALFTONE }, [off]);
+
+  // ---- the timeline: starts once the heart's map is in (it is inlined, so at once)
+  let t0 = 0;
+  function count(now: number) {
+    if (done) return;
+    const p = Math.min(1, (now - t0) / COUNT_MS);
+    bpm.textContent = `${Math.round(60 * (1 - (1 - p) ** 2))} bpm`;
+    if (p < 1) requestAnimationFrame(count);
+  }
+  decode(map.src).then((m) => {
+    if (done) return;
     mapImg = m;
-    size(); send();
-  }).catch(() => {});
+    size();
+    worker.postMessage({ type: 'go' });
+    bpm.hidden = false;
+    t0 = performance.now();
+    requestAnimationFrame(count);
+    setTimeout(() => land(LAND_MS), COUNT_MS);
+  }).catch(() => leave());
   addEventListener('resize', size);
 
-  const stopCount = onDots((n, of) => {
-    fraction = n / of;
-    count.textContent = fmt.format(n);
-    send();
-  });
-
-  // ---- the live heart takes over: the dither fades under its dots
-  function handOver() {
-    if (isLive) return;
-    isLive = true; send();
-    canvas!.style.opacity = '0';
-    setTimeout(() => {
-      worker.postMessage({ type: 'stop' });
-      worker.terminate();
-      delete canvas!.dataset.on;
-      removeEventListener('resize', size);
-    }, 700);
-    stopCount();
-    // a first visit's first live frames can stall (the GPU's shader cache is cold): the crossfade
-    // runs on the compositor and doesn't mind, the plate's move waits until they have passed
-    setTimeout(() => land(1100), 260);
-  }
-  if (live.hasAttribute('data-live')) handOver();
-  else new MutationObserver((_, mo) => { if (live.hasAttribute('data-live')) { mo.disconnect(); handOver(); } })
-    .observe(live, { attributes: true, attributeFilter: ['data-live'] });
-
-  // ---- the plate settles into the banner's layout
+  // ---- the plate settles into the banner's layout, uncovering the words and the header together
   function land(ms: number) {
     if (landed) return;
     landed = true;
@@ -128,17 +107,16 @@ export function startIntro() {
     try { sessionStorage.setItem('intro', '1'); } catch { /* private mode: it shows again next time */ }
     cover!.getAnimations().forEach((a) => a.cancel());
     ['wheel', 'touchstart', 'keydown', 'pointerdown', 'scroll'].forEach((t) => removeEventListener(t, leave));
+    removeEventListener('resize', size);
+    // the readout goes back to the live heart (which shows it when it runs)
+    bpm.textContent = '60 bpm';
+    if (bpmWasHidden && !stage!.querySelector('.heart-canvas[data-live]')) bpm.hidden = true;
+    // the dots give way to the poster (or the live heart) under them
+    canvas!.style.opacity = '0';
+    setTimeout(() => { worker.postMessage({ type: 'stop' }); worker.terminate(); delete canvas!.dataset.on; }, 450);
   }
   ['wheel', 'touchstart', 'keydown', 'pointerdown', 'scroll'].forEach((t) => addEventListener(t, leave, { passive: true }));
-  setTimeout(() => land(1100), Math.max(0, MAX_MS - performance.now()));
-  // back from another page with the screen half way: drop it
+  // back from another page with the intro half way: drop it
   addEventListener('pageshow', (e) => { if (e.persisted) finish(); });
-
-  failed = () => {
-    stopCount();
-    leave();
-    canvas.style.opacity = '0';
-    setTimeout(() => { worker.terminate(); delete canvas.dataset.on; }, 700);
-    loader.hidden = true;
-  };
+  failed = () => leave();
 }

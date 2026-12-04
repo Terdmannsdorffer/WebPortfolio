@@ -2,8 +2,7 @@
 import { startIntro } from './intro';
 import { color } from '../lib/colors';
 
-// on a first visit, the loading screen (if the inline script in the page chose to show it) starts
-// the heart's download now and develops the heart while it arrives
+// on a first visit, the intro (if the inline script in the page chose to show it): 1.6 s of dots
 startIntro();
 
 console.info(
