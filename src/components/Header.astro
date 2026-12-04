@@ -16,7 +16,35 @@ const here = (p: string) => (path === p || path.startsWith(p) ? 'page' : undefin
       <li><a href="/about/#cv">CV</a></li>
     </ul>
   </nav>
+  <button type="button" class="text-button menu-open" aria-haspopup="dialog" hidden>Menu</button>
+  <!-- v3, M8: on phones the links live in a full-screen plate, large and at the bottom, in thumb's reach -->
+  <dialog class="site-menu" aria-label="Menu">
+    <p class="menu-brand" translate="no">Tomás Erdmannsdörffer</p>
+    <ul>
+      <li><a class="display" href="/" aria-current={path === '/' ? 'page' : undefined}>Home</a></li>
+      <li><a class="display" href="/work/" aria-current={here('/work/')}>Work</a></li>
+      <li><a class="display" href="/lab/" aria-current={here('/lab/')}>Lab</a></li>
+      <li><a class="display" href="/about/" aria-current={here('/about/')}>About</a></li>
+      <li><a class="display" href="/about/#cv">CV</a></li>
+    </ul>
+    <button type="button" class="text-button menu-close">Close</button>
+  </dialog>
 </header>
+
+<script>
+  // v3, M8: with JavaScript, phones get the Menu button and the dialog instead of the wrapped links
+  for (const h of document.querySelectorAll<HTMLElement>('.site-header')) {
+    const open = h.querySelector<HTMLButtonElement>('.menu-open'), dlg = h.querySelector<HTMLDialogElement>('.site-menu');
+    if (!open || !dlg || typeof dlg.showModal !== 'function') continue;
+    h.classList.add('has-menu');
+    open.hidden = false;
+    open.addEventListener('click', () => { dlg.showModal(); document.documentElement.classList.add('menu-on'); });
+    dlg.querySelector('.menu-close')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('close', () => { document.documentElement.classList.remove('menu-on'); open.focus(); });
+    for (const a of dlg.querySelectorAll('a')) a.addEventListener('click', () => dlg.close());   // same-page anchors
+    matchMedia('(min-width: 768px)').addEventListener('change', (e) => { if (e.matches && dlg.open) dlg.close(); });
+  }
+</script>
 
 <script>
   // v3, M6.3: on hover or keyboard focus the name loosens into dots (sampled from the text as it
@@ -95,4 +123,26 @@ const here = (p: string) => (path === p || path.startsWith(p) ? 'page' : undefin
   .site-header .brand .brand-dots { position: absolute; left: -14px; top: -14px; max-width: none; pointer-events: none; }
   .site-header .brand.loose .brand-text { visibility: hidden; }
   .site-header .brand:not(.loose) .brand-dots { visibility: hidden; }
+
+  /* v3, M8: the phone menu */
+  .site-header .menu-open { display: none; }
+  @media (max-width: 767px) {
+    .site-header.has-menu { flex-direction: row; align-items: baseline; }
+    .site-header.has-menu nav { display: none; }
+    .site-header.has-menu .menu-open { display: inline; }
+  }
+  .site-menu {
+    position: fixed; inset: 0; inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none;
+    margin: 0; border: 0; padding: var(--space-l) var(--edge) var(--space-xl);
+    background: var(--plate); color: var(--ice);
+  }
+  .site-menu[open] { display: flex; flex-direction: column; }
+  .site-menu::backdrop { background: var(--plate); }
+  .site-menu .menu-brand { font-size: var(--step-m1); font-weight: 500; }
+  .site-menu ul { margin-top: auto; display: flex; flex-direction: column; }
+  .site-menu a.display { display: block; inline-size: fit-content; font-size: clamp(56px, 16vw, 96px); line-height: 1.05; padding-block: 0.08em; color: var(--ice); text-decoration: none; }
+  .site-menu a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.12em; }
+  .site-menu .menu-close { align-self: flex-start; margin-top: var(--space-l); color: var(--ice); font-size: var(--step-1); }
+  .site-menu :focus-visible { outline-color: var(--ice); }
+  :global(html.menu-on) { overflow: hidden; }
 </style>

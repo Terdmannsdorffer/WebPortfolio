@@ -340,8 +340,8 @@ const jsonLd = {
   :global(html[data-capture]) .chapters { display: none; }
   /* phones: the words run to 16 px from the edge, so the marker hugs the edge and stays smaller */
   @media (max-width: 767px) {
-    .chapters { right: -4px; }
-    .chapters a { block-size: 20px; }
+    .chapters { right: -8px; }
+    .chapters a { block-size: 44px; inline-size: 32px; }   /* 44 px to the finger (M8) */
     .chapters a[aria-current]::before { inline-size: 9px; block-size: 9px; }
   }
 

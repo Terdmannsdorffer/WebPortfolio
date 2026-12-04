@@ -189,3 +189,13 @@
 .demo-page .instrument math { color: var(--ice); }
 
 @media (prefers-reduced-motion: reduce) { .demo-page * { animation: none !important; } }
+
+/* v3, M8: on phones and touch screens the sliders and selects are 44 px tall to the finger */
+@media (max-width: 1023px), (pointer: coarse) {
+  .demo-page input[type='range'], .demo-page .instrument input[type='range'] { box-sizing: content-box; padding-block: 21px; background-clip: content-box; }   /* the line stays 2 px */
+  .demo-page select { min-block-size: 44px; }
+}
+/* phones: a display equation wider than the column scrolls sideways rather than being cut off */
+@media (max-width: 767px) {
+  .demo-page math[display="block"] { font-size: 1em; max-inline-size: 100%; overflow-x: auto; overflow-y: hidden; padding-block: 0.2em; }
+}

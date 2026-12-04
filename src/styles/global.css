@@ -199,6 +199,21 @@ img[data-wait] {
   .band-strip { --strip-h: 18px; }
 }
 
+/* v3, M8: on phones, tablets and touch screens every control has a 44 px hit area. An invisible
+   ::after carries it, so the layout and the dotted hover line stay where they are. Links inside
+   running text are exempt (they are text, and WCAG exempts them). */
+@media (max-width: 1023px), (pointer: coarse) {
+  .site-header a, .text-button, .button, .links a, .back a, .download a, .contact a, .menu-close, p > a:only-child {
+    position: relative;
+  }
+  .site-header a::after, .text-button::after, .button::after, .links a::after, .back a::after, .download a::after,
+  .contact a::after, p > a:only-child::after {
+    content: ''; position: absolute;
+    top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px));
+    left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px));
+  }
+}
+
 /* ---------- header ---------- */
 .site-header {
   display: flex;

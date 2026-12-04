@@ -72,7 +72,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M7.4 About
 
 ## M8: Mobile pass
-- [ ] M8 Mobile pass
+- [x] M8 Mobile pass
 
 ## M9: QA and report
 - [ ] M9 QA report
