@@ -69,7 +69,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M7.2 Carbopol rebuild
 - [ ] M7.3 WarpPINN-Fiber page
   BLOCKED: Tomás, 2026-12-03: no WarpPINN yet.
-- [ ] M7.4 About
+- [x] M7.4 About
 
 ## M8: Mobile pass
 - [ ] M8 Mobile pass

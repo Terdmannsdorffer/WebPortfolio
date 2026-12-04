@@ -40,12 +40,52 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
         <li><p class="when muted readout">Jan to Feb 2025</p><div><h3>DevOps intern</h3><p class="where">Citi, Chile Tech Center</p><p>Kept three legacy applications running and reworked the production CI/CD pipeline so deployments took less time and fewer steps.</p></div></li>
         <li><p class="when muted readout">2024 to 2025</p><div><h3>Undergraduate thesis</h3><p class="where">Universidad de los Andes</p><p>Distillation, pruning and quantization of PINN surrogates of Carbopol flow. <a href={`/work/${work[0].id}/`}>The case study</a></p></div></li>
         <li><p class="when muted readout">Sep 2024</p><div><h3>Turbo Files</h3><p class="where">In production at a mining company</p><p>Fault-tolerant transfer of large files in Django: files travel as fragments, so a flaky connection doesn't kill the transfer.</p></div></li>
-        <li><p class="when muted readout">2023 to 2024</p><div><h3>Teaching assistant, six courses</h3><p class="where">Universidad de los Andes, computer science</p></div></li>
         <li><p class="when muted readout">Dec 2023 to Feb 2024</p><div><h3>AI research intern</h3><p class="where">Falabella Retail</p><p>A prototype that writes product descriptions, which the team kept developing after the internship.</p></div></li>
         <li><p class="when muted readout">2020 to 2025</p><div><h3>BSc in Computer Science engineering</h3><p class="where">Universidad de los Andes, minor in innovation</p></div></li>
       </ol>
       <p class="tools"><strong>Day to day:</strong> Python, PyTorch, JAX, CUDA; HuggingFace and TensorFlow when a project lives there. <strong>Also:</strong> JavaScript, C and C++, SQL, Django, React, Docker, AWS, Linux.</p>
-      <p class="download"><a href="/cv.pdf">Download the CV (PDF, 84 KB)</a></p>
+    </section>
+
+    <!-- v3, M7.4: papers and code (only what is public), then teaching, then the CV -->
+    <section class="code wrap grid" id="code" aria-labelledby="code-title">
+      <h2 id="code-title" class="heading">Papers and code.</h2>
+      <ul class="entries">
+        <li>
+          <p class="when muted readout">2025</p>
+          <div>
+            <h3>Smaller PINNs for Carbopol flow</h3>
+            <p class="where">Undergraduate thesis, Universidad de los Andes</p>
+            <p>A physics-informed network for a yield-stress gel, compressed by distillation, pruning and quantization, and checked against PIV measurements.</p>
+            <p class="links"><a href={`/work/${work[0].id}/`}>The case study</a> <a href="https://github.com/Terdmannsdorffer/PINN_Compression">Compression code</a> <a href="https://github.com/Terdmannsdorffer/Carbopol_PINN">The base network</a></p>
+          </div>
+        </li>
+        <li>
+          <p class="when muted readout">2026</p>
+          <div>
+            <h3>LVAD speed control with noisy reward machines</h3>
+            <p class="where">Course project, IIC3675, PUC Chile</p>
+            <p>A failing left ventricle with an assist pump (the 0-D model of Simaan et al. 2009) reimplemented in JAX, as an environment where a controller sets the pump's speed beat by beat, rewarded through a reward machine.</p>
+            <p class="links"><a href="https://github.com/Terdmannsdorffer/lvad-rm">The code</a></p>
+          </div>
+        </li>
+        <li>
+          <p class="when muted readout">2026</p>
+          <div>
+            <h3>This site</h3>
+            <p class="where">Astro and WebGPU</p>
+            <p>The heart, the story and the five demos in the Lab, all of it running in the browser.</p>
+            <p class="links"><a href="https://github.com/Terdmannsdorffer/WebPortfolio">The code</a></p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="teaching wrap grid" id="teaching" aria-labelledby="teaching-title">
+      <h2 id="teaching-title" class="heading">Teaching.</h2>
+      <div class="entries">
+        <p class="t-lead">Teaching assistant at Universidad de los Andes, 2023 to 2024, in six computer science courses: Operating Systems, Low-Level Programming, Mobile Applications, Web Technologies, Automata and Computability, and Programming. About 30 students a semester.</p>
+        <p class="download"><a href="/cv.pdf">Download the CV (PDF, 84 KB)</a></p>
+      </div>
     </section>
   </div>
   <Contact compact />
@@ -60,7 +100,15 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
   .reading { padding-block: clamp(40px, 7vw, 112px); }
   .reading :is(h1, h2) { font-size: var(--step-4); }
   .about { row-gap: var(--space-xl); }
-  .cv { margin-top: clamp(72px, 11vw, 176px); row-gap: var(--space-xl); }
+  .cv, .code, .teaching { margin-top: clamp(72px, 11vw, 176px); row-gap: var(--space-xl); }
+  .code h2, .teaching h2 { grid-column: 1 / span 3; }
+  .entries { grid-column: 4 / span 8; }
+  .entries li { display: grid; grid-template-columns: 11rem 1fr; gap: var(--gutter); padding-block: var(--space-m); }
+  .entries h3 { font-size: var(--step-0); font-weight: 600; }
+  .entries .where { color: var(--muted); }
+  .entries .where + p { margin-top: var(--space-2xs); max-width: 60ch; }
+  .entries .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: var(--space-2xs); }
+  .t-lead { max-width: 60ch; }
   .population { margin-top: clamp(72px, 11vw, 176px); }
   .pop-frame { grid-column: 4 / span 8; position: relative; }
   .pop-frame video { display: block; inline-size: 100%; block-size: auto; }
@@ -78,11 +126,11 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
   .cv-list .where { color: var(--muted); }
   .cv-list .where + p { margin-top: var(--space-2xs); max-width: 60ch; }
   .when { font-size: var(--step-m1); padding-top: 0.2em; }
-  .tools, .download { grid-column: 4 / span 8; }
+  .tools { grid-column: 4 / span 8; }
   .tools { margin-top: var(--space-l); max-width: 66ch; }
   .download { margin-top: var(--space-m); }
   @media (max-width: 1023px) {
-    .about h1, .cv h2, .letter, .cv-list, .tools, .download, .pop-frame { grid-column: 1 / -1; }
+    .about h1, .cv h2, .letter, .cv-list, .tools, .pop-frame, .code h2, .teaching h2, .entries { grid-column: 1 / -1; }
   }
   /* v3, M6.6: printed, About is a one-page letter and CV: ink on white, no nav, plates, band or
      loop; links print their address */
@@ -92,15 +140,16 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
     .reading { padding-block: 0; }
     .cv { margin-top: 2rem; break-before: auto; }
     .cv-list li { break-inside: avoid; padding-block: 0.4rem; }
-    .about h1, .cv h2, .letter, .cv-list, .tools, .download { grid-column: 1 / -1; }
+    .about h1, .cv h2, .letter, .cv-list, .tools, .entries, .code h2, .teaching h2 { grid-column: 1 / -1; }
     .reading :is(h1, h2) { font-size: 2rem; }
     .reading a { color: var(--ink); background-image: none; text-decoration: underline; }
     .reading a[href^="/"]::after { content: " (tdorffer.com" attr(href) ")"; font-size: 0.85em; }
+    .reading a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; overflow-wrap: anywhere; }
   }
   @media (max-width: 767px) {
     .reading :is(h1, h2) { font-size: var(--step-3); }
     .letter { grid-template-columns: 1fr; gap: var(--space-m); }
-    .cv-list li { grid-template-columns: 1fr; gap: var(--space-3xs); }
+    .cv-list li, .entries li { grid-template-columns: 1fr; gap: var(--space-3xs); }
     .pop-frame figcaption { position: static; inline-size: auto; padding: 0; margin-top: var(--space-2xs); color: var(--muted); }
   }
 </style>
