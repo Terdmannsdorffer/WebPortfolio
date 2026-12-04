@@ -963,7 +963,7 @@ export async function startHeart(host: HeartHost) {
     renderer.render(scene, camera);
     if (!drawn) {
       drawn = true;
-      canvas.dataset.live = ''; host.stage.dataset.live = ''; (window as any).__heartReady = true;
+      canvas.dataset.live = ''; host.stage.dataset.live = ''; (window as any).__heartReady = true; (window as any).__fieldReady = true;
       // the story's data waits until the hero has drawn and the page is idle again
       const go = () => loadStory().catch((e) => console.warn('The live scenes are unavailable; their posters stay.', e));
       'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 3000 }) : setTimeout(go, 1200);

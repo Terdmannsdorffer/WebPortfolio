@@ -6,7 +6,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check:anti": "node tools/check_anti_patterns.mjs"
+    "check:anti": "node tools/check_anti_patterns.mjs",
+    "qa:screens": "node scripts/qa-screens.mjs",
+    "lint:design": "node scripts/lint-design.mjs",
+    "budget": "node scripts/budget.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

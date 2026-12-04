@@ -6,7 +6,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M0.1 Progress files
 - [x] M0.2 Inventory
 - [x] M0.3 Tools
-- [ ] M0.4 QA scripts
+- [x] M0.4 QA scripts
 - [ ] M0.5 Baseline
 - [ ] CHECKPOINT A
 
