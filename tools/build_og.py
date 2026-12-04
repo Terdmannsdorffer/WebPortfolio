@@ -110,7 +110,7 @@ make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% s
      art="drain-mobile.avif", fit="cover")
 DEMOS = {"pinn-playground": ("PINN Playground", "pinn-mobile.avif", "contain"),
          "rag-scientific-ml": ("Ask Research", "demos/rag-mobile.avif", "contain"),
-         "fno-vs-solver": ("FNO vs. Solver", "demos/fno-mobile.avif", "cover"),
+         "fno-vs-solver": ("Operator vs. Solver", "demos/fno-mobile.avif", "cover"),
          "fluid-playground": ("Fluid Playground", "demos/fluid-mobile.avif", "cover"),
          "optimizer-race": ("Optimizer Race", "demos/optim-mobile.avif", "cover")}
 for slug, (title, art, fit) in DEMOS.items():

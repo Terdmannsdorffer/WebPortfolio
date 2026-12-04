@@ -111,7 +111,7 @@ function makeRag(canvas: HTMLCanvasElement): Demo {
   };
 }
 
-/* ================= FNO vs. Solver ================= */
+/* ================= Operator vs. Solver ================= */
 function makeFno(canvas: HTMLCanvasElement): Demo {
   const ctx = canvas.getContext('2d')!;
   const setLabels = labelLayer(canvas);
