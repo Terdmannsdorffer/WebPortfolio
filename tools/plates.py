@@ -3,6 +3,7 @@
   python tools/plates.py sections      short-axis sections of the average heart, as SVG
   python tools/plates.py population    the 19 CT hearts in a 5x4 grid (from captured frames)
   python tools/plates.py modes         modes 1 and 2 at -2 SD, the average, +2 SD (from captured frames)
+  python tools/plates.py web           both again without words, smaller, for the site (its captions are HTML)
 
 The hearts themselves are drawn by the site (capture mode, scripts/capture.mjs, with
 --mesh <id> --ground paper: ink dots on paper); this script lays the frames out and writes the
@@ -189,7 +190,8 @@ def grid(names, cols, rows, cell, labels, caption, out_name, frame_count, fps=24
         for i, s in enumerate(seqs):
             x, y = (i % cols) * cell, (i // cols) * cell
             img.paste(Image.open(s[k]).convert("RGB").resize((cell, cell), Image.LANCZOS), (x, y))
-            d.text((x + 12, y + cell - label_px - 12), labels[i], font=font, fill=muted)
+            if labels:
+                d.text((x + 12, y + cell - label_px - 12), labels[i], font=font, fill=muted)
         if caption:
             i = len(seqs)
             x, y = (i % cols) * cell + 16, (i // cols) * cell + 16
@@ -235,8 +237,30 @@ def population(frames=96):
 
 def modes(frames=96):
     names = ["mode1-2SD", "average", "mode1+2SD", "mode2-2SD", "average", "mode2+2SD"]
-    labels = ["Mode 1, -2 SD", "Average", "Mode 1, +2 SD", "Mode 2, -2 SD", "Average", "Mode 2, +2 SD"]
+    labels = ["Mode 1, −2 SD", "Average", "Mode 1, +2 SD", "Mode 2, −2 SD", "Average", "Mode 2, +2 SD"]
     grid([f"atlas-{n}" for n in names], 3, 2, 360, labels, "", "modes", frames)
+
+
+def web():
+    """The site's versions: no words in the picture (at screen size they'd be too small to read;
+    the page says them in HTML), scaled to the width they are shown at."""
+    grid([f"atlas-ct{i}" for i in CT], 5, 4, 360, None, "", "population-web", 96)
+    names = ["mode1-2SD", "average", "mode1+2SD", "mode2-2SD", "average", "mode2+2SD"]
+    grid([f"atlas-{n}" for n in names], 3, 2, 360, None, "", "modes-web", 96)
+    import subprocess
+    for name, w in (("population-web", 1400), ("modes-web", 720)):
+        tmp = FRAMES / f"_{name}"
+        for crf in (28, 30, 32, 34):
+            mp4 = OUT / f"{name}.mp4"
+            subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-framerate", "24", "-i", str(tmp / "%04d.png"),
+                            "-vf", f"scale={w}:-2:flags=lanczos", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf),
+                            "-preset", "slow", "-movflags", "+faststart", "-an", str(mp4)], check=True)
+            if mp4.stat().st_size <= (700e3 if w > 1000 else 160e3):
+                break
+        subprocess.run(["node", "-e", f"require('sharp')('{(tmp / '0001.png').as_posix()}').resize({w}).avif({{quality:55}})"
+                        f".toFile('{(OUT / f'{name}.avif').as_posix()}')"], check=True, cwd=ROOT)
+        (OUT / f"{name}.png").unlink(missing_ok=True)
+        print(mp4.relative_to(ROOT), round(mp4.stat().st_size / 1024), "KB, crf", crf)
 
 
 if __name__ == "__main__":
@@ -247,5 +271,7 @@ if __name__ == "__main__":
         population()
     elif cmd == "modes":
         modes()
+    elif cmd == "web":
+        web()
     else:
         sys.exit(__doc__)

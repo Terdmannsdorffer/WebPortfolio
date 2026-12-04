@@ -22,6 +22,16 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
       </div>
     </section>
 
+    <!-- v3, M5.4: the population plate, the 19 CT hearts the shape model was built from (case 20 was left out of it) -->
+    <figure class="population wrap grid">
+      <div class="pop-frame">
+        <video data-loop data-src="/media/plates/population-web.mp4" poster="/media/plates/population-web.avif" width="1400" height="1120"
+          muted loop playsinline preload="none"
+          aria-label="Nineteen adult hearts from CT scans in a grid of five by four, each drawn in ink dots on paper at the same scale and view, turning slowly. They differ in size, in the angle of the ventricles and in the great vessels at the top."></video>
+        <figcaption class="caption">The 19 hearts behind the average. CT cohort, Rodero et al. 2021, CC BY 4.0.</figcaption>
+      </div>
+    </figure>
+
     <section class="cv wrap grid" id="cv" aria-labelledby="cv-title">
       <h2 id="cv-title" class="heading">Where I've been.</h2>
       <ol class="cv-list">
@@ -42,11 +52,20 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
   <Band slot="after" />
 </Base>
 
+<script>
+  import '../scripts/loops';
+</script>
+
 <style>
   .reading { padding-block: clamp(40px, 7vw, 112px); }
   .reading :is(h1, h2) { font-size: var(--step-4); }
   .about { row-gap: var(--space-xl); }
   .cv { margin-top: clamp(72px, 11vw, 176px); row-gap: var(--space-xl); }
+  .population { margin-top: clamp(72px, 11vw, 176px); }
+  .pop-frame { grid-column: 4 / span 8; position: relative; }
+  .pop-frame video { display: block; inline-size: 100%; block-size: auto; }
+  /* the grid's twentieth cell is left empty for the caption, as on the print plate */
+  .pop-frame figcaption { position: absolute; left: 80%; top: 75%; inline-size: 20%; padding: 0.75rem; color: var(--ink); }
   .about h1, .cv h2 { grid-column: 1 / span 3; }
   .letter { grid-column: 4 / span 7; display: grid; grid-template-columns: 64px 1fr; gap: var(--space-xl); align-items: start; }
   .avatar { border-radius: 0; }
@@ -63,11 +82,12 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
   .tools { margin-top: var(--space-l); max-width: 66ch; }
   .download { margin-top: var(--space-m); }
   @media (max-width: 1023px) {
-    .about h1, .cv h2, .letter, .cv-list, .tools, .download { grid-column: 1 / -1; }
+    .about h1, .cv h2, .letter, .cv-list, .tools, .download, .pop-frame { grid-column: 1 / -1; }
   }
   @media (max-width: 767px) {
     .reading :is(h1, h2) { font-size: var(--step-3); }
     .letter { grid-template-columns: 1fr; gap: var(--space-m); }
     .cv-list li { grid-template-columns: 1fr; gap: var(--space-3xs); }
+    .pop-frame figcaption { position: static; inline-size: auto; padding: 0; margin-top: var(--space-2xs); color: var(--muted); }
   }
 </style>
