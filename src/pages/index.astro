@@ -149,16 +149,6 @@ const jsonLd = {
               </div>
             </div>
           ))}
-
-          <div class="hud-helix" aria-hidden="true">
-            <p class="hud-label">Helix angle</p>
-            <p class="helix-value readout">{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
-            <div class="gauge">
-              <span>Outside</span>
-              <span class="track"><i></i></span>
-              <span>Inside</span>
-            </div>
-          </div>
         </div>
 
         <div class="plate text-plate stage-chrome">
@@ -200,6 +190,15 @@ const jsonLd = {
           <h2 id="fibres-title" class="display">−60° outside, +80° inside.</h2>
           <p>Through the thickness of the wall, the fibres turn by about 140 degrees. These trails follow the fibre field that comes with this mesh, the same one a simulation of it would use. My MSc at PUC Chile, with Francisco Sahli, models these fibres with physics-informed networks.</p>
           <p class="caption comb-hint">Run the pointer through the trails: they comb flat and spring back.</p>
+          <div class="hud-helix" aria-hidden="true">
+            <p class="hud-label">Helix angle</p>
+            <p class="helix-value readout">{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
+            <div class="gauge">
+              <span>Outside</span>
+              <span class="track"><i></i></span>
+              <span>Inside</span>
+            </div>
+          </div>
           <div class="helix fallback-only" aria-label={`Helix angle at this depth: ${helix > 0 ? '+' : ''}${helix} degrees`}>
             <p class="helix-label">Helix angle</p>
             <p class="helix-value readout">{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
@@ -537,10 +536,10 @@ const jsonLd = {
       .layer-demo[data-active] canvas { pointer-events: auto; }
       .layer-fluid canvas { touch-action: pan-y; cursor: crosshair; }
 
+      /* in the text column, under the paragraph: no backing, so it cuts nothing out of the fibres */
       .hud-helix {
-        display: block; position: absolute; right: var(--edge); bottom: 8svh; z-index: 6;
-        color: var(--ice); width: min(26rem, 40%);
-        background: var(--plate); padding: 14px 18px 16px; margin: -14px -18px;   /* a knock-out: the dots stop under the readout */
+        display: block; position: static; margin-top: var(--space-l);
+        color: var(--ice); width: 100%; max-width: 26rem; background: transparent;
       }
       .hud-helix .track { flex: 1; height: 2px; background: var(--halftone); position: relative; }
       .hud-helix .track i {
@@ -610,7 +609,6 @@ const jsonLd = {
         .beat-demo { padding-top: 30svh; }
         [data-beat="dive"] .beat-text { padding-top: 18px; }
         [data-beat="dive"] { padding-top: 40svh; }
-        .hud-helix { top: 46svh; bottom: auto; }
       }
       @media (max-width: 767px) {
         .stage { --hdr: 4.9rem; --band: min(78px, 10svh); --need: 340px; --hh-max: 39svh; }
@@ -625,7 +623,6 @@ const jsonLd = {
         .art img { object-position: 50% 60%; }
         .beat-text { top: 54svh; }
         .beat-intro .beat-text { top: 54svh; }
-        .hud-helix { top: 40svh; bottom: auto; left: var(--edge); right: var(--edge); width: auto; margin: 0; }
         .engraving { display: none; }
       }
       /* a short screen with the plates stacked: the header right above already carries the name,

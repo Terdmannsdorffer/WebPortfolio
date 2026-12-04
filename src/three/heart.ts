@@ -941,7 +941,7 @@ export async function startHeart(host: HeartHost) {
 
   // ---------------------------------------------------------------- the text the dots make room for
   const storyEl = host.stage.closest<HTMLElement>('#story');
-  const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene .beat-text, .hud-helix')] : [];
+  const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene .beat-text')] : [];
   function knockOut(on: boolean) {
     let k = 0;
     if (on) {
@@ -950,7 +950,6 @@ export async function startHeart(host: HeartHost) {
         if (k >= uKO.length) break;
         const r = el.getBoundingClientRect();
         if (r.bottom < 0 || r.top > c.height || r.width === 0) continue;
-        if (el.classList.contains('hud-helix') && getComputedStyle(el).visibility === 'hidden') continue;
         uKO[k++].value.set(r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top);
       }
     }
