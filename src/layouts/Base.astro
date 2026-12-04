@@ -20,6 +20,16 @@ const {
   preloads = [], jsonLd, page = 'page', header = true,
 } = Astro.props;
 const site = 'https://tdorffer.com';
+// v3, M4.2: the field's state on this page (heart, work:<slug>, lab, lab:<slug>, portrait, idle),
+// declared for the field to read on arrival. Pages are separate loads (native cross-document
+// view transitions, M4.3), so nothing persists between them; the states other than the heart get
+// their figures in M5 and M7.
+const seg = path.split('/').filter(Boolean);
+const fieldState = page === 'home' ? 'heart'
+  : seg[0] === 'work' && seg[1] ? `work:${seg[1]}`
+  : seg[0] === 'lab' ? (seg[1] ? `lab:${seg[1]}` : 'lab')
+  : seg[0] === 'about' ? 'portrait'
+  : 'idle';
 const canonical = new URL(path, site).href;
 const og = new URL(ogImage, site).href;
 ---
@@ -30,6 +40,7 @@ const og = new URL(ogImage, site).href;
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
+<meta name="field-state" content={fieldState}>
 <link rel="canonical" href={canonical}>
 <meta name="theme-color" content={colors.mist}>
 <meta property="og:type" content="website">
