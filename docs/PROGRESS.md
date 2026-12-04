@@ -8,7 +8,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M0.3 Tools
 - [x] M0.4 QA scripts
 - [x] M0.5 Baseline
-- [ ] CHECKPOINT A
+- [x] CHECKPOINT A (answered 2026-12-03)
 
 ## M1: Fix the defects from review 2
 - [ ] M1.1 Canvas edges
@@ -28,7 +28,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [ ] M2.4 Rename Ask Research
 - [ ] M2.5 Demos intro claim
 - [ ] M2.6 Heading voice and availability
-- [ ] M2.7 Carbopol metric (waits on question 1)
+- [ ] M2.7 Carbopol metric (answered: thesis)
 
 ## M3: Night ground and depth
 - [ ] M3.1 Tokens
@@ -68,6 +68,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [ ] M7.1 Case study template
 - [ ] M7.2 Carbopol rebuild
 - [ ] M7.3 WarpPINN-Fiber page
+  BLOCKED: Tomás, 2026-12-03: no WarpPINN yet.
 - [ ] M7.4 About
 
 ## M8: Mobile pass
@@ -79,7 +80,28 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 
 ## Questions for Tomás
 
-Ask at the next checkpoint.
+### Answers (CHECKPOINT A, 2026-12-03)
+
+- WarpPINN-Fiber: not yet. Nothing about it on the site, no WarpPINN data. M7.3 stays BLOCKED; the M5.4 short-axis sections go elsewhere or wait.
+- Poster-moment font: approved. Rebuild the Archivo subset to reach wdth 125 / wght 850.
+- 1 and 6, Carbopol: the thesis is in `data-raw/memoria/` (LaTeX and figures; results in chapter 4, table "Análisis comparativo de métricas de modelos comprimidos"). Raw data and code: `C:\Users\Usuario\Desktop\Uandes\PINNs\CLON VERSION FINAL\Pinn intento 300\PINN_basica`. Use whatever is useful.
+- 2, Graz / WarpPINN: no data, nothing public.
+- 3, Portrait: `media/raw/portrait.jpg` (moved there from `docs/portsto.jpg`).
+- 4, Process material: not yet.
+- 5, Papers: none. Check his GitHub; anything except WarpPINN may be used (an LVAD project, for example).
+- 7, ffmpeg: permission given (written as "5", read as question 7).
+- 8, Tiny language models: no Work page.
+
+### Carbopol facts from the thesis (chapter 4 table, chapter 5)
+- Metrics are agreement with PIV measurements: "global" (mean of per-component and magnitude accuracy), "directional" (cosine similarity), "magnitude". No relative L2 is reported. The base model's RMSE is 0.001291 m/s (u) and 0.000772 m/s (v), about 75% and 58% relative.
+- Original: global 37.72%, directional 84.53%, magnitude 38.35%; about 98,560 parameters (5 hidden layers of 128); 320 µs per 1000 predictions on an RTX 3090. Curriculum learning took global accuracy from 2.6% (stage 1) to 37.72%.
+- Chosen method, distillation. Student 25%: 91.56% smaller (11.85x), global 20.22, directional 85.14, magnitude 29.23, 165 µs. Student 10%: 96.66% smaller (29.89x), global 19.76, directional 85.73, 172 µs.
+- 8-bit quantization: 75.16% smaller (4.03x), global 38.61, directional 87.27.
+- What didn't work: structured pruning collapsed at 30% (global 0.00); magnitude pruning at 50% fell to 15.06 global. Random pruning at 10% scored best (42.71) but isn't reproducible.
+- The site's current claim ("90% smaller, keeps about 90% of the velocity accuracy") holds for direction only; overall agreement drops from 37.7% to 20.2%. M2.7 rewrites it.
+- The table's sizes in "MB" (378.93 for the original) can't be right for ~98.6k float32 parameters (~0.39 MB); probably KB. Use ratios on the site, not sizes.
+
+### Original questions
 
 1. Carbopol: baseline and compressed relative L2 error on velocity, parameter counts, results per method (distillation, pruning, quantization), and one thing that did not work.
 2. WarpPINN / Graz: what can be shown publicly (figures, numbers, code, preprint)? Is the motion data publishable?
