@@ -61,7 +61,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M6.2 Hovers
 - [x] M6.3 Logo hover
 - [x] M6.4 Chapter marker
-- [ ] M6.5 Small touches
+- [x] M6.5 Small touches
 - [ ] M6.6 Craft details
 
 ## M7: Content pages
