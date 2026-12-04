@@ -2,13 +2,18 @@
 # redirects as pages, for hosts that ignore this file)
 /projects/pinn-playground/* /lab/pinn-playground/ 301
 /projects/pinn-playground /lab/pinn-playground/ 301
+/projects/pinn-playground/ /lab/pinn-playground/ 301
 /projects/rag-scientific-ml/* /lab/ask-the-papers/ 301
 /projects/rag-scientific-ml /lab/ask-the-papers/ 301
+/projects/rag-scientific-ml/ /lab/ask-the-papers/ 301
 /projects/fno-vs-solver/* /lab/operator-vs-solver/ 301
 /projects/fno-vs-solver /lab/operator-vs-solver/ 301
+/projects/fno-vs-solver/ /lab/operator-vs-solver/ 301
 /projects/fluid-playground/* /lab/fluid-playground/ 301
 /projects/fluid-playground /lab/fluid-playground/ 301
+/projects/fluid-playground/ /lab/fluid-playground/ 301
 /projects/optimizer-race/* /lab/optimizer-race/ 301
 /projects/optimizer-race /lab/optimizer-race/ 301
-/projects/* /lab/ 301
+/projects/optimizer-race/ /lab/optimizer-race/ 301
 /projects /lab/ 301
+/projects/ /lab/ 301
