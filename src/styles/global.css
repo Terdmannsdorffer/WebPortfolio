@@ -93,6 +93,23 @@ a.card-link { background-image: none; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .plate :focus-visible, .on-plate :focus-visible { outline-color: var(--ice); }
 
+/* v3, M6.6: selection in the brand's pair, Ice on Plate; on a plate it turns over */
+::selection { background: var(--plate); color: var(--ice); }
+.plate ::selection, .on-plate ::selection { background: var(--ice); color: var(--plate); }
+
+/* v3, M6.6: an image still loading shows a field of small dots drifting along the diagonal
+   (scripts/placeholders.ts marks it); they stop under reduced motion */
+img[data-wait] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='1.1' fill='%235B6B99' fill-opacity='.5'/%3E%3C/svg%3E");
+  background-size: 8px 8px;
+  animation: wait-drift 1.6s linear infinite;
+}
+.plate img[data-wait], .on-plate img[data-wait] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='1.1' fill='%23C9D1ED' fill-opacity='.6'/%3E%3C/svg%3E");
+}
+@keyframes wait-drift { to { background-position: 8px 8px; } }
+@media (prefers-reduced-motion: reduce) { img[data-wait] { animation: none; } }
+
 .button {
   display: inline-flex;
   align-items: center;

@@ -20,7 +20,7 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
         {plates.map(({ d, size }, i) => (
           <li class={size} data-id={d.id}>
             <a class="card-link" href={labHref(d)} aria-label={d.cta}>
-              <span class="pic"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+              <span class="pic on-plate"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
                 <video data-src={`/media/loops/${d.id}.mp4`} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span>
               <span class="t">{d.title}</span>
             </a>

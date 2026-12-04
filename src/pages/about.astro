@@ -84,6 +84,19 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
   @media (max-width: 1023px) {
     .about h1, .cv h2, .letter, .cv-list, .tools, .download, .pop-frame { grid-column: 1 / -1; }
   }
+  /* v3, M6.6: printed, About is a one-page letter and CV: ink on white, no nav, plates, band or
+     loop; links print their address */
+  @media print {
+    :global(html), :global(body), .reading { background: #fff !important; color: var(--ink) !important; }
+    :global(.skip), :global(.site-header nav), :global(.contact), :global(.band-wrap), .population { display: none !important; }
+    .reading { padding-block: 0; }
+    .cv { margin-top: 2rem; break-before: auto; }
+    .cv-list li { break-inside: avoid; padding-block: 0.4rem; }
+    .about h1, .cv h2, .letter, .cv-list, .tools, .download { grid-column: 1 / -1; }
+    .reading :is(h1, h2) { font-size: 2rem; }
+    .reading a { color: var(--ink); background-image: none; text-decoration: underline; }
+    .reading a[href^="/"]::after { content: " (tdorffer.com" attr(href) ")"; font-size: 0.85em; }
+  }
   @media (max-width: 767px) {
     .reading :is(h1, h2) { font-size: var(--step-3); }
     .letter { grid-template-columns: 1fr; gap: var(--space-m); }
