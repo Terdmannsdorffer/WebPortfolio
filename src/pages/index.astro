@@ -331,7 +331,14 @@ const jsonLd = {
     background: var(--ch-dot); outline: 2px solid var(--ch-ring);     /* a ring of the ground keeps it clear of dot fields */
     transition: inline-size var(--t-fast) var(--e-fast), block-size var(--t-fast) var(--e-fast);
   }
-  .chapters { --ch-dot: var(--ice); --ch-ring: var(--plate); }
+  /* the static story (reduced motion, no scroll timelines) sits on Mist: Plate dots there; the
+     scroll story keeps its plate behind them */
+  .chapters { --ch-dot: var(--plate); --ch-ring: var(--mist); }
+  @supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
+    @media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
+      .chapters { --ch-dot: var(--ice); --ch-ring: var(--plate); }
+    }
+  }
   :global(#story:has(.stage[data-scenes])) .chapters { --ch-dot: var(--ground-ink); --ch-ring: var(--ground); }
   :global(#story:has(.stage)) .chapters[data-mist] { --ch-dot: var(--plate); --ch-ring: var(--mist); }
   .chapters a:hover::before { inline-size: 8px; block-size: 8px; }

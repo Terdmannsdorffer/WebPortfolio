@@ -38,7 +38,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M3.5 Poster numeral in the fibres scene
 - [x] M3.6 Residual accent
 - [x] M3.7 Story pacing (5 beats)
-- [ ] CHECKPOINT B
+- [x] CHECKPOINT B (he said continue; the 4.5-screen question is still open)
 
 ## M4: Pages, persistent field, page transitions
 - [x] M4.1 Routes
@@ -75,7 +75,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M8 Mobile pass
 
 ## M9: QA and report
-- [ ] M9 QA report
+- [x] M9 QA report
 - [ ] CHECKPOINT C
 
 ## Questions for Tomás

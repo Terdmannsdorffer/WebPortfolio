@@ -135,7 +135,7 @@ const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.
   /* v3, M6.6: printed, About is a one-page letter and CV: ink on white, no nav, plates, band or
      loop; links print their address */
   @media print {
-    :global(html), :global(body), .reading { background: #fff !important; color: var(--ink) !important; }
+    :global(html), :global(body), .reading { background: var(--paper) !important; color: var(--ink) !important; }
     :global(.skip), :global(.site-header nav), :global(.contact), :global(.band-wrap), .population { display: none !important; }
     .reading { padding-block: 0; }
     .cv { margin-top: 2rem; break-before: auto; }

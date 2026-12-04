@@ -9,7 +9,9 @@ document.addEventListener('visibilitychange', () => {
 
 const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-if (link && !still.matches) {
+// the beat starts once the page has loaded and gone idle: it must never cost the first paint
+const whenIdle = (f: () => void) => addEventListener('load', () => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : f()), 3000), { once: true });
+if (link && !still.matches) whenIdle(() => {
   const svg = link.href;
   const S = 64, k = S / 32;
   const cv = document.createElement('canvas');
@@ -18,11 +20,13 @@ if (link && !still.matches) {
   // [x, y, r] in the SVG's 32-unit box
   const DOTS = [[11, 12, 3.2], [21, 12, 3.2], [16, 19, 3], [16, 25, 1.6], [11, 18.5, 1.8], [21, 18.5, 1.8]];
   const cx = 16, cy = 17;
+  const tok = getComputedStyle(document.documentElement);
+  const plate = tok.getPropertyValue('--plate').trim(), ice = tok.getPropertyValue('--ice').trim();
   const draw = (c: number) => {                           // c: contraction, 0 at rest, 1 at peak
     g.clearRect(0, 0, S, S);
-    g.fillStyle = '#2950DB';                              // Plate, the SVG's rounded square
+    g.fillStyle = plate;                                  // the SVG's rounded square
     g.beginPath(); g.roundRect(0, 0, S, S, 7 * k); g.fill();
-    g.fillStyle = '#EEF2FF';                              // Ice dots
+    g.fillStyle = ice;                                    // its dots
     g.beginPath();
     for (const [x, y, r] of DOTS) {
       const s = 1 - 0.14 * c;                             // the heart draws in on itself...
@@ -30,17 +34,19 @@ if (link && !still.matches) {
       g.moveTo(px + pr, py); g.arc(px, py, pr, 0, Math.PI * 2);
     }
     g.fill();
-    link.href = cv.toDataURL('image/png');
   };
-  // one beat a second: contract over 120 ms, relax over 260 ms, rest
+  // one beat a second: contract over 120 ms, relax over 260 ms, rest. Eight frames are drawn once
+  // (canvas and PNG encoding are the costly part) and then only swapped.
   const curve = (t: number) => (t < 0.12 ? t / 0.12 : t < 0.38 ? 1 - (t - 0.12) / 0.26 : 0);
-  let resting = true;
+  const N = 8;
+  const frames = Array.from({ length: N }, (_, i) => { draw(i / (N - 1)); return cv.toDataURL('image/png'); });
+  let shown = -1;
   const tick = () => {
     if (still.matches) { link.href = svg; return; }      // switched to reduced motion: back to the still icon
     const c = curve((performance.now() / 1000) % 1);
-    if (c > 0 || !resting) draw(c);
-    resting = c === 0;
+    const i = Math.round(c * (N - 1));
+    if (i !== shown) { link.href = frames[i]; shown = i; }
     setTimeout(tick, c > 0 ? 50 : Math.max(16, (1 - ((performance.now() / 1000) % 1)) * 1000));
   };
   tick();
-}
+});
