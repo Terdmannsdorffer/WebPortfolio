@@ -169,6 +169,15 @@ function drawIdle(){
 }
 
 /* ============== THE RACE (both start simultaneously) ============== */
+// a frame of the race at most every 1/60 s: on a 240 Hz screen it was over before it could be
+// watched (the timings shown count computation only, never this wait)
+let lastFrame = 0;
+function nextFrame(){
+  return new Promise(r => requestAnimationFrame(function tick(now){
+    if(now - lastFrame >= 16){ lastFrame = now; r(); } else requestAnimationFrame(tick);
+  }));
+}
+
 async function runFD(ic){
   const { nu, Nx } = state;
   const ctx = fdC.getContext('2d');
@@ -194,7 +203,7 @@ async function runFD(ic){
     $('fd-time').textContent = (cur * realDt).toFixed(3);
     $('fd-wall').textContent = wall.toFixed(1);
     $('fd-prog').style.width = (cur / totalSteps * 100) + '%';
-    await new Promise(r => requestAnimationFrame(r));
+    await nextFrame();
   }
   $('fd-status').textContent = 'Done';
   $('fd-status').className = 'badge done';
@@ -206,7 +215,7 @@ async function runOp(ic){
   const ctx = opC.getContext('2d');
   $('op-status').textContent = 'Building';
   $('op-status').className = 'badge live';
-  await new Promise(r => requestAnimationFrame(r));
+  await nextFrame();
 
   const t0 = performance.now();
   const op = new BurgersOperator(ic, nu, K);
@@ -224,7 +233,7 @@ async function runOp(ic){
     const t = i / sweep * T_FINAL;
     drawCurve(ctx, op.predict(t), C.paper, ic);
     $('op-prog').style.width = (i / sweep * 100) + '%';
-    await new Promise(r => requestAnimationFrame(r));
+    await nextFrame();
   }
   $('op-setup').textContent = setupMs.toFixed(2);
   $('op-eval').textContent  = evalMs.toFixed(2);

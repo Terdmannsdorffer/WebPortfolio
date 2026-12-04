@@ -237,6 +237,9 @@ function render(){
 var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var fpsEl = document.getElementById('fps'), frames = 0, fpsT = performance.now();
 var last = performance.now();
+// the solver steps at 60 Hz whatever the screen's rate: stepped once per frame, it ran (and its
+// ink faded) four times too fast on a 240 Hz screen
+var STEP = 1 / 60, acc = 0;
 
 function loop(now){
   requestAnimationFrame(loop);
@@ -246,7 +249,8 @@ function loop(now){
   if(!paused){
     hue += 28 * dt;
     if(!reduced && now - lastInteract > 2500) autoSwirl(dt);
-    step();
+    acc = Math.min(acc + dt, 3 * STEP);
+    while(acc >= STEP){ step(); acc -= STEP; }
   }
   render();
   frames++;
