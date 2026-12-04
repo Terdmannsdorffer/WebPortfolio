@@ -234,8 +234,8 @@ const jsonLd = {
 
       <section class="beat beat-scene" data-beat="drain" id="drain" aria-labelledby="drain-title">
         <div class="beat-text">
-          <h2 id="drain-title" class="display">Every dot on this page was a sample point.</h2>
-          <p>Here's what they're for. A physics-informed network is trained at collocation points: places where its output has to satisfy the equation. <span class="count">2,048</span> of these dots are about to become them.</p>
+          <h2 id="drain-title" class="display"><span class="n-wide">2,048</span><span class="n-narrow">1,152</span> of these dots are about to become collocation points.</h2>
+          <p>A physics-informed network is trained at collocation points: the places where its output has to satisfy the equation.</p>
         </div>
         <figure class="beat-poster plate fallback-only"><Poster name="drain" alt={SCENES[3].alt} /></figure>
       </section>
@@ -409,6 +409,9 @@ const jsonLd = {
   .engraving figcaption { margin-top: var(--space-xs); max-width: 44ch; }
   .helix { margin-top: var(--space-2xl); }
   .helix-label, .hud-label { font-size: var(--step-m1); }
+  /* the collocation grid is 64 x 32 on wide screens and 48 x 24 under 768px (heart.ts narrowMq) */
+  .n-narrow { display: none; }
+  @media (max-width: 767px) { .n-wide { display: none; } .n-narrow { display: inline; } }
   .helix-value { font-size: var(--step-4); font-weight: 300; line-height: 1.05; }
   .gauge { display: flex; align-items: center; gap: var(--space-s); margin-top: var(--space-xs); font-size: var(--step-m1); max-width: 26rem; }
   .gauge svg { flex: 1; height: 12px; fill: var(--plate); }
