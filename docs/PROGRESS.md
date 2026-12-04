@@ -17,7 +17,7 @@ Work through these in order. One card at a time; tick when its "Done when" passe
 - [x] M1.4 Demo labels
 - [x] M1.5 Empty plates
 - [x] M1.6 Mobile hero order
-- [ ] M1.7 Hero halftone and drip
+- [x] M1.7 Hero halftone and drip
 - [ ] M1.8 Console errors
 - [ ] M1.9 Security re-check
 
