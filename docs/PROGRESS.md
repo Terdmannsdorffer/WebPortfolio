@@ -30,7 +30,7 @@ See `docs/BUILD_PROMPT_V4.md`.
   BLOCKED: waiting for material in docs/content-v4/ (see docs/content-v4/README.md).
   Questions for CHECKPOINT E: which projects go on /work/ (Not Placas, Platanus Hack 26, LVAD reward machines, PosetNN)? Per project: title, year, kind, role; one result with a real number and its source; 2-4 short sections in your words; one figure or its data and what may be public; public links and credits.
 ## M15: QA and report
-- [ ] M15 QA and report
+- [x] M15 QA and report
 - [ ] CHECKPOINT E
 
 # Progress (build prompt v3)
