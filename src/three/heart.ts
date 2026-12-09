@@ -36,6 +36,7 @@ import { heartBase } from '../scripts/capture';
 import { createPinnScene, type Grid } from './pinn-scene';
 import type { HeartPrefetch } from '../scripts/heart-load';
 import { color } from '../lib/colors';
+import { makeHelixAt, diverge } from '../lib/heat';
 import { GROUNDS, type Ground } from '../lib/stage-plan';
 
 const RADII_MM = [1.387, 0.844, 0.533];          // Poisson radii of the three nested levels
@@ -572,6 +573,16 @@ export async function startHeart(host: HeartHost) {
     const aW = instancedBufferAttribute(new THREE.InstancedBufferAttribute(wall.pos, 3));
     const aT = instancedBufferAttribute(new THREE.InstancedBufferAttribute(wall.tan, 3));
     const aR = instancedBufferAttribute(new THREE.InstancedBufferAttribute(wall.rho, 1));
+    // v4, M12.2: each trail's colour in the diverging map of its helix angle (Cold outside, Ice at
+    // 0 degrees, Accent inside); used on Night only, like the PINN's accent
+    const helixAt = makeHelixAt(manifest.helix.rho, manifest.helix.deg);
+    const heat = new Float32Array(nW * 3), hc = new THREE.Color();
+    for (let i = 0; i < nW; i++) {
+      const [r, g, b] = diverge(helixAt(wall.rho[i]));
+      hc.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+      heat[i * 3] = hc.r; heat[i * 3 + 1] = hc.g; heat[i * 3 + 2] = hc.b;
+    }
+    const aHeat = instancedBufferAttribute(new THREE.InstancedBufferAttribute(heat, 3));
     const wid = float(instanceIndex);
     // a conveyor: every dot moves one spacing along its fibre and hands over to the next one, so
     // the trail flows without any dot blinking
@@ -609,7 +620,7 @@ export async function startHeart(host: HeartHost) {
     wallMat.sizeNode = min(float((0.25 / mmpu) * DOT * (host.phone ? 1.15 : 1)).mul(uFocal).div(positionView.z.negate()), 20)
       .mul(clamp(float(1).sub(depth.div(0.16)), 0.22, 1)).mul(layerVis).mul(grow).mul(patchEdge).mul(clearOfText())
       .mul(blurOf(1).mul(1.5).add(1));
-    wallMat.colorNode = placeColour();
+    wallMat.colorNode = mix(placeColour(), aHeat, uNight);
     wallMat.opacityNode = dofAlpha(blurOf(1)).mul(fogOf());
     const wallMesh = new THREE.Sprite(wallMat);
     wallMesh.count = nW;

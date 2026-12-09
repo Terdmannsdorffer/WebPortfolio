@@ -5,6 +5,7 @@
    - drives the helix-angle readout from the mesh's own measured angles,
    - starts and stops the four demos as their turn comes.
    One passive scroll listener, at most one update per frame. */
+import { makeHelixAt, diverge } from '../lib/heat';
 import { initDemoPlates } from './demo-plates';
 import { loadHeart, onDots, painted } from './heart-load';
 import { introFailed } from './intro';
@@ -29,15 +30,7 @@ const layers = [...document.querySelectorAll<HTMLElement>('.stage .layer[data-la
 }));
 
 // helix angle at depth rho (0 = inside), from the measured table
-const rhoXs = plan.helix.rho, degYs = plan.helix.deg;
-function helixAt(rho: number) {
-  const pts = rhoXs.map((x, i) => [x, degYs[i]] as const).filter(([, y]) => y !== null) as [number, number][];
-  if (rho <= pts[0][0]) return pts[0][1];
-  for (let i = 1; i < pts.length; i++) {
-    if (rho <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (rho - x0) / (x1 - x0); }
-  }
-  return pts[pts.length - 1][1];
-}
+const helixAt = makeHelixAt(plan.helix.rho, plan.helix.deg);
 const hud = document.querySelector<HTMLElement>('.hud-helix');
 const hudValue = hud?.querySelector<HTMLElement>('.helix-value');
 const fmt = (d: number) => `${d < 0 ? '−' : d > 0 ? '+' : ''}${Math.abs(Math.round(d))}°`;
@@ -169,6 +162,7 @@ function update() {
     const rho = 1 - f;                                         // from the outside of the wall to the inside
     const deg = helixAt(rho);
     hudValue.textContent = fmt(deg);
+    hudValue.style.color = `rgb(${diverge(deg).join(',')})`;   // v4, M12.2: the numeral takes its angle's colour
     hudValue.setAttribute('aria-label', `Helix angle: ${Math.round(deg)} degrees`);
     hud.style.setProperty('--g', String(f));
   }
