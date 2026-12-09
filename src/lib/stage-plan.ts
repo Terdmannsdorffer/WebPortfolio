@@ -50,9 +50,6 @@ export function plan(scale: number) {
   // its own beat it left the frame an empty blue panel for half a screen of scrolling
   // (v3, M1.3: it still left two screens of empty plate after the PINN's dots had gone; it now
   // starts as they leave)
-  const reveal = (id: string): [number, number] => id === 'rag'
-    ? [p(top('demos') - 2), p(top('demos') + 20)]
-    : [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
   const at_ = (id: string, f: number) => top(id) + height(id) * f;          // svh, a fraction into a beat
   const r = (a: number, b: number): [number, number] => [p(a), p(b)];
   // The live scenes (WebGPU): one set of dots carried from scene to scene. Each range is where one
@@ -71,6 +68,11 @@ export function plan(scale: number) {
     : [top('motion') + height('motion') - 94, top('pinn') - 8];
   // phones keep the plate full screen through the demos, so the dots can stay later there
   const exitAt = top('demos') - (scale < 1 ? 16 : 28);
+  // v4, M10.2: Ask the papers dissolves in while the PINN's dots leave, so the two overlap
+  // (from the demos' top it left a full screen of flat Plate between them)
+  const reveal = (id: string): [number, number] => id === 'rag'
+    ? [p(exitAt + 6), p(top('demos') + 8)]
+    : [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
   const live = {
     dive: r(top('dive') - 60, at_('dive', 0.62)),              // the camera flies in; the dots part around its path
     hold: r(top('dive') - 30, at_('dive', 0.4)),               // the beat settles to a hold
