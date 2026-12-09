@@ -1,0 +1,58 @@
+---
+title: Routing congestion from graphs
+context: Course project, IIC3641 Graph-based Machine Learning, PUC Chile, 2026.
+summary: Before a chip is routed, we predicted where its wires will crowd, with graph neural networks on CircuitNet-N28. A GCN on the placement grid ties a model with no edges at all, so the grid adds nothing. The nets do. RouteGraphGPS, which adds them as nodes and lets distant cells attend to each other, is the best of our models, and without the nets it loses 0.027 IoU.
+description: Routing-congestion prediction with graph neural networks on CircuitNet-N28, a grid GCN against a heterogeneous graph with nets and global attention.
+order: 3
+year: '2026'
+kind: Course project
+numbers:
+  - value: test set of the 6 zero-riscy designs, 3,164 samples, measured at 256x256
+    source: RouteGraph, README (Protocolo)
+  - value: "GCN 0.346 vs MLP without edges 0.347 IoU; paired difference −0.0003 (95% CI −0.0008 to 0.0002)"
+    source: RouteGraph, README and results/comparisons.json
+  - value: "RouteGraphGPS IoU 0.349 ± 0.008, SSIM 0.795, NRMSE 0.0451 (3 seeds); without the nets IoU 0.322; difference 0.027 (95% CI 0.026 to 0.028)"
+    source: RouteGraph, scripts/10_compare_final.py on the committed results/per_sample CSVs
+  - value: "GPDL retrained IoU 0.293 (best validation) and 0.334 (last iteration); RUDY calibrated 0.229; ceiling of a 64x64 grid 0.474"
+    source: RouteGraph, README results table
+  - value: 2,042 of the 3,164 test samples were in the training set of the published GPDL weights
+    source: RouteGraph, README (data notes; the official split changed on 2022-12-10)
+role: Team project. The idea was mine, and I wrote most of the code.
+result: The grid graph adds nothing over a model without edges; the nets carry the signal. RouteGraphGPS is the best of our models on all three metrics, by a small margin in IoU (0.349 against 0.346 for the GCN) and a clear one in SSIM (0.795 against 0.779).
+teaser:
+  - "Before a chip is routed, we predicted where its wires will crowd, with graph neural networks on CircuitNet-N28. A GCN on the placement grid ties a model with no edges at all: the grid adds nothing."
+  - "The nets do. RouteGraphGPS, which adds them as nodes and lets distant cells attend to each other, is the best of our models, and without the nets it loses 0.027 IoU."
+credits:
+  - "A team project for IIC3641 at PUC Chile. The idea and most of the code are mine."
+  - "Data and evaluation protocol: CircuitNet (BSD-3). The GPDL architecture is imported from its official repository."
+  - "Every number here comes from the project's results."
+---
+
+import CaseSection from '../../components/CaseSection.astro';
+import RouteGraphFigure from '../../components/RouteGraphFigure.astro';
+
+<CaseSection title="The problem">
+
+Routing a chip takes hours. If a model can tell from the placement alone where the wires will crowd, a designer can move cells before routing instead of after. CircuitNet-N28 gives the placements, the nets, and the congestion that routing actually produced.
+
+</CaseSection>
+
+<CaseSection title="What we did">
+
+We built the pipeline from the raw dataset, the baselines (RUDY, and GPDL retrained from scratch), a GCN on a 64x64 grid of cells, and then a heterogeneous graph where nets are nodes too. RouteGraphGPS adds global attention between cells and uses the chip's own coordinates as positions. Each of those parts has an ablation that switches it off.
+
+</CaseSection>
+
+<CaseSection title="What we found">
+
+The grid alone adds nothing: a two-layer GCN ties a per-cell MLP with no edges (IoU 0.346 against 0.347), and more layers don't help. The nets do: RouteGraphGPS reaches 0.349, and without the nets it drops to 0.322. Global attention and the positions each help a little.
+
+<div slot="figure"><RouteGraphFigure /></div>
+
+</CaseSection>
+
+<CaseSection title="What I'd tell the next person">
+
+The dataset's official split changed in December 2022, and 2,042 of today's 3,164 test samples were in the old training set, so the published GPDL weights aren't a clean baseline. We retrained GPDL to compare fairly.
+
+</CaseSection>

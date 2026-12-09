@@ -1,0 +1,23 @@
+---
+// v5, M20.4: RouteGraph's test results, drawn from its repository (private) and nothing else.
+// Test set: the 6 zero-riscy designs, 3,164 samples, measured at 256x256 (README, Protocolo).
+// GPS, GCN, MLP and GPS without nets: means of 3 seeds, from scripts/10_compare_final.py run on
+// the committed results/per_sample CSVs. GPDL, RUDY and the ceiling: README results table.
+import DotBars from './DotBars.astro';
+interface Props { id?: string }
+const { id = 'routegraph' } = Astro.props;
+---
+<DotBars id={id}
+  caption="Hotspot IoU on the test set, higher is better: one dot per 0.01, rounded; the labels carry the exact values. Means of 3 seeds where there are seeds. The ceiling is the true congestion squeezed through a 64x64 grid: no model predicting on that grid can beat it."
+  panels={[
+    { title: 'Hotspot IoU, 3,164 test samples', unit: 0.01, max: 0.5, rows: [
+      { label: 'Ceiling of a 64x64 grid: 0.474', value: 0.474 },
+      { label: 'RouteGraphGPS: 0.349', value: 0.349 },
+      { label: 'MLP per cell, no edges: 0.347', value: 0.347 },
+      { label: 'GCN, 2 layers: 0.346', value: 0.346 },
+      { label: 'GPDL retrained, last iteration: 0.334', value: 0.334 },
+      { label: 'RouteGraphGPS without the nets: 0.322', value: 0.322 },
+      { label: 'GPDL retrained, best validation: 0.293', value: 0.293 },
+      { label: 'RUDY, calibrated: 0.229', value: 0.229 },
+    ] },
+  ]} />
