@@ -1,0 +1,55 @@
+---
+// v5, M20.2: a figure of labelled rows of dots, one dot per `unit`, rounded to the nearest dot;
+// each label carries the exact value. Panels stack. Filled dots are Signal, or Ember where the
+// quantity is an error (tone="ember", DESIGN.md Colour: Ember is Accent's twin on Paper); the
+// rest are Mist. As it scrolls in, the rows fill dot by dot (v5, M19.1); under reduced motion, or
+// without scroll-driven animations, it is the still final state.
+interface Row { label: string; value: number }
+interface Panel { title: string; unit: number; max: number; rows: Row[] }
+interface Props { panels: Panel[]; caption: string; tone?: 'signal' | 'ember'; id?: string }
+const { panels, caption, tone = 'signal', id = 'bars' } = Astro.props;
+const W = 440, rowH = 44, head = 26;
+---
+<figure class:list={['dotbars', tone]} aria-labelledby={`${id}-cap`}>
+  {panels.map((p) => {
+    const n = Math.round(p.max / p.unit), sp = W / n, r = Math.min(3.6, sp * 0.38);
+    return (
+      <svg viewBox={`0 0 ${W} ${head + p.rows.length * rowH}`} role="img"
+           aria-label={`${p.title}. ${p.rows.map((row) => row.label).join('. ')}.`}>
+        <text x="0" y="16" class="title">{p.title}</text>
+        {p.rows.map((row, k) => (
+          <g transform={`translate(0 ${head + k * rowH})`}>
+            <text x="0" y="14">{row.label}</text>
+            {Array.from({ length: n }, (_, i) => (
+              <circle cx={i * sp + sp / 2} cy={30} r={r} class={i < Math.round(row.value / p.unit) ? 'on' : 'off'} style={`--i:${i}`} />
+            ))}
+          </g>
+        ))}
+      </svg>
+    );
+  })}
+  <figcaption id={`${id}-cap`} class="caption muted">{caption}</figcaption>
+</figure>
+
+<style>
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg + svg { margin-top: var(--space-m); }
+  .on { fill: var(--signal); }
+  .ember .on { fill: var(--ember); }
+  .off { fill: var(--mist); }
+  text { font: 400 14px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
+  text.title { font-weight: 500; }
+  figcaption { margin-top: var(--space-s); max-width: 52ch; }
+  /* fills dot by dot as it scrolls in; longhands only (the build's minifier breaks the shorthand) */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .dotbars { view-timeline-name: --bars; view-timeline-axis: block; }
+      .on {
+        animation-name: fill-on; animation-duration: auto; animation-timing-function: linear;
+        animation-fill-mode: both; animation-timeline: --bars;
+        animation-range-start: entry calc(15% + var(--i) * 1%); animation-range-end: cover 50%;
+      }
+    }
+  }
+  @keyframes fill-on { from { fill: var(--mist); } }
+</style>

@@ -121,8 +121,12 @@ make("lab", "Lab.", "Five demos of scientific machine learning that run in your 
      art=FRAMES / "og-pinn" / "0001.png", fit="cover", focus=0.78)
 make("about", "Who I am.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Chile",
      art=FRAMES / "og-fibres" / "0001.png", fit="cover", focus=0.8)
-make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "90% smaller, about 90% of the velocity accuracy kept",
+make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "92% smaller; it keeps the flow's direction, not its overall accuracy",
      art="drain-mobile.avif", fit="cover")
+make("work-lvad-rm", "Heart-pump speed with reward machines", "Learned LVAD control from noisy pump signals, in JAX",
+     art="motion-mobile.avif", fit="cover")
+make("work-routegraph", "Routing congestion from graphs", "Graph neural networks on CircuitNet-N28: the nets carry the signal",
+     art="pinn-mobile.avif", fit="contain")
 DEMOS = {"pinn-playground": ("PINN Playground", "pinn-mobile.avif", "contain"),
          "rag-scientific-ml": ("Ask the papers", "demos/rag-mobile.avif", "contain"),
          "fno-vs-solver": ("Operator vs. Solver", "demos/fno-mobile.avif", "cover"),

@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Contact from '../../components/Contact.astro';
 import Band from '../../components/Band.astro';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 export async function getStaticPaths() {
   const items = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -12,9 +14,12 @@ const { entry, next } = Astro.props;
 const { Content } = await render(entry);
 const showNext = next.id !== entry.id;
 const paper = entry.data.paper;
+const links = entry.data.links ?? [];
+// v5, M20.2: an entry without its own Open Graph image (tools/build_og.py) shares the Work index's
+const og = existsSync(join(process.cwd(), 'public', 'og', `work-${entry.id}.png`)) ? `/og/work-${entry.id}.png` : '/og/work.png';
 ---
 <Base title={`${entry.data.title}, Tomás Erdmannsdörffer`} description={entry.data.description}
-      ogImage={`/og/work-${entry.id}.png`} page="case">
+      ogImage={og} page="case">
   <article class="paper case wrap" aria-labelledby="case-title">
     <!-- v3, M7.1: header (title, year, role, one-sentence result), then the MDX's sections in
          order (problem, what I did, result, what didn't work), then the paper card and credits -->
@@ -44,6 +49,7 @@ const paper = entry.data.paper;
       <pre class="bibtex" aria-label="BibTeX"><code>{paper.bibtex}</code></pre>
       <button type="button" class="text-button copy-bib">Copy BibTeX</button>
     </section>}
+    {links.length > 0 && <p class="links project-links">{links.map((l) => <a href={l.href}>{l.label}</a>)}</p>}
     <section class="credits" aria-labelledby="credits-title">
       <h2 id="credits-title">Credits</h2>
       <ul>{entry.data.credits.map((c) => <li>{c}</li>)}</ul>
