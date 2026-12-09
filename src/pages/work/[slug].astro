@@ -29,7 +29,7 @@ const paper = entry.data.paper;
     <div class="case-body">
       <Content />
     </div>
-    <section class="paper-card" aria-labelledby="paper-title">
+    {paper && <section class="paper-card" aria-labelledby="paper-title">
       <h2 id="paper-title">The paper</h2>
       <p class="p-title" lang="es">{paper.title}</p>
       <p class="muted">{paper.kind}. {paper.school}, {paper.year}.{paper.advisor && ` Advisor: ${paper.advisor}.`}</p>
@@ -43,7 +43,7 @@ const paper = entry.data.paper;
       {paper.missing && <p class="muted">{paper.missing}</p>}
       <pre class="bibtex" aria-label="BibTeX"><code>{paper.bibtex}</code></pre>
       <button type="button" class="text-button copy-bib">Copy BibTeX</button>
-    </section>
+    </section>}
     <section class="credits" aria-labelledby="credits-title">
       <h2 id="credits-title">Credits</h2>
       <ul>{entry.data.credits.map((c) => <li>{c}</li>)}</ul>

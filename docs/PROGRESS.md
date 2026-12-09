@@ -25,8 +25,10 @@ See `docs/BUILD_PROMPT_V4.md`.
 ## M13: Type and ground (from CHECKPOINT D)
 - [x] M13.1 Apply Tomás's choices
 ## M14: Work page structure
-- [ ] M14.1 Entries without a paper
+- [x] M14.1 Entries without a paper
 - [ ] M14.2 New entries (BLOCKED until Tomás sends material)
+  BLOCKED: waiting for material in docs/content-v4/ (see docs/content-v4/README.md).
+  Questions for CHECKPOINT E: which projects go on /work/ (Not Placas, Platanus Hack 26, LVAD reward machines, PosetNN)? Per project: title, year, kind, role; one result with a real number and its source; 2-4 short sections in your words; one figure or its data and what may be public; public links and credits.
 ## M15: QA and report
 - [ ] M15 QA and report
 - [ ] CHECKPOINT E

@@ -11,7 +11,7 @@ const work = defineCollection({
     order: z.number(),
     // the Work list's columns (v3, M4.4)
     year: z.string(),
-    kind: z.enum(['Research', 'Thesis', 'Side project']),
+    kind: z.enum(['Research', 'Thesis', 'Side project', 'Hackathon', 'Course project']),
     // every number shown in the copy, with where it comes from
     numbers: z.array(z.object({ value: z.string(), source: z.string() })),
     description: z.string(),
@@ -22,7 +22,7 @@ const work = defineCollection({
       title: z.string(), kind: z.string(), school: z.string(), year: z.string(), advisor: z.string().optional(),
       bibtex: z.string(), pdf: z.string().optional(), doi: z.string().optional(), code: z.string().optional(),
       missing: z.string().optional(),   // said plainly when a link isn't public yet
-    }),
+    }).optional(),                        // v4, M14.1: projects that are not papers have none
     credits: z.array(z.string()),
   }),
 });
