@@ -35,6 +35,14 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
 </Base>
 
 <script>
+  // v5, M19.2: the plate you click carries into its demo's instrument (global.css)
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.lab .plates a')) {
+    a.addEventListener('click', () => {
+      for (const p of document.querySelectorAll<HTMLElement>('.lab .plates .pic')) p.style.viewTransitionName = '';
+      const pic = a.querySelector<HTMLElement>('.pic');
+      if (pic) pic.style.viewTransitionName = 'lab-demo';
+    });
+  }
   // v3, M5.5: on hover or focus a plate plays its demo's loop (recorded by scripts/record-demos.mjs);
   // the video is fetched on the first hover only, and never on touch or under reduced motion
   if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {

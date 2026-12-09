@@ -266,3 +266,11 @@ img[data-wait] {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
 }
+/* v5, M19.2: what both pages share carries over while the rest dissolves: the header stays put,
+   and a Lab plate grows into its demo's instrument. The names: the header here; lab-demo on the
+   instrument (demo.css) and, at the click, on the Lab plate that was clicked (lab/index.astro).
+   Titles are not morphed: their line breaks differ between pages, and the two snapshots overlap. */
+.site-header { view-transition-name: site-header; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) { animation-duration: 600ms; animation-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+}

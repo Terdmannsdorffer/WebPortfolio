@@ -3,6 +3,8 @@
    pages' own rules keep working, and the few rules below override what the system bans
    (radii off plates, borders on cards, mono labels, tracked caps, pulsing dots). */
 
+/* v5, M19.2: the Lab plate that was clicked grows into this (global.css, lab/index.astro) */
+.demo-page .instrument { view-transition-name: lab-demo; }
 .demo-page {
   --bg: var(--mist);
   --bg-2: var(--paper);
