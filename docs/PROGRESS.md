@@ -4,7 +4,7 @@ See `docs/BUILD_PROMPT_V4.md`.
 
 ## M10: The PINN to demos hand-over
 - [x] M10.0 Branch, progress and baseline
-- [ ] M10.1 Empty-frame check and backward pass
+- [x] M10.1 Empty-frame check and backward pass
 - [ ] M10.2 Fix the hand-over
 - [ ] M10.3 Ask the papers spacing
 ## M11: Options for Tomás

@@ -1,5 +1,5 @@
 // Screenshots at fine scroll steps across one stretch of the home story, to check a hand-over.
-//   node scripts/qa-boundary.mjs --from 700 --to 820 --step 10 [--vp 1440x900] [--label m1.3]
+//   node scripts/qa-boundary.mjs --from 700 --to 820 --step 10 [--vp 1440x900] [--label m1.3] [--back]
 // from/to are in svh from the top of #story.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +23,16 @@ for (let s = 0; s <= Number(A.to); s += Number(A.step)) {
   await page.evaluate((s) => { const st = document.getElementById('story'); window.scrollTo({ top: st.offsetTop + (s / 100) * innerHeight, behavior: 'instant' }); }, s);
   await sleep(s >= Number(A.from) ? Number(A.wait ?? 500) : 120);
   if (s >= Number(A.from)) await page.screenshot({ path: join(dir, `${String(s).padStart(4, '0')}.png`) });
+}
+if (A.back) {
+  // go past the stretch, as a reader would, then walk back up through it
+  await page.evaluate((s) => { const st = document.getElementById('story'); window.scrollTo({ top: st.offsetTop + (s / 100) * innerHeight, behavior: 'instant' }); }, Number(A.to) + 60);
+  await sleep(1000);
+  for (let s = Number(A.to); s >= Number(A.from); s -= Number(A.step)) {
+    await page.evaluate((s) => { const st = document.getElementById('story'); window.scrollTo({ top: st.offsetTop + (s / 100) * innerHeight, behavior: 'instant' }); }, s);
+    await sleep(Number(A.wait ?? 500));
+    await page.screenshot({ path: join(dir, `b${String(s).padStart(4, '0')}.png`) });
+  }
 }
 console.log(dir, 'errors', errors.length, errors.slice(0, 3));
 await browser.close();
