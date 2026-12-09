@@ -123,10 +123,32 @@ make("about", "Who I am.", "Tomás Erdmannsdörffer, ML engineer in Santiago, Ch
      art=FRAMES / "og-fibres" / "0001.png", fit="cover", focus=0.8)
 make("work-carbopol-pinn-compression", "Smaller PINNs for Carbopol flow", "92% smaller; it keeps the flow's direction, not its overall accuracy",
      art="drain-mobile.avif", fit="cover")
-make("work-lvad-rm", "Heart-pump speed with reward machines", "Learned LVAD control from noisy pump signals, in JAX",
+make("work-lvad-rm", "Heart-pump speed with reward machines", "From pump signals alone: long valve closures from 2.80 to 0.18 per 100 beats",
      art="motion-mobile.avif", fit="cover")
-make("work-routegraph", "Routing congestion from graphs", "Graph neural networks on CircuitNet-N28: the nets carry the signal",
-     art="pinn-mobile.avif", fit="contain")
+
+
+def congestion_art():
+    """v5, M20.5: RouteGraph's picture, the routing congestion of one test design as dots, their
+    radius the congestion (tools/data/routegraph_congestion.csv, read from the project's figure)."""
+    import numpy as np
+    c = np.loadtxt(ROOT / "tools" / "data" / "routegraph_congestion.csv", delimiter=",", comments="#")
+    v = np.clip(c / np.percentile(c[c > 0.05], 97), 0, 1)
+    n, s = c.shape[0], 22
+    img = Image.new("RGB", (n * s, n * s), hex_rgb(COL["plate"]))
+    d, ice = ImageDraw.Draw(img), hex_rgb(COL["ice"])
+    for i in range(n):
+        for j in range(n):
+            r = 0.49 * s * v[i, j]
+            if r > 1.4:
+                x, y = (j + 0.5) * s, (i + 0.5) * s
+                d.ellipse((x - r, y - r, x + r, y + r), fill=ice)
+    p = ROOT / "tools" / ".cache" / "og-routegraph.png"
+    img.save(p)
+    return p
+
+
+make("work-routegraph", "Routing congestion from graphs", "On CircuitNet-N28 the placement grid adds nothing; the nets carry the signal",
+     art=congestion_art(), fit="contain")
 DEMOS = {"pinn-playground": ("PINN Playground", "pinn-mobile.avif", "contain"),
          "rag-scientific-ml": ("Ask the papers", "demos/rag-mobile.avif", "contain"),
          "fno-vs-solver": ("Operator vs. Solver", "demos/fno-mobile.avif", "cover"),
