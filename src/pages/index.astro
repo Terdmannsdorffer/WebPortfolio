@@ -729,8 +729,16 @@ const jsonLd = {
         .text-plate .ctas .button { padding-inline: 0.85em; }
         .art, .frame { bottom: 46%; }
         .art img { object-position: 50% 60%; }
-        .beat-text { top: 54svh; }
-        .beat-intro .beat-text { top: 54svh; }
+        .beat-text { top: var(--text-top); }
+        .beat-intro .beat-text { top: var(--text-top); }
+        /* v5, M17.1: the stage is in front of the words. Once the hero has handed over it shows
+           only its top band, down to the words' sticky line (lib/stage-plan.ts, band-narrow), and
+           the words scroll up behind it: the dots are never under them, so none has to vanish.
+           Below the band the story's own ground shows, the same colour as the words' backing. */
+        .story { --text-top: 54svh; }
+        .stage { z-index: 6; }
+        .beats { background: var(--plate); }
+        #story[data-scenes] .beats { background: var(--ground); }
         .engraving { display: none; }
       }
       /* a short screen with the plates stacked: the header right above already carries the name,

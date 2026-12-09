@@ -71,7 +71,10 @@ export function plan(scale: number) {
   // v4, M10.2: Ask the papers dissolves in while the PINN's dots leave, so the two overlap
   // (from the demos' top it left a full screen of flat Plate between them)
   const reveal = (id: string): [number, number] => id === 'rag'
-    ? [p(exitAt + 6), p(top('demos') + 8)]
+    // v5, M17.1: on phones the band shows nothing else at this point (the words are behind it),
+    // so Ask the papers forms under the PINN's dots before they leave (the canvas is in front of
+    // the layers); two half-dissolved layers at once left a near-empty screen at 385 to 390svh
+    ? (scale < 1 ? [p(exitAt - 14), p(exitAt + 2)] : [p(exitAt + 6), p(top('demos') + 8)])
     : [p(top(id) - REVEAL_FROM), p(top(id) - REVEAL_TO)];
   const live = {
     dive: r(top('dive') - 60, at_('dive', 0.62)),              // the camera flies in; the dots part around its path
@@ -165,7 +168,14 @@ export function stageCss(scale: number, media: string, name: string): string {
   const ground = `@keyframes ground-${name}{` +
     P.grounds.map(([at, gname]) => `${pc(at)}{--ground:${GROUNDS[gname].bg};--ground-ink:${GROUNDS[gname].ink}}`).join('') + '}';
   const hud = `@keyframes helix-${name}{0%,${pc(h0)}{visibility:hidden}${pc(h0 + 0.0001)},${pc(h1)}{visibility:visible}${pc(h1 + 0.0001)},100%{visibility:hidden}}`;
-  return `@media ${media}{${beats}${layers}` +
+  // v5, M17.1: on phones the stage sits in front of the text and, once the hero has handed over,
+  // shows only its top band (down to the text's sticky line, --text-top); the text scrolls up
+  // behind it. While the plate expands, the band's lower edge wipes up from the bottom.
+  const band = scale < 1
+    ? `@keyframes band-${name}{0%,${pc(e0)}{clip-path:inset(0 0 0 0)}${pc(e1)},100%{clip-path:inset(0 0 calc(100% - var(--text-top)) 0)}}` +
+      `#story .stage{animation-name:band-${name}}`
+    : '';
+  return `@media ${media}{${beats}${layers}${band}` +
     `#story{animation-name:ground-${name}}#story .stage-plate{animation-name:plate-${name}}#story .plate-probe{animation-name:probe-${name}}#story .stage-chrome{animation-name:chrome-${name}}#story .hud-helix{animation-name:helix-${name}}#story .beat-intro .beat-text{animation-name:intro-${name}}` + heart + scenes +
     `#story + .sheet{margin-top:-${P.hs[P.hs.length - 1]}svh}}` +
     plate + probe + chrome + hud + intro + ground;
@@ -175,7 +185,7 @@ export function stageCss(scale: number, media: string, name: string): string {
 // minifier folds `animation: linear both; animation-timeline: --story` into `animation: none`
 // and drops the timeline, so none of this may live in the page's processed styles.
 export const stageAnimationCss =
-  '#story,#story .stage-plate,#story .plate-probe,#story .stage-chrome,#story .hud-helix,#story .beat-intro .beat-text{' +
+  '#story,#story .stage,#story .stage-plate,#story .plate-probe,#story .stage-chrome,#story .hud-helix,#story .beat-intro .beat-text{' +
   'animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;' +
   'animation-timeline:--story;animation-range-start:contain 0%;animation-range-end:contain 100%}' +
   '#story .layer:not(.layer-hero){animation-name:halftone-in,covered;animation-duration:auto,auto;' +

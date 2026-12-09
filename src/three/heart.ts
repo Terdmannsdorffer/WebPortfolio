@@ -524,7 +524,7 @@ export async function startHeart(host: HeartHost) {
     const focalHero = (box.hero.h / 2) / Math.tan((K.hero.fov * Math.PI) / 360);
     uFall.value = (h * (stacked ? 0.11 : 0.22)) * 4.3 / focalHero;
     uClip.value = stacked ? 1 : 0;
-    uRamp.value = stacked ? 44 : 96;
+    uRamp.value = narrowMq.matches ? 24 : stacked ? 44 : 96;   // v5, M17.1: phones only fade at the band's edge
     // the fall clears the whole canvas, also where the scenes own only its upper part
     uFallG.value = 3.6 * Math.max(1, h / box.scenes.drain.h);
     const band = host.stage.querySelector('.band-wrap')?.getBoundingClientRect();
@@ -1088,7 +1088,13 @@ export async function startHeart(host: HeartHost) {
   const koEls = storyEl ? [...storyEl.querySelectorAll<HTMLElement>('.beat-scene .beat-text')] : [];
   function knockOut(on: boolean) {
     let k = 0;
-    if (on) {
+    if (on && narrowMq.matches && koEls.length) {
+      // v5, M17.1: on phones the words pass behind the scene's band, so the dots only make room
+      // for the band's lower edge: everything from the words' sticky line down
+      const c = host.stage.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(koEls[0]).top) || c.height * 0.54;
+      uKO[k++].value.set(-1e4, line, 1e4, 1e5);
+    } else if (on) {
       const c = host.stage.getBoundingClientRect();
       for (const el of koEls) {
         if (k >= uKO.length) break;
