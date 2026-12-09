@@ -10,7 +10,7 @@ See `docs/BUILD_PROMPT_V4.md`.
 - [x] M10.3 Ask the papers spacing
 ## M11: Options for Tomás
 - [x] M11.1 Weight tokens
-- [ ] M11.2 Variant screenshots
+- [x] M11.2 Variant screenshots
 - [ ] CHECKPOINT D
 ## M12: Heat colour
 - [ ] M12.1 Tokens, contrast script and DESIGN.md colour
