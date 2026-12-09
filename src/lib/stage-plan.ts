@@ -79,8 +79,11 @@ export function plan(scale: number) {
   const live = {
     dive: r(top('dive') - 60, at_('dive', 0.62)),              // the camera flies in; the dots part around its path
     hold: r(top('dive') - 30, at_('dive', 0.4)),               // the beat settles to a hold
-    through: r(at_('dive', 0.5), at_('fibres', 0.12)),         // the surface blows open; the fibre trails grow
-    fibresCam: r(at_('dive', 0.6), at_('fibres', 0.15)),
+    // the surface blows open; the fibre trails grow. v5, M17.3: on phones the helix sweep starts
+    // as the fibres beat does (100svh), so the trails must be grown by then or they never show
+    // (they were 0 to 1% of the scene's band from 90 to 130svh): there they grow during the dive.
+    through: scale < 1 ? r(at_('dive', 0.25), at_('dive', 0.85)) : r(at_('dive', 0.5), at_('fibres', 0.12)),
+    fibresCam: scale < 1 ? r(at_('dive', 0.3), at_('dive', 0.95)) : r(at_('dive', 0.6), at_('fibres', 0.15)),
     back: r(at_('fibres', 0.62) - ml, top('motion') - 22 - ml),  // the trails go, the surface returns, the camera goes round to the front
     cut: r(top('motion') - 24 - ml, at_('motion', 0.22) - ml),    // then the front half flows off the four-chamber plane
     mri: r(top('motion') - 8 - ml, at_('motion', 0.35) - ml),     // the MRI arrives on the plane, in dots that move with it
