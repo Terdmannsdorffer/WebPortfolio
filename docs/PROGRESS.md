@@ -1,3 +1,33 @@
+# Progress (v5, 2026-12-09)
+
+Done in one session by Claude, one commit per card; no separate build prompt (Tomás: "if you do all the work here just push directly"). Report: `docs/REPORT_V5.md`.
+
+## Tomás's answers (2026-12-09)
+- lvad-rm: solo project. RouteGraph: team project; the idea was his and he wrote most of the code; the repository stays private (no code link), its results may be used.
+- Order on /work/: Claude's choice. lvad-rm 1 (cardiac, like the rest of the site; newest; solo), Carbopol 2, RouteGraph 3.
+
+## M16: Measuring
+- [x] M16.1 qa-band and qa-idle
+## M17: Phones keep the scene
+- [x] M17.1 The text passes behind the scene's band
+- [x] M17.2 Touch combs the fibres
+- [x] M17.3 Phone fibre trails grow before the helix sweep
+- [x] M17.4 Ask the papers keeps its answer between loops
+## M18: Depth
+- [x] M18.1 The heart turns with the scroll
+## M19: The other pages move
+- [x] M19.1 Work figures play their data as they scroll in
+- [x] M19.2 Header and Lab plates carry through the page dissolve
+- [x] M19.3 Lab plates play in view on touch screens
+## M20: Work
+- [x] M20.1 Selected work reads each entry's own words and figure
+- [x] M20.2 Links, OG fallback, dot bars
+- [x] M20.3 lvad-rm
+- [x] M20.4 RouteGraph
+- [x] M20.5 Share images
+## M21: QA and report
+- [x] M21 QA and report
+
 # Progress (build prompt v4)
 
 See `docs/BUILD_PROMPT_V4.md`.
@@ -26,8 +56,7 @@ See `docs/BUILD_PROMPT_V4.md`.
 - [x] M13.1 Apply Tomás's choices
 ## M14: Work page structure
 - [x] M14.1 Entries without a paper
-- [ ] M14.2 New entries (BLOCKED until Tomás sends material)
-  BLOCKED: waiting for material in docs/content-v4/ (see docs/content-v4/README.md).
+- [x] M14.2 New entries: done in v5 M20.3 and M20.4 (lvad-rm, RouteGraph), from the two repositories and Tomás's answers.
   Questions for CHECKPOINT E: which projects go on /work/ (Not Placas, Platanus Hack 26, LVAD reward machines, PosetNN)? Per project: title, year, kind, role; one result with a real number and its source; 2-4 short sections in your words; one figure or its data and what may be public; public links and credits.
 ## M15: QA and report
 - [x] M15 QA and report
