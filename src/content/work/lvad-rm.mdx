@@ -1,0 +1,64 @@
+---
+title: Heart-pump speed with reward machines
+context: Course project, IIC3675 Reinforcement Learning, PUC Chile, 2026.
+summary: A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set the pump's speed beat by beat in a JAX model of a failing heart, from the pump's own noisy signals, with a reward machine that counts the beats since the valve last opened. On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician's fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed.
+description: Reinforcement-learning control of an LVAD's speed in a JAX model of a failing heart, with a counting reward machine over the aortic valve's openings and noisy, pump-only signals.
+order: 1
+year: '2026'
+kind: Course project
+numbers:
+  - value: 2,048 unseen scenarios, 300 beats each, 5 seeds per agent
+    source: lvad-rm, results/phase5/summary.md
+  - value: "violations per 100 beats: clinician's fixed speed 2.80; TDM belief agent 0.18 ± 0.03; recurrent agent 0.20 ± 0.06; reward-machine oracle 0.01"
+    source: lvad-rm, results/phase5/summary.md
+  - value: "hypertension protocol, violations per 100 beats: clinician 15.09; TDM 14.46 ± 0.18; recurrent 7.01 ± 2.33"
+    source: lvad-rm, results/phase5/summary.md (protocols table, 1,206 beats)
+  - value: a violation is the aortic valve staying shut for 5 beats in a row
+    source: lvad-rm, src/lvadrm/reward_machine.py (N = 5)
+  - value: PPO on 8,192 synchronized environments
+    source: lvad-rm, README
+  - value: the detector's false positives in about 1 of 3 closed beats under hypertension
+    source: lvad-rm, docs/phase5_decisions.md
+role: Solo project. I reimplemented the heart, circulation and pump model in JAX, built the reward machine and the environment, and trained and evaluated every agent.
+result: From pump signals alone, the agents cut the valve's long closures from 2.80 to about 0.2 per 100 beats on unseen patients. An oracle that knows the reward machine's state reaches 0.01, so the gap is in inferring that state, not in the sensor.
+teaser:
+  - "A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set its speed beat by beat in a JAX model of a failing heart, from the pump's own noisy signals, with a reward machine that counts the beats since the valve last opened."
+  - "On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician's fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed."
+links:
+  - label: See the code
+    href: https://github.com/Terdmannsdorffer/lvad-rm
+credits:
+  - "Heart, circulation and pump model: Simaan et al. (2009), reimplemented in JAX."
+  - "Every number here comes from the repository's results (results/phase5 and results/phase6)."
+---
+
+import CaseSection from '../../components/CaseSection.astro';
+import LvadFigure from '../../components/LvadFigure.astro';
+
+<CaseSection title="The problem">
+
+A left-ventricular assist device is a pump that helps a failing heart push blood. Spinning faster delivers more flow, but it can also keep the aortic valve from opening for many beats in a row. A controller has to keep the flow up and still let the valve open, using only what the pump itself can sense, which is noisy.
+
+</CaseSection>
+
+<CaseSection title="What I did">
+
+I reimplemented a 0D model of the left ventricle, the circulation and an axial pump (Simaan et al., 2009) in JAX, one cardiac beat per step. A reward machine counts the beats since the valve last opened and penalises a fifth closed beat in a row.
+
+The agents only see noisy pump signals, so they have to infer the machine's state. I compared a recurrent agent that only has memory with agents that track a belief over that state (Naive, IBU and TDM), all trained with PPO on 8,192 environments at once.
+
+</CaseSection>
+
+<CaseSection title="What I found">
+
+Knowing the machine's state matters: an oracle that sees it almost never lets the valve stay shut (0.01 times per 100 beats), and it beats the memory-only agent. With pump signals alone the agents reach about 0.2, against 2.80 for the clinician's fixed speed, and the gap to the oracle is in inferring the state, not in the sensor. The belief methods rank in the expected order, but with five seeds the differences aren't significant.
+
+<div slot="figure"><LvadFigure /></div>
+
+</CaseSection>
+
+<CaseSection title="What didn't work">
+
+Under a hypertension protocol, the valve detector gives false positives in about one of three closed beats. The agents believe the valve has just opened, don't slow the pump enough, and the valve stays shut: about 14.5 closures per 100 beats, close to the fixed speed's 15.1.
+
+</CaseSection>

@@ -1,0 +1,24 @@
+---
+// v5, M20.3: lvad-rm's main result, drawn from its repository and nothing else:
+// results/phase5/summary.md. Top: 2,048 unseen scenarios, 300 beats, 5 seeds per agent (the
+// fixed speed is deterministic, n = 1). Bottom: the protocols table, hypertension, 1,206 beats.
+// A violation: the aortic valve shut 5 beats in a row (src/lvadrm/reward_machine.py, N = 5).
+import DotBars from './DotBars.astro';
+interface Props { id?: string }
+const { id = 'lvad' } = Astro.props;
+---
+<DotBars id={id} tone="ember"
+  caption="Times per 100 beats the aortic valve stayed shut 5 beats in a row: one dot per 0.1 (top) and per 1 (bottom), rounded; the labels carry the exact values. Agents: means over 5 seeds. From the repository's results/phase5/summary.md."
+  panels={[
+    { title: 'Unseen patients', unit: 0.1, max: 3, rows: [
+      { label: "Clinician's fixed speed: 2.80", value: 2.80 },
+      { label: 'Recurrent agent, memory only: 0.20', value: 0.20 },
+      { label: 'TDM belief agent: 0.18', value: 0.18 },
+      { label: 'Oracle that sees the reward machine: 0.01', value: 0.01 },
+    ] },
+    { title: 'Hypertension protocol', unit: 1, max: 16, rows: [
+      { label: "Clinician's fixed speed: 15.09", value: 15.09 },
+      { label: 'TDM belief agent: 14.46', value: 14.46 },
+      { label: 'Recurrent agent, memory only: 7.01', value: 7.01 },
+    ] },
+  ]} />
