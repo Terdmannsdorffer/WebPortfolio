@@ -182,6 +182,7 @@ const jsonLd = {
           <h2 id="fibres-title" class="display">−60° outside, +80° inside.</h2>
           <p>Through the thickness of the wall, the fibres turn by about 140 degrees. These trails follow the fibre field that comes with this mesh, the same one a simulation of it would use. My MSc at PUC Chile, with Francisco Sahli, models these fibres with physics-informed networks.</p>
           <p class="caption comb-hint">Run the pointer through the trails: they comb flat and spring back.</p>
+          <p class="caption comb-hint-touch">Drag sideways across the trails: they comb flat and spring back.</p>
           <div class="hud-helix">
             <p class="hud-label" aria-hidden="true">Helix angle</p>
             <p class="helix-value readout poster-num" role="img" aria-label={`Helix angle: ${helix} degrees`}>{helix > 0 ? '+' : '−'}{Math.abs(helix)}°</p>
@@ -422,7 +423,7 @@ const jsonLd = {
   .beat h2.display { font-size: var(--step-5); }
   .beat-text > p { margin-top: var(--space-l); max-width: 44ch; }
   .beat-text > p.caption { max-width: 52ch; }
-  .live-caption, .pinn-controls, .comb-hint, .scenes-only { display: none; }
+  .live-caption, .pinn-controls, .comb-hint, .comb-hint-touch, .scenes-only { display: none; }
   .mode-inset { max-inline-size: 20rem; margin-top: var(--space-m); }
   .mode-inset video { inline-size: 100%; block-size: auto; mix-blend-mode: multiply; }   /* its paper takes the ground's colour: no box */
   .mode-inset figcaption { margin-top: var(--space-2xs); }
@@ -551,6 +552,7 @@ const jsonLd = {
       #story[data-scenes] .live-caption { display: block; }
       #story[data-scenes] .scenes-only { display: block; }
       @media (hover: hover) { #story[data-scenes] .comb-hint { display: block; } }
+      @media (hover: none) { #story[data-scenes] .comb-hint-touch { display: block; } }
       /* the MRI's base: a handle over the heart, placed by src/three/heart.ts */
       .base-handle {
         position: fixed; left: 0; top: 0; z-index: 8; pointer-events: auto; touch-action: none; cursor: grab;
@@ -736,7 +738,7 @@ const jsonLd = {
            the words scroll up behind it: the dots are never under them, so none has to vanish.
            Below the band the story's own ground shows, the same colour as the words' backing. */
         .story { --text-top: 54svh; }
-        .stage { z-index: 6; }
+        .stage { z-index: 6; touch-action: pan-y; }
         .beats { background: var(--plate); }
         #story[data-scenes] .beats { background: var(--ground); }
         .engraving { display: none; }

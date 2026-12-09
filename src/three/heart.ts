@@ -1062,16 +1062,34 @@ export async function startHeart(host: HeartHost) {
 
   // ---------------------------------------------------------------- the comb (hover devices)
   const comb = { x: -1e5, y: -1e5, dx: 0, dy: 0, amp: 0, vel: 0, moved: 0 };
+  function combTo(x: number, y: number) {
+    const dx = x - comb.x, dy = y - comb.y, l = Math.hypot(dx, dy);
+    if (l > 0.5 && l < 200) { comb.dx = comb.dx * 0.7 + (dx / l) * 0.3; comb.dy = comb.dy * 0.7 + (dy / l) * 0.3; }
+    comb.x = x; comb.y = y; comb.moved = performance.now();
+  }
   if (matchMedia('(hover: hover)').matches) {
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       const r = host.stage.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      const dx = x - comb.x, dy = y - comb.y, l = Math.hypot(dx, dy);
-      if (l > 0.5 && l < 200) { comb.dx = comb.dx * 0.7 + (dx / l) * 0.3; comb.dy = comb.dy * 0.7 + (dy / l) * 0.3; }
-      comb.x = x; comb.y = y; comb.moved = performance.now();
+      combTo(e.clientX - r.left, e.clientY - r.top);
     }, { passive: true });
   }
+  // v5, M17.2: a finger combs too, but only a sideways drag (a vertical one scrolls the page, and
+  // nothing here calls preventDefault). The last few moves decide which it is.
+  const touchPath: { x: number; y: number }[] = [];
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch') return;
+    const r = host.stage.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    touchPath.push({ x, y });
+    if (touchPath.length > 4) touchPath.shift();
+    const a = touchPath[0];
+    if (touchPath.length < 2 || Math.abs(x - a.x) < 1.5 * Math.abs(y - a.y)) return;
+    combTo(x, y);
+  }, { passive: true });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => {
+    if ((e as PointerEvent).pointerType === 'touch') { touchPath.length = 0; comb.x = comb.y = -1e5; }
+  }, { passive: true });
   function combStep(dt: number, on: boolean) {
     // the push follows the pointer while it moves and springs back, with a small overshoot, when it stops
     const target = on && performance.now() - comb.moved < 90 ? 1 : 0;

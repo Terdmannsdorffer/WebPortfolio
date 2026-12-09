@@ -52,7 +52,7 @@ One family: **Archivo** variable, self-hosted, one Latin woff2 instanced to wdth
 - Focus: 2px outline, 2px offset; Signal on Paper and Mist, Ice on Plate. Always visible on keyboard focus.
 - Links are underlined (1px, offset 0.2em; 2px on hover). Buttons are flat rectangles with no radius: Ice fill with Plate text on Plate, Signal fill with Paper text on Paper.
 - Hover changes the underline or the fill, never position or shadow.
-- Touch: `touch-action: pan-y` on everything interactive except the PINN drawing row; nothing calls `preventDefault` on scroll outside the heart.
+- Touch: `touch-action: pan-y` on everything interactive except the PINN drawing row; nothing calls `preventDefault` on scroll outside the heart. A sideways drag across the fibres combs them, as the mouse does; a vertical one scrolls (v5, M17.2).
 
 ## Motion
 
