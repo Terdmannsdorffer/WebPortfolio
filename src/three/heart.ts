@@ -160,7 +160,7 @@ export async function startHeart(host: HeartHost) {
   const uIce = uniform(new THREE.Color(color.ice));
   // v3, M3.2: the ground under the story (lib/stage-plan.ts). uIn is the dots' colour on it
   // (Halftone on Plate and Night, Ink on Paper); uGround cuts the comets out of the MRI; uHi is
-  // the one highlighted thing (Ice on the dark grounds, Plate on Paper).
+  // the one highlighted thing (Ice on the dark grounds, Ember on Paper: v4, M12.3).
   const uGround = uniform(new THREE.Color(color.plate));
   const uAccent = uniform(new THREE.Color(color.accent));
   const uNight = uniform(0);                      // 1 on the Night ground

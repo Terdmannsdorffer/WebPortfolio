@@ -118,7 +118,7 @@ export type Ground = 'plate' | 'night' | 'paper';
 export const GROUNDS: Record<Ground, { bg: string; ink: string; dot: string; hi: string }> = {
   plate: { bg: color.plate, ink: color.ice, dot: color.halftone, hi: color.ice },
   night: { bg: color.night, ink: color.ice, dot: color.halftone, hi: color.ice },
-  paper: { bg: color.paper, ink: color.ink, dot: color.ink, hi: color.plate },
+  paper: { bg: color.paper, ink: color.ink, dot: color.ink, hi: color.ember },   // v4, M12.3: the comets in Ember
 };
 // registered, so the scroll timeline interpolates them (top level: @property can't sit in @media)
 export const groundProps =

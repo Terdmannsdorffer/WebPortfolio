@@ -21,7 +21,7 @@ See `docs/BUILD_PROMPT_V4.md`.
 ## M12: Heat colour
 - [x] M12.1 Tokens, contrast script and DESIGN.md colour
 - [x] M12.2 Fibre trails and helix numeral in the diverging map
-- [ ] M12.3 MRI highlights in Ember
+- [x] M12.3 MRI highlights in Ember
 ## M13: Type and ground (from CHECKPOINT D)
 - [ ] M13.1 Apply Tomás's choices
 ## M14: Work page structure
