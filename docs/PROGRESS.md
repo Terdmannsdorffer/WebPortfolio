@@ -11,9 +11,15 @@ See `docs/BUILD_PROMPT_V4.md`.
 ## M11: Options for Tomás
 - [x] M11.1 Weight tokens
 - [x] M11.2 Variant screenshots
-- [ ] CHECKPOINT D
+- [x] CHECKPOINT D (answered 2026-12-09)
+
+### Answers (CHECKPOINT D)
+1. Page ground: Tomás left it to Claude; chose Mist v4 `#EDEEF3` (mist-B): cleaner, and Plate 5.55 / Muted 4.52 / Signal 5.29 on it.
+2. Display weight: type-C (560, heading 560). Bigger hero headline: not chosen.
+3. Header name on home: keep it.
+
 ## M12: Heat colour
-- [ ] M12.1 Tokens, contrast script and DESIGN.md colour
+- [x] M12.1 Tokens, contrast script and DESIGN.md colour
 - [ ] M12.2 Fibre trails and helix numeral in the diverging map
 - [ ] M12.3 MRI highlights in Ember
 ## M13: Type and ground (from CHECKPOINT D)

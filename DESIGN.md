@@ -6,21 +6,27 @@ The site must look like the same person as `brand/linkedin_banner.png`: blue rou
 
 ## Colour
 
-Nine colours, two hues (blue and its greys). No black, no third hue, no gradients except the halftone dots themselves.
+Thirteen colours: blue and its greys, plus heat. Heat is one warm colour (Accent) with a twin for light grounds (Ember) and a cool partner for signed data (Cold). Heat is a quantity, never decoration: Accent, Ember and Cold are never on buttons, links, headings, rules, backgrounds or icons. No black. No gradients except the halftone dots and data legends. No cream, beige or terracotta.
 
 | Token | Hex | Use |
 |---|---|---|
 | Plate | `#2950DB` | Plates: the hero, the story, the demos, contact |
 | Signal | `#274FED` | Links, focus and active states on Paper/Mist; the page's bottom band |
-| Ice | `#EEF2FF` | Text and focus ring on Plate |
-| Mist | `#D4D4E7` | The page around the plates |
+| Ice | `#EEF2FF` | Text and focus ring on Plate and Night; the zero of the diverging map |
+| Mist | `#EDEEF3` | The page around the plates |
 | Paper | `#FFFFFF` | Reading pages: work, about, CV, case studies |
 | Ink | `#0B1B4F` | Text on Paper and Mist |
-| Halftone | `#C9D1ED` | Dots on Plate (decorative) |
+| Halftone | `#C9D1ED` | Dots on Plate and Night (decorative) |
 | Periwinkle | `#CBD6FF` | Secondary text on Plate, 28px and up |
-| Muted | `#5B6B99` | Captions and credits, on Paper only |
+| Muted | `#5B6B99` | Captions and credits on Paper, and on Mist |
+| Night | `#06103A` | Ground of the 3D chapters and the Lab |
+| Accent | `#FF7A45` | Heat on Night and Ink: PINN residuals, error, the positive end of the diverging map, the helix numeral. Text on Night (7.11) and Ink (6.33). Never on Plate (2.49), Paper (2.59) or Mist |
+| Ember | `#C44310` | Accent's twin on Paper and Mist: the MRI's fastest dots, error series in figures. Text on Paper (5.05); marks only on Mist |
+| Cold | `#4169FF` | The negative end of the diverging map on Night (4.10). Data only, and the helix numeral |
 
-Pairings that fail and are therefore banned: Signal on Plate (1.05), Muted on Mist (3.59), small Signal text on Mist (4.19), Halftone on Mist (1.04). See `contrast` in the tokens.
+**The diverging map** (a signed quantity, such as the helix angle): Cold at the negative end, Ice at zero, Accent at the positive end, on Night only. Its legend is a gradient between those three tokens.
+
+Pairings that fail and are therefore banned: Signal on Plate (1.05), Halftone on Mist (1.31), Accent on Plate (2.49), Accent on Paper (2.59), Accent on Mist (2.23), Signal on Night (2.9988). Cold on Night (4.10), Cold on Ice (4.00) and Ember on Mist (4.36) carry marks and large text only. See `contrast` in the tokens.
 
 ## Type
 
@@ -60,7 +66,7 @@ One family: **Archivo** variable, self-hosted, one Latin woff2 instanced to wdth
 ## Dots
 
 - **Every dot is a sample of real data** (the mesh, its fibres, the MRI, a PINN's residual), and **dots move**: anything reduced to dots flows (along fibres, with the tissue, downhill along a gradient, falling onto a grid), never a still dotted picture where it can be live.
-- A dot's radius carries the value (light, brightness, residual); its colour carries only where it is: Halftone on Plate and on the band, Plate on Mist, Ice for the one highlighted thing.
+- A dot's radius carries the value (light, brightness, residual). Its colour carries where it is (Halftone on Plate, Night and the band; Plate on Mist; Ice for the one highlighted thing), except for heat: Accent, Ember and Cold carry a value (residual, speed, helix angle), and only on the grounds the colour table allows.
 - Round dots, always: alpha-to-coverage with MSAA in WebGPU. A sprite of size S draws radius 0.44 S; the live heart's ink matches its poster's (0.131 vs 0.133 of full coverage).
 - Things told apart by dots are told apart by pattern or rhythm too (dash patterns in the optimizer, solid/dashed/dotted loss curves), never by colour alone.
 
