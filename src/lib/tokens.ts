@@ -33,6 +33,8 @@ export const tokenCss =
   `:root{${colorVars}${stepVars.join('')}${spaceVars}` +
   `--radius:${shape.radius.$value};--edge:${shape.edge.$value};--gutter:${shape.gutter.$value};` +
   `--ease:${tokens.motion.ease};` +
+  // v4, M11.1: display and heading weights, so they change in one place
+  `--display-wght:${(tokens.font as any).role.display.wght};--heading-wght:${(tokens.font as any).role.heading.wght};` +
   // v3 motion: durations, each with its easing
   Object.entries((tokens.motion as any).durations).filter(([k]) => !k.startsWith('$')).map(([k, v]) => `--t-${k}:${v};`).join('') +
   Object.entries((tokens.motion as any).easings).map(([k, v]) => `--e-${k}:${v};`).join('') +

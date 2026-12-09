@@ -592,13 +592,13 @@ const jsonLd = {
       }
       .frame :global(.plate-labels span[hidden]) { display: none; }
       .frame :global(.plate-labels .big) { font-size: clamp(22px, 2.4vw, 36px); font-stretch: 75%; font-weight: 300; }
-      .frame :global(.plate-labels .huge) { font-size: clamp(30px, 4.6vw, 76px); font-stretch: 68%; font-weight: 250; line-height: 1; padding: 0; background: none; }
+      .frame :global(.plate-labels .huge) { font-size: clamp(30px, 4.6vw, 76px); font-stretch: 68%; font-weight: var(--display-wght); line-height: 1; padding: 0; background: none; }
       /* Ask the papers: one saved run on the plate (scripts/demo-plates.ts) */
       .frame :global(.rag-run) {
         display: flex; flex-direction: column; justify-content: space-between; gap: clamp(10px, 1.4vw, 24px);
         padding: clamp(16px, 2.4vw, 40px); overflow: hidden;
       }
-      .frame :global(.rag-q) { font-size: clamp(24px, 3vw, 48px); font-stretch: 68%; font-weight: 250; line-height: 1.04; min-height: 2.08em; }
+      .frame :global(.rag-q) { font-size: clamp(24px, 3vw, 48px); font-stretch: 68%; font-weight: var(--display-wght); line-height: 1.04; min-height: 2.08em; }
       .frame :global(.rag-a p) { font-size: clamp(15px, 1.3vw, 21px); line-height: 1.45; max-width: 62ch; }
       .frame :global(.rag-a p + p) { margin-top: 0.6em; }
       .frame :global(.rag-src) { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 32px); }

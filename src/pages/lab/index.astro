@@ -73,7 +73,7 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
   .pic img, .pic video { width: 100%; height: 100%; object-fit: cover; }
   .pic video { position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-fast, 0.2s) ease; }
   .pic video.on { opacity: 1; }
-  .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: 300; }
+  .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: var(--heading-wght); }
   .large .t { font-size: var(--step-3); }
   .s { margin-top: var(--space-2xs); max-width: 52ch; }
   @media (max-width: 1023px) {

@@ -37,7 +37,7 @@
 /* title block */
 .demo-page h1 {
   font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
-  font-stretch: 68%; font-weight: 250; line-height: 1.02;
+  font-stretch: 68%; font-weight: var(--display-wght); line-height: 1.02;
   font-size: var(--step-6);
   margin: clamp(16px, 3vw, 40px) 0 var(--space-l);
   max-width: 18ch;
@@ -46,7 +46,7 @@
 .demo-page h1 em, .demo-page h2 em { font-style: normal; color: inherit; }
 .demo-page h2, .demo-page h3 {
   font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
-  font-stretch: 75%; font-weight: 300; letter-spacing: normal;
+  font-stretch: 75%; font-weight: var(--heading-wght); letter-spacing: normal;
 }
 .demo-page .lede { color: var(--ink); max-width: 64ch; margin: 0 0 var(--space-xl); font-size: var(--step-0); line-height: 1.5; }
 .demo-page .lede b { color: var(--ink); font-weight: 600; }

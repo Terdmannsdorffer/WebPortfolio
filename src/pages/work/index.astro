@@ -63,7 +63,7 @@ const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
     align-items: baseline; padding-block: var(--space-m); color: var(--ink); text-decoration: none;
   }
   .rows li + li a { border-top: 1px solid var(--mist); }
-  .t { font-size: var(--step-2); font-stretch: 75%; font-weight: 300; line-height: 1.1; }
+  .t { font-size: var(--step-2); font-stretch: 75%; font-weight: var(--heading-wght); line-height: 1.1; }
   .s { max-width: 60ch; }
   .preview { position: sticky; top: var(--space-xl); }
   .preview :global(figcaption) { display: none; }

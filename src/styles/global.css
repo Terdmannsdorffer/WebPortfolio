@@ -32,7 +32,7 @@ button { font: inherit; color: inherit; }
 .display {
   font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
   font-stretch: 68%;
-  font-weight: 250;
+  font-weight: var(--display-wght);
   line-height: 1.02;
   letter-spacing: -0.005em;
   text-wrap: balance;
@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; }
 .heading {
   font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
   font-stretch: 75%;
-  font-weight: 300;
+  font-weight: var(--heading-wght);
   line-height: 1.08;
   text-wrap: balance;
 }

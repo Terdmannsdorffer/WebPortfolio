@@ -9,7 +9,7 @@ See `docs/BUILD_PROMPT_V4.md`.
   NOTE: qa-empty still flags frames that have content (see DESIGN_LOG): the RAG plate at 1920 under 2.5%, and the RAG demo's loop re-typing its question at 620. Flat-Plate gap gone. Tomás: say if the RAG loop gap should be fixed too.
 - [x] M10.3 Ask the papers spacing
 ## M11: Options for Tomás
-- [ ] M11.1 Weight tokens
+- [x] M11.1 Weight tokens
 - [ ] M11.2 Variant screenshots
 - [ ] CHECKPOINT D
 ## M12: Heat colour
