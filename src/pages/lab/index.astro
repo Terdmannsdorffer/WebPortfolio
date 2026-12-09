@@ -43,6 +43,21 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
       if (pic) pic.style.viewTransitionName = 'lab-demo';
     });
   }
+  // v5, M19.3: on touch screens, which have no hover, the plate most in view plays its loop, one at
+  // a time; nothing plays under reduced motion or with Save-Data on
+  if (matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)').matches && !(navigator as any).connection?.saveData) {
+    const seen = new Map<Element, number>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target, e.intersectionRatio);
+      let best: HTMLVideoElement | null = null, top = 0.6;
+      for (const [pic, ratio] of seen) if (ratio >= top) { top = ratio; best = pic.querySelector('video'); }
+      for (const v of document.querySelectorAll<HTMLVideoElement>('.lab .plates video')) {
+        if (v === best) { if (!v.src) v.src = v.dataset.src!; v.play().then(() => v.classList.add('on')).catch(() => {}); }
+        else { v.pause(); v.classList.remove('on'); }
+      }
+    }, { threshold: [0, 0.6, 0.8, 1] });
+    for (const pic of document.querySelectorAll('.lab .plates .pic')) io.observe(pic);
+  }
   // v3, M5.5: on hover or focus a plate plays its demo's loop (recorded by scripts/record-demos.mjs);
   // the video is fetched on the first hover only, and never on touch or under reduced motion
   if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
