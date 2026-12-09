@@ -999,6 +999,7 @@ export async function startHeart(host: HeartHost) {
   let T: Timeline | null = null;
   // lift: the drain frames the heart higher, so it falls into the grid below it
   const liftOf = () => (stackedMq.matches ? 0.1 : 0.14);
+  const TURN = -14, SWAY = 4;                     // degrees (v5, M18.1)
   function storyAt(p: number) {
     const L = T?.live;
     const expand = T ? ease(ramp(p, T.expand)) : 0;
@@ -1020,6 +1021,19 @@ export async function startHeart(host: HeartHost) {
       r = lerpRect(r, Sc.fibres, ease(ramp(p, L.fibresCam)));
       r = lerpRect(r, Sc.motion, back);
       box.scene = lerpRect(r, Sc.drain, out);
+    }
+    // v5, M18.1: the heart turns as the story scrolls, so its dots read as an object (the kinetic
+    // depth effect): 0° at the hero, TURN by the end of the fibres' camera move, back to 0° as the
+    // MRI comes in (it is a flat slice). At the hero it also sways SWAY degrees on a 24 s clock,
+    // faded in over its first 2 s so the hand-over from the poster stays invisible. Positions stay
+    // a function of the scroll and the clock. Captures and reduced motion keep today's camera.
+    if (!cap && !reduced) {
+      const sway = SWAY * Math.sin((2 * Math.PI * st.t) / 24) * Math.min(1, st.t / 2) * (1 - ease(ramp(p, L.dive)));
+      const yaw = TURN * ease(ramp(p, [L.dive[0], L.fibresCam[1]])) * (1 - back) + sway;
+      if (yaw) {
+        const rad = THREE.MathUtils.degToRad(yaw);
+        for (const v of [pose.pos, pose.target, pose.focus]) v.sub(heartC).applyAxisAngle(pose.up, rad).add(heartC);
+      }
     }
     uFocal.value = frameCamera(camera, pose, expand, liftOf() * out);
     const through = ease(ramp(p, L.through));

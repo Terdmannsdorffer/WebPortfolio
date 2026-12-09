@@ -62,6 +62,7 @@ One family: **Archivo** variable, self-hosted, one Latin woff2 instanced to wdth
 - Motion answers a person or the data: the scroll, the beat, a click, a demo running. Nothing fades or slides up on arrival; text simply scrolls and holds.
 - Text on the plate carries a Plate backing, so it stays legible whatever the timing. Live dots shrink to nothing as they near a block of text (a 96px halftone ramp, 44px on stacked layouts), so the backing never shows as a box.
 - On phones (under 768px) each scene keeps a band at the top of the screen, down to the words' sticky line (`--text-top`, 54svh), and the words scroll up behind it: the band is in front, the words behind, so no dot has to vanish under them. The dots only fade within 24px of the band's lower edge (v5, M17.1).
+- The heart turns with the scroll, so its dots read as an object: 14° through the dive and the fibres, back to 0° as the MRI arrives (a flat slice); at the hero it sways 4° on a 24 s clock. Positions stay a function of the scroll and the clock (v5, M18.1).
 - `prefers-reduced-motion`, or no scroll-driven animations: the static layout, each scene a poster beside its text; nothing moves on its own.
 
 ## Dots
