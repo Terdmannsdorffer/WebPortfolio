@@ -96,10 +96,11 @@ function makeRag(canvas: HTMLCanvasElement): Demo {
     const cyc = t % 16;
     const n = Math.floor(clamp(cyc / 1.3, 0, 1) * RAG_RUN.question.length);
     if (n !== shown) { q.textContent = RAG_RUN.question.slice(0, n) || ' '; shown = n; }
-    const fade = cyc > 15.4 ? (16 - cyc) / 0.6 : 1;
-    ans.style.opacity = String(clamp((cyc - 1.4) / 0.4, 0, 1) * fade);
-    src.style.opacity = String(clamp((cyc - 1.9) / 0.4, 0, 1) * fade);
-    q.style.opacity = String(fade);
+    // v5, M17.4: the answer and its sources arrive once and then stay; later loops only re-type the
+    // question above them (blanking them every 16 s left the plate empty for 2 s of each loop)
+    const first = t < 16;
+    ans.style.opacity = String(first ? clamp((cyc - 1.4) / 0.4, 0, 1) : 1);
+    src.style.opacity = String(first ? clamp((cyc - 1.9) / 0.4, 0, 1) : 1);
   }
   return {
     fps: 30,
