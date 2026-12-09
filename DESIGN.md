@@ -32,7 +32,7 @@ Pairings that fail and are therefore banned: Signal on Plate (1.05), Halftone on
 
 One family: **Archivo** variable, self-hosted, one Latin woff2 instanced to wdth 62–100, wght 200–600, preloaded, with metric-matched Arial fallbacks so the swap moves nothing.
 
-- **Display** (hero headline, story headings): wdth 68, wght 250. **Headings on Paper**: wdth 75, wght 300. One voice per headline: no word in another colour, weight, width or style.
+- **Display** (hero headline, story headings): wdth 68, wght 560. **Headings on Paper**: wdth 75, wght 560 (v4, checkpoint D). One voice per headline: no word in another colour, weight, width or style.
 - **Body**: wdth 100, wght 400, 18px at 390px wide rising to 20px at 1440px, line-height 1.5, at most 66 characters per line.
 - **Scale**: ratio 1.25 from body size (step 0). Use only the steps in the tokens; nothing in between.
 - **Readouts** (bpm, helix angle, loss, step): tabular figures in Archivo. Never a monospace font.

@@ -23,7 +23,7 @@ See `docs/BUILD_PROMPT_V4.md`.
 - [x] M12.2 Fibre trails and helix numeral in the diverging map
 - [x] M12.3 MRI highlights in Ember
 ## M13: Type and ground (from CHECKPOINT D)
-- [ ] M13.1 Apply Tomás's choices
+- [x] M13.1 Apply Tomás's choices
 ## M14: Work page structure
 - [ ] M14.1 Entries without a paper
 - [ ] M14.2 New entries (BLOCKED until Tomás sends material)
