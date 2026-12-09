@@ -24,6 +24,10 @@ const work = defineCollection({
       missing: z.string().optional(),   // said plainly when a link isn't public yet
     }).optional(),                        // v4, M14.1: projects that are not papers have none
     credits: z.array(z.string()),
+    // v5, M20.1: the home page's paragraphs for this entry (defaults to [summary])
+    teaser: z.array(z.string()).optional(),
+    // v5, M20.2: links in the closing card, for projects whose code isn't behind a paper
+    links: z.array(z.object({ label: z.string(), href: z.string() })).optional(),
   }),
 });
 

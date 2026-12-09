@@ -7,9 +7,8 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Contact from '../../components/Contact.astro';
 import Band from '../../components/Band.astro';
-import CompressionFigure from '../../components/CompressionFigure.astro';
+import { WORK_FIGURES as FIG } from '../../lib/work-figures';
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
-const FIG: Record<string, any> = { 'carbopol-pinn-compression': CompressionFigure };
 const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 ---
 <Base title="Work, Tomás Erdmannsdörffer" description="Research and projects by Tomás Erdmannsdörffer: physics-informed neural networks, their compression, and the tools around them." page="work" ogImage="/og/work.png">

@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Band from '../components/Band.astro';
 import Poster from '../components/Poster.astro';
 import Contact from '../components/Contact.astro';
-import CompressionFigure from '../components/CompressionFigure.astro';
+import { WORK_FIGURES } from '../lib/work-figures';
 import posters from '../data/posters.json';
 import demoPosters from '../data/demo-posters.json';
 import manifest from '../../public/data/heart/manifest.json';
@@ -290,18 +290,17 @@ const jsonLd = {
 
   <!-- Paper: work, about, CV. It slides up over the pinned plate. -->
   <div class="paper reading sheet">
-    <!-- v3, M4.1: selected work; only projects with a real page (one so far) -->
+    <!-- v3, M4.1: selected work; only projects with a real page. v5, M20.1: each entry's own words and figure -->
     <h2 class="wrap selected-title heading" id="work">Selected work.</h2>
     {work.map((w) => (
       <section class="work wrap grid" aria-labelledby={`work-${w.id}`}>
         <div class="work-text">
           <h3 id={`work-${w.id}`} class="heading">{w.data.title}</h3>
           <p class="context muted">{w.data.context}</p>
-          <p>Carbopol is a gel that only flows once it's pushed hard enough. I built a physics-informed network for its flow, then compressed it with distillation, pruning and quantization, measuring what each one costs.</p>
-          <p>Distilled, the network is 92% smaller. It keeps the flow's direction (85.1% agreement with the measurements, against 84.5%) but not its overall accuracy, which drops from 37.7% to 20.2%.</p>
+          {(w.data.teaser ?? [w.data.summary]).map((t) => <p>{t}</p>)}
           <p><a href={`/work/${w.id}/`}>Read the case study</a></p>
         </div>
-        <div class="work-figure"><CompressionFigure id="home-compression" /></div>
+        {(() => { const Fig = WORK_FIGURES[w.id]; return Fig && <div class="work-figure"><Fig id={`home-${w.id}`} /></div>; })()}
       </section>
     ))}
 
