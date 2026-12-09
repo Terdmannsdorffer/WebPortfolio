@@ -18,19 +18,19 @@ const sp = W / 20, sr = 3.4, rowH = 44;
 ---
 <figure class="compression" aria-labelledby={`${id}-cap`}>
   <div class="panels">
-    <svg viewBox={`0 0 ${W} ${10 * pitch + 30}`} role="img" aria-label="Network size: 100 dots, of which 8 remain after distillation.">
+    <svg class="size" viewBox={`0 0 ${W} ${10 * pitch + 30}`} role="img" aria-label="Network size: 100 dots, of which 8 remain after distillation.">
       <g>
-        {size.map((d) => <circle cx={d.x} cy={d.y} r={r} class={d.kept ? 'kept' : 'gone'} />)}
+        {size.map((d, i) => <circle cx={d.x} cy={d.y} r={r} class={d.kept ? 'kept' : 'gone'} style={`--i:${i}`} />)}
       </g>
       <text x="0" y={10 * pitch + 24}>Network size, 8 of 100 left</text>
     </svg>
-    <svg viewBox={`0 0 ${W} ${rows.length * rowH}`} role="img"
+    <svg class="rows" viewBox={`0 0 ${W} ${rows.length * rowH}`} role="img"
          aria-label="Agreement with PIV measurements. Direction: 84.5% for the original, 85.1% distilled. Overall: 37.7% for the original, 20.2% distilled.">
       {rows.map((row, k) => (
         <g transform={`translate(0 ${k * rowH})`}>
           <text x="0" y="14">{row.label}</text>
           {Array.from({ length: 20 }, (_, i) => (
-            <circle cx={i * sp + sp / 2} cy={30} r={sr} class={i < Math.round(row.v / 5) ? 'kept' : 'gone'} />
+            <circle cx={i * sp + sp / 2} cy={30} r={sr} class={i < Math.round(row.v / 5) ? 'kept' : 'gone'} style={`--i:${i}`} />
           ))}
         </g>
       ))}
@@ -47,4 +47,25 @@ const sp = W / 20, sr = 3.4, rowH = 44;
   text { font: 400 14px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
   figcaption { margin-top: var(--space-s); max-width: 52ch; }
   @media (max-width: 559px) { .panels { grid-template-columns: 1fr; } }
+  /* v5, M19.1: the figure plays its data as it scrolls in: the whole network first (100 Signal
+     dots), then the 92 that distillation removes drain to Mist; the agreement rows fill left to
+     right. Longhands only (the build's minifier breaks the animation shorthand with a timeline).
+     Without scroll-driven animations, or under reduced motion, the figure is the still final state. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .compression { view-timeline-name: --fig; view-timeline-axis: block; }
+      .size .gone {
+        animation-name: drain; animation-duration: auto; animation-timing-function: linear;
+        animation-fill-mode: both; animation-timeline: --fig;
+        animation-range-start: entry calc(10% + var(--i) * 0.6%); animation-range-end: cover 50%;
+      }
+      .rows .kept {
+        animation-name: fill-row; animation-duration: auto; animation-timing-function: linear;
+        animation-fill-mode: both; animation-timeline: --fig;
+        animation-range-start: entry calc(20% + var(--i) * 3%); animation-range-end: cover 50%;
+      }
+    }
+  }
+  @keyframes drain { from { fill: var(--signal); } to { fill: var(--mist); } }
+  @keyframes fill-row { from { fill: var(--mist); } to { fill: var(--signal); } }
 </style>

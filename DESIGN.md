@@ -71,6 +71,7 @@ One family: **Archivo** variable, self-hosted, one Latin woff2 instanced to wdth
 - A dot's radius carries the value (light, brightness, residual). Its colour carries where it is (Halftone on Plate, Night and the band; Plate on Mist; Ice for the one highlighted thing), except for heat: Accent, Ember and Cold carry a value (residual, speed, helix angle), and only on the grounds the colour table allows.
 - Round dots, always: alpha-to-coverage with MSAA in WebGPU. A sprite of size S draws radius 0.44 S; the live heart's ink matches its poster's (0.131 vs 0.133 of full coverage).
 - Things told apart by dots are told apart by pattern or rhythm too (dash patterns in the optimizer, solid/dashed/dotted loss curves), never by colour alone.
+- Figures made of dots play their data as they scroll in, on a view timeline: the compression figure starts as the whole network and drains to what distillation keeps; dot bars fill to their values. Under reduced motion, or without scroll-driven animations, they are the still final state (v5, M19.1).
 
 ## Loading
 
