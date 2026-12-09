@@ -1,3 +1,29 @@
+# Progress (build prompt v4)
+
+See `docs/BUILD_PROMPT_V4.md`.
+
+## M10: The PINN to demos hand-over
+- [x] M10.0 Branch, progress and baseline
+- [ ] M10.1 Empty-frame check and backward pass
+- [ ] M10.2 Fix the hand-over
+- [ ] M10.3 Ask the papers spacing
+## M11: Options for Tomás
+- [ ] M11.1 Weight tokens
+- [ ] M11.2 Variant screenshots
+- [ ] CHECKPOINT D
+## M12: Heat colour
+- [ ] M12.1 Tokens, contrast script and DESIGN.md colour
+- [ ] M12.2 Fibre trails and helix numeral in the diverging map
+- [ ] M12.3 MRI highlights in Ember
+## M13: Type and ground (from CHECKPOINT D)
+- [ ] M13.1 Apply Tomás's choices
+## M14: Work page structure
+- [ ] M14.1 Entries without a paper
+- [ ] M14.2 New entries (BLOCKED until Tomás sends material)
+## M15: QA and report
+- [ ] M15 QA and report
+- [ ] CHECKPOINT E
+
 # Progress (build prompt v3)
 
 Work through these in order. One card at a time; tick when its "Done when" passes. See `docs/BUILD_PROMPT_V3.md`.
