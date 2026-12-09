@@ -775,6 +775,7 @@ const jsonLd = {
   .selected-title { font-size: var(--step-4); margin-bottom: var(--space-xl); }
   .work-text h3 { font-size: var(--step-3); }
   .work { row-gap: var(--space-2xl); align-items: start; }
+  .work + .work { margin-top: var(--space-8xl); }
   .work-text { grid-column: 1 / span 5; }
   .work-text .context { margin-top: var(--space-xs); }
   .work-text p:not(.context) { margin-top: var(--space-m); max-width: 46ch; }
@@ -784,5 +785,6 @@ const jsonLd = {
   }
   @media (max-width: 767px) {
     .reading h2 { font-size: var(--step-3); }
+    .work + .work { margin-top: var(--space-6xl); }
   }
 </style>
