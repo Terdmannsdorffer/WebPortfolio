@@ -22,6 +22,7 @@ draft/
 cara.jpg
 
 # Build output and caches
+design/estudio/islas.js
 dist/
 .astro/
 tools/.cache/

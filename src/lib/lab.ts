@@ -1,4 +1,4 @@
-// The five demos, for the home page's chapters and the Lab (v3, M4.1). One line each, the same
+// The demos, for the home page's chapters and the Lab (v3, M4.1). One line each, the same
 // words in both places.
 import posters from '../data/posters.json';
 import demoPosters from '../data/demo-posters.json';
@@ -32,6 +32,12 @@ export const LAB: LabDemo[] = [
   { id: 'optim', slug: 'optimizer-race', title: 'Optimizer Race', cta: 'Open Optimizer Race',
     text: 'SGD, momentum, RMSProp and Adam start from one point on the same bumpy loss surface; momentum is the one that rolls out of the first dip.',
     poster: pick(D.optim) },
+  { id: 'ridge', slug: 'ridge-route', title: 'Ridge Route', cta: 'Open Ridge Route',
+    text: 'Block a mountain pass and compare how much ground A* and Dijkstra cover to find the cheapest crossing.',
+    poster: {src:'/media/loops/ridge.avif', width:1134, height:546} },
+  { id: 'signal', slug: 'signal-flight', title: 'Signal Flight', cta: 'Open Signal Flight',
+    text: 'Cut the radar in the middle of a turn. See where a Kalman filter thinks the glider went.',
+    poster: {src:'/media/loops/signal.avif', width:1134, height:546} },
 ];
 
 export const labHref = (d: LabDemo) => `/lab/${d.slug}/`;

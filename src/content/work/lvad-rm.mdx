@@ -3,7 +3,8 @@ title: Heart-pump speed with reward machines
 context: Course project, IIC3675 Reinforcement Learning, PUC Chile, 2026.
 summary: A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set the pump's speed beat by beat in a JAX model of a failing heart, from the pump's own noisy signals, with a reward machine that counts the beats since the valve last opened. On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician's fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed.
 description: Reinforcement-learning control of an LVAD's speed in a JAX model of a failing heart, with a counting reward machine over the aortic valve's openings and noisy, pump-only signals.
-order: 1
+order: 3
+highlight: Across 2,048 simulations, a controller cut long valve closures from 2.80 to 0.18 per 100 beats. Higher blood pressure changed the outcome.
 year: '2026'
 kind: Course project
 numbers:

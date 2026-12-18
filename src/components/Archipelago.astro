@@ -1,0 +1,68 @@
+---
+import template from '../../design/estudio/recorrido.html?raw';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Tomás Erdmannsdörffer',
+  jobTitle: 'Machine learning engineer',
+  url: 'https://tdorffer.com/',
+  image: 'https://tdorffer.com/media/me.avif',
+  address: { '@type': 'PostalAddress', addressLocality: 'Santiago', addressCountry: 'CL' },
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Universidad de los Andes' },
+    { '@type': 'CollegeOrUniversity', name: 'Pontificia Universidad Católica de Chile' },
+  ],
+  knowsAbout: ['Physics-informed neural networks', 'Cardiac mechanics', 'Scientific machine learning', 'JAX', 'PyTorch', 'Model compression'],
+  sameAs: ['https://github.com/Terdmannsdorffer', 'https://www.linkedin.com/in/tomas-erdmannsdorffer'],
+};
+const description = "Explore Tomás Erdmannsdörffer’s work in machine learning, fluid mechanics and software. Four projects and seven experiments in a 3D archipelago.";
+// One set of controls for the disk review and the site. Serve only local portfolio links here.
+const [head,body] = template.split('<head>')[1].split('</head>');
+const content = body.split('<body>')[1].split('</body>')[0]
+  .replaceAll('../../public/', '/')
+  .replace('<a href="evolucion.html">Comparar</a>', '<a href="/work/">Projects</a>')
+  .replace('lang="es" aria-label="Propuestas de diseño"', 'aria-label="Light and navigation"')
+  .replace('>Día<','>Day<').replace('>Ocaso<','>Dusk<').replace('>Noche<','>Night<')
+  .replace(/<button id="guide".*?<\/button>/, '<a href="/lab/">All demos</a>')
+  .replaceAll('https://tdorffer.com/work/', '/work/')
+  .replace('<a href="/work/">View projects directly →</a>', `<nav aria-label="Quick links">
+    <a href="/work/">Projects</a><a href="/lab/">Lab</a><a href="/about/">About</a>
+    <a href="https://www.linkedin.com/in/tomas-erdmannsdorffer/">LinkedIn</a><a href="/cv.pdf">CV</a>
+  </nav>`);
+---
+<!doctype html>
+<html lang="en" data-atlas>
+<head>
+  <base href="/atlas/" />
+  <Fragment set:html={head} />
+  <meta name="description" content={description} />
+  <link rel="canonical" href={Astro.site} />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#f9f4e6" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Tomás Erdmannsdörffer • Machine learning engineer" />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={Astro.site} />
+  <meta property="og:image" content={new URL('/og/archipelago.jpg',Astro.site)} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <script is:inline>
+    const destinations = { '#demos':'/lab/', '#pinn':'/lab/pinn-playground/', '#work':'/work/', '#contact':'/about/#contact', '#dive':'/?stop=4', '#fibres':'/?stop=4', '#motion':'/?stop=4' }
+    if (destinations[location.hash]) location.replace(destinations[location.hash])
+  </script>
+  <link rel="icon" href="/favicon.svg" />
+  <style is:inline>
+    @view-transition { navigation: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <noscript><style is:inline>main,#choose,#arrival small{display:none!important}</style></noscript>
+  <Fragment set:html={content} />
+</body>
+</html>

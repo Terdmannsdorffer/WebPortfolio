@@ -8,10 +8,11 @@ const work = defineCollection({
     title: z.string(),
     context: z.string(),
     summary: z.string(),
+    highlight: z.string().optional(),
     order: z.number(),
     // the Work list's columns (v3, M4.4)
     year: z.string(),
-    kind: z.enum(['Research', 'Thesis', 'Side project', 'Hackathon', 'Course project']),
+    kind: z.enum(['Research', 'Thesis', 'Side project', 'Production software', 'Hackathon', 'Course project']),
     // every number shown in the copy, with where it comes from
     numbers: z.array(z.object({ value: z.string(), source: z.string() })),
     description: z.string(),

@@ -1,3 +1,4 @@
+import { solutionViewer } from './surface';
 import * as tf from '@tensorflow/tfjs';
 import { color } from '../../lib/colors';
 
@@ -28,6 +29,8 @@ const state = {
 
 function $(id){ return document.getElementById(id); }
 
+let generation = 0, run = 0, draw = 0;
+let ready = false;
 /* ---------- model ---------- */
 function buildModel(width, depth){
   disposeVars();
@@ -37,17 +40,23 @@ function buildModel(width, depth){
   sizes.push(1);
   for(let i = 0; i < sizes.length - 1; i++){
     const limit = Math.sqrt(6 / (sizes[i] + sizes[i+1]));
-    vars.push({
+    vars.push(tf.tidy(() => ({
       W: tf.variable(tf.randomUniform([sizes[i], sizes[i+1]], -limit, limit), true, 'W'+i),
       b: tf.variable(tf.zeros([sizes[i+1]]), true, 'b'+i),
-    });
+    })));
   }
   state.vars = vars;
   state.optimizer = tf.train.adam(state.lr);
   state.iter = 0;
   state.history = [];
+  lastGrid = null;
+  $('loss-sub').textContent = 'Total (solid), PDE (dashed), boundary and start (dotted)';
+  updateStats(); drawLoss();
+  void drawSolution();
 }
 function disposeVars(){
+  generation++;run++;
+  state.optimizer?.dispose();state.optimizer = null;
   for(const {W, b} of state.vars){ W.dispose(); b.dispose(); }
   state.vars = [];
 }
@@ -110,6 +119,7 @@ const DPR = Math.min(window.devicePixelRatio || 1, 1.75);
 const solC = $('sol-canvas'), sliceC = $('slice-canvas'), lossC = $('loss-canvas');
 let lastGrid = null;                      // cached solution grid for redraws
 const GW = 100, GH = 80;
+const showSurface = solutionViewer(GW, GH);
 
 function sizeCanvases(){
   for(const c of [solC, sliceC, lossC]){
@@ -122,10 +132,10 @@ function sizeCanvases(){
 }
 addEventListener('resize', sizeCanvases, { passive:true });
 
-/* RdBu_r colormap, v in [-1, 1] */
+/* Teal through parchment to vermilion, v in [-1, 1] */
 function cmap(v){
   v = Math.max(-1, Math.min(1, v));
-  const s = [[-1,41,80,219],[0,255,255,255],[1,11,27,79]];   // Plate -> white -> Ink: the site's two hues
+  const s = [[-1,33,184,191],[0,250,240,206],[1,234,101,62]];
   for(let i = 0; i < s.length - 1; i++){
     if(v <= s[i+1][0]){
       const t = (v - s[i][0]) / (s[i+1][0] - s[i][0]);
@@ -185,6 +195,7 @@ function paintSlices(arr){
 
 async function drawSolution(){
   if(!state.vars.length) return;
+  const epoch=generation, sequence=++draw;
   const u = tf.tidy(() => {
     const tArr = new Float32Array(GW * GH), xArr = new Float32Array(GW * GH);
     for(let j = 0; j < GH; j++)
@@ -196,6 +207,8 @@ async function drawSolution(){
   });
   const arr = await u.data();
   u.dispose();
+  if(epoch!==generation || sequence!==draw)return;
+  showSurface(arr as Float32Array);
   lastGrid = arr;
   paintSolution(arr);
   paintSlices(arr);
@@ -214,7 +227,7 @@ function drawLoss(){
   if(data.length < 2) return;
 
   const series = ['total', 'pde', 'bc'];
-  const colors = { total: color.paper, pde: color.ink, bc: color.halftone };
+  const colors = { total: color.paper, pde: '#ffae5a', bc: '#6ce7d8' };
   // told apart by pattern too, not only by colour: total solid, PDE dashed, boundary dotted
   const dashes = { total:[], pde:[7 * DPR, 4 * DPR], bc:[1.5 * DPR, 4 * DPR] };
   let ymin = Infinity, ymax = -Infinity;
@@ -294,7 +307,15 @@ function syncLabels(){
 ['visc','width','depth','lr','nf','lam'].forEach(id => {
   $(id).addEventListener('input', () => {
     syncLabels();
-    if(id === 'lr' && state.optimizer) state.optimizer = tf.train.adam(state.lr);
+    document.querySelectorAll('.preset').forEach(btn=>btn.setAttribute('aria-pressed','false'));
+    if(id==='lr' && state.optimizer){
+      state.optimizer.dispose();
+      state.optimizer=tf.train.adam(state.lr);
+    }
+    if(id==='depth'||id==='width'){
+      stopTraining();
+      setStatus('Architecture changed. Train will build a fresh network.');
+    }
   });
 });
 
@@ -306,15 +327,18 @@ function setStatus(text, cls){
 }
 
 function startTraining(){
-  if(!state.vars.length) buildModel(state.width, state.depth);
+  if(!ready)return;
+  if(!state.vars.length||state.vars[0].W.shape[1]!==state.width||state.vars.length!==state.depth+1)buildModel(state.width,state.depth);
   state.training = true;
   $('btn-train').textContent = 'Pause';
-  setStatus('Training, on the ' + tf.getBackend() + ' backend.', 'training');
-  runTrainLoop();
+  setStatus('Training on ' + (tf.getBackend()==='webgl'?'WebGL':'CPU') + '.', 'training');
+  void runTrainLoop(++run);
 }
 function stopTraining(){
+  run++;
   state.training = false;
   $('btn-train').textContent = 'Train';
+  if(state.vars.length)void drawSolution();
   setStatus('Paused at iteration ' + state.iter + '.');
 }
 
@@ -323,26 +347,21 @@ $('btn-train').addEventListener('click', () => state.training ? stopTraining() :
 $('btn-reset').addEventListener('click', () => {
   state.training = false;
   $('btn-train').textContent = 'Train';
-  disposeVars();
-  state.iter = 0; state.history = []; lastGrid = null;
-  solC.getContext('2d').clearRect(0, 0, solC.width, solC.height);
-  sliceC.getContext('2d').clearRect(0, 0, sliceC.width, sliceC.height);
-  drawLoss(); updateStats();
-  setStatus('Reset. Press Train to start.');
+  buildModel(state.width, state.depth);
+  setStatus('Reset with fresh weights. Press Train to start.');
 });
 
 $('btn-rebuild').addEventListener('click', () => {
   state.training = false;
   $('btn-train').textContent = 'Train';
   buildModel(state.width, state.depth);
-  lastGrid = null;
-  solC.getContext('2d').clearRect(0, 0, solC.width, solC.height);
-  drawLoss(); updateStats();
   setStatus('Rebuilt as a ' + state.depth + ' × ' + state.width + ' MLP. Press Train.');
 });
 
 document.querySelectorAll('.preset').forEach(btn => {
   btn.addEventListener('click', () => {
+    if(!ready)return;
+    document.querySelectorAll('.preset').forEach(other=>other.setAttribute('aria-pressed',String(other===btn)));
     const p = PRESET_DEFS[btn.dataset.preset];
     $('visc').value = p.visc; $('width').value = p.width; $('depth').value = p.depth;
     $('lr').value = p.lr; $('nf').value = p.nf; $('lam').value = p.lam;
@@ -354,9 +373,9 @@ document.querySelectorAll('.preset').forEach(btn => {
 });
 
 /* ---------- training loop with adaptive steps/frame ---------- */
-async function runTrainLoop(){
+async function runTrainLoop(token: number){
   let lastDraw = 0;
-  while(state.training){
+  while(state.training && run===token){
     try{
       // adapt how many steps run per frame: target ~26ms of compute
       const spf = Math.max(1, Math.min(5, Math.floor(26 / state.stepMsEma)));
@@ -384,12 +403,16 @@ async function runTrainLoop(){
 
 /* ---------- boot ---------- */
 async function boot(){
+  if(matchMedia('(max-width: 880px)').matches) document.querySelector<HTMLDetailsElement>('.parameters')!.open=false;
   syncLabels();
   sizeCanvases();
   await tf.ready();
-  try{ await tf.setBackend('webgl'); } catch(e){ await tf.setBackend('cpu'); }
+  try{ if(!await tf.setBackend('webgl'))await tf.setBackend('cpu'); } catch(e){ await tf.setBackend('cpu'); }
+  ready=true;
+  document.querySelectorAll<HTMLButtonElement>('.presets button,.btns button').forEach(b=>b.disabled=false);
   buildModel(state.width, state.depth);
   updateStats(); drawLoss();
-  setStatus('Ready, on the ' + tf.getBackend() + ' backend. Pick a preset, or press Train.');
+  setStatus('Ready on ' + (tf.getBackend()==='webgl'?'WebGL':'CPU') + '. Choose a preset to train, or set your own parameters.');
 }
-boot();
+document.querySelectorAll<HTMLButtonElement>('.presets button,.btns button').forEach(b=>b.disabled=true);
+boot().catch(error=>setStatus('The trainer could not start. '+error.message,'error'));

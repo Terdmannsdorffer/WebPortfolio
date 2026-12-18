@@ -6,14 +6,13 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Contact from '../../components/Contact.astro';
-import Band from '../../components/Band.astro';
 import { WORK_FIGURES as FIG } from '../../lib/work-figures';
 const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
 const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 ---
-<Base title="Work, Tomás Erdmannsdörffer" description="Research and projects by Tomás Erdmannsdörffer: physics-informed neural networks, their compression, and the tools around them." page="work" ogImage="/og/work.png">
+<Base title="Work, Tomás Erdmannsdörffer" description="Research and projects by Tomás Erdmannsdörffer: physics-informed neural networks, their compression, and the tools around them." page="work" ogImage="/og/work.jpg">
   <div class="paper work-index wrap">
-    <h1 class="heading">Work.</h1>
+    <h1 class="heading">Selected projects</h1>
     <div class="cols">
       <ol class="rows">
         {work.map((w, i) => (
@@ -22,12 +21,12 @@ const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
               <span class="t">{w.data.title}</span>
               <span class="y readout muted">{w.data.year}</span>
               <span class="k muted">{w.data.kind}</span>
-              <span class="s">{firstSentence(w.data.summary)}</span>
+              <span class="s">{w.data.highlight ?? firstSentence(w.data.summary)}</span>
             </a>
           </li>
         ))}
       </ol>
-      <div class="preview" aria-hidden="true">
+      <div class="preview">
         {work.map((w, i) => {
           const Fig = FIG[w.id];
           return Fig && <div class="fig" data-for={w.id} hidden={i !== 0}><Fig id={`preview-${w.id}`} /></div>;
@@ -35,8 +34,7 @@ const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
       </div>
     </div>
   </div>
-  <Contact compact />
-  <Band slot="after" />
+  <Contact />
 </Base>
 
 <script>

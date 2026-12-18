@@ -1,26 +1,23 @@
 ---
-// v3, M4.1 + M4.5: the Lab, the five demos, on the night ground. Five plates in two sizes:
-// Fluid Playground and Optimizer Race large, the other three smaller and staggered between them.
-// Plates show posters; M5's loops play on hover, and the field's flight into a demo comes with
-// the field on these pages (M5/M7).
+// The index and the island previews share the same recorded experiments.
 import Base from '../../layouts/Base.astro';
 import Contact from '../../components/Contact.astro';
-import Band from '../../components/Band.astro';
 import { LAB, labHref } from '../../lib/lab';
 // the composition's order and sizes; the words stay in lib/lab.ts
-const ORDER: [string, 'large' | 'small'][] = [['fluid', 'large'], ['pinn', 'small'], ['rag', 'small'], ['optim', 'large'], ['fno', 'small']];
-const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, size }));
+const ORDER: [string, 'large' | 'small'][] = [['fluid', 'large'], ['pinn', 'small'], ['rag', 'small'], ['optim', 'large'], ['fno', 'small'], ['ridge', 'large'], ['signal', 'large']];
+const recordingHeights: Record<string, number> = { rag: 570, fno: 652, ridge: 546, signal: 546 };
+const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, size, height: recordingHeights[id] ?? 702 }));
 ---
-<Base title="Lab, Tomás Erdmannsdörffer" description="Five demos of scientific machine learning that run in your browser: a PINN training live, retrieval over papers, an operator against a solver, stable fluids, and an optimizer race." page="lab" ogImage="/og/lab.png">
+<Base title="Lab, Tomás Erdmannsdörffer" description="Run seven experiments in your browser, from finding a route across a ridge to training a neural network on a differential equation." page="lab" ogImage="/og/lab.jpg">
   <div class="lab">
     <div class="wrap">
-      <h1 class="heading">Lab.</h1>
-      <p class="intro">Five demos, each running on your machine: no server of mine and nothing recorded, except the language model you pick in Ask the papers.</p>
+      <h1 class="heading">Lab</h1>
+      <p class="intro">Train a network, find a mountain pass or track a glider on radar. All seven experiments run in your browser. Connecting a language model in Ask the papers is optional.</p>
       <ul class="plates">
-        {plates.map(({ d, size }, i) => (
+        {plates.map(({ d, size, height }, i) => (
           <li class={size} data-id={d.id}>
             <a class="card-link" href={labHref(d)} aria-label={d.cta}>
-              <span class="pic on-plate"><img src={d.poster.src} width={d.poster.width} height={d.poster.height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+              <span class="pic on-plate"><img src={`/media/loops/${d.id}.avif`} width="1134" height={height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
                 <video data-src={`/media/loops/${d.id}.mp4`} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span>
               <span class="t">{d.title}</span>
             </a>
@@ -30,8 +27,7 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
       </ul>
     </div>
   </div>
-  <Contact compact />
-  <Band slot="after" />
+  <Contact />
 </Base>
 
 <script>
@@ -87,14 +83,14 @@ const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, si
   .plates li:nth-child(2) { grid-column: 9 / span 4; margin-top: clamp(80px, 14vw, 240px); }
   .plates li:nth-child(3) { grid-column: 2 / span 4; margin-top: clamp(40px, 6vw, 96px); }
   .plates li:nth-child(4) { grid-column: 6 / span 7; }
-  .plates li:nth-child(5) { grid-column: 4 / span 4; }
+  .plates li:nth-child(5) { grid-column: 1 / span 4; margin-top: 5vw; }
+  .plates li:nth-child(6) { grid-column: 6 / span 7; }
+  .plates li:nth-child(7) { grid-column: 2 / span 8; }
   .plates a { display: block; color: var(--ice); text-decoration: none; }
   .pic { display: block; overflow: hidden; background: var(--plate); border-radius: var(--radius); }
-  .large .pic { aspect-ratio: 4 / 3; }
-  .small .pic { aspect-ratio: 16 / 10; }
   .pic { position: relative; }
-  .pic img, .pic video { width: 100%; height: 100%; object-fit: cover; }
-  .pic video { position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-fast, 0.2s) ease; }
+  .pic img { width: 100%; height: auto; }
+  .pic video { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-fast, 0.2s) ease; }
   .pic video.on { opacity: 1; }
   .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: var(--heading-wght); }
   .large .t { font-size: var(--step-3); }

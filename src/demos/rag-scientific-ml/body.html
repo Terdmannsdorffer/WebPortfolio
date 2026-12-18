@@ -2,23 +2,9 @@
 
 
 
-<h1>Ask the papers.</h1>
-<p class="lede">
-  A transparent <b>RAG system</b> over a curated corpus of papers on physics-informed neural
-  networks, neural operators, model compression, and LLM inference, the literature I actually
-  use day-to-day. BM25 retrieval runs client-side, and answers work <b>instantly with no setup</b>
-  (extractive mode), or plug in any OpenAI-compatible LLM for generative answers. The
-  behind-the-scenes panel shows retrieved chunks, scores, and the exact prompt: if retrieval
-  fails, you can see why.
-</p>
-<div class="tagrow">
-  <span class="tag">RAG</span><span class="tag">BM25</span><span class="tag">23 chunks, 21 papers</span>
-  <span class="tag">Extractive and generative</span><span class="tag">No backend</span>
-</div>
-
 <section class="instrument plate" aria-label="Ask the corpus">
 <p class="settings-bar" id="settings-bar">
-  Answers: <span id="cfg-summary">extractive mode, no key needed</span>. Index: <span id="idx-summary">loading</span>.
+  <span id="cfg-summary">Search in this browser</span><span id="idx-summary">Loading the index</span>
   <button class="cfg" id="open-cfg">Use an LLM</button>
 </p>
 
@@ -27,8 +13,8 @@
   <div class="chat">
     <div class="msgs" id="msgs">
       <div class="empty" id="empty-state">
-        <h2 data-h="4">Ask anything about the corpus.</h2>
-        <p>Retrieval is instant and runs here, in your browser. Try one of these; no API key needed.</p>
+        <h2 data-h="4">Which paper supports that?</h2>
+        <p>Start with a question or type your own. The search runs locally.</p>
         <div class="suggestions">
           <button class="sug-btn" data-q="How do physics-informed neural networks work?">How do physics-informed neural networks work?</button>
           <button class="sug-btn" data-q="What is the Fourier Neural Operator and why is it resolution-invariant?">What is the Fourier Neural Operator and why is it resolution-invariant?</button>

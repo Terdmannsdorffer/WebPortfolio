@@ -211,8 +211,8 @@ function sizeCanvas(){
 sizeCanvas();
 addEventListener('resize', sizeCanvas, { passive:true });
 
-// two hues, like the rest of the site: the Plate where there is no dye, Ice where it is dense
-var PR = 41, PG = 80, PB = 219, IR = 238, IG = 242, IB = 255;
+// Deep water, a turquoise edge, and a warm core at high dye density.
+var PR = 7, PG = 36, PB = 50, IR = 242, IG = 240, IB = 202;
 function render(){
   var data = img.data, k = 0;
   for(var j = 1; j <= N; j++){
@@ -220,9 +220,9 @@ function render(){
       var id = IX(i, j);
       var tot = dR[id] + dG[id] + dB[id];
       var a = 1 - Math.exp(-tot * 1.6);
-      data[k]   = PR + (IR - PR) * a;
-      data[k+1] = PG + (IG - PG) * a;
-      data[k+2] = PB + (IB - PB) * a;
+      data[k]   = PR + (IR - PR) * a*a;
+      data[k+1] = PG + (IG - PG) * a * (1.44 - .44 * a);
+      data[k+2] = PB + (IB - PB) * a * (1.85 - .85 * a);
       data[k+3] = 255;
       k += 4;
     }
@@ -272,7 +272,13 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* seed a first splash so the canvas is never empty */
-inject(N * .5, N * .55, 1.2, -.8, .9);
-inject(N * .35, N * .45, -.8, .9, .9);
+for(var jet=0;jet<46;jet++){
+  var angle = jet * .126;
+  var rad = .06 + .003 * jet;
+  for(var side of [-1,1]){
+    inject(N*(.5+side*(.179+rad*Math.cos(angle))),N*(.43+rad*Math.sin(angle)),
+      -side*.38*Math.sin(angle), .34*Math.cos(angle), .31);
+  }
+}
 
 })();

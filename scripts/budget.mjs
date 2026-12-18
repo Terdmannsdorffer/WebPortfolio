@@ -13,7 +13,7 @@ import { ROOT, args, builtRoutes, launch, sleep } from './qa-lib.mjs';
 const A = args({ base: 'http://127.0.0.1:4322', idle: 8000 });
 const routes = A.routes && A.routes !== true ? String(A.routes).split(',') : builtRoutes().filter((r) => !r.includes('qa-missing'));
 const KB = 1024, MB = 1024 * 1024;
-const THREE_D = /\/_astro\/(three\.webgpu|heart)\.[^/]*\.js$/;
+const THREE_D = /\/(?:atlas\/islas|_astro\/(?:three\.webgpu|heart)\.[^/]*)\.js$/;
 const COMPRESSED = /\.(avif|webp|jpe?g|png|mp4|webm|woff2|bin|gz)$/i;
 
 const cache = new Map();

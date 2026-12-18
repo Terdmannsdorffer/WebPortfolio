@@ -1,4 +1,4 @@
-/* The five demo pages: their own layouts, in the site's system. The old pages named their
+/* The demo pages: their own layouts, in the site's system. The old pages named their
    colours --bg, --surface, --text and so on; those names are mapped onto the tokens here, so the
    pages' own rules keep working, and the few rules below override what the system bans
    (radii off plates, borders on cards, mono labels, tracked caps, pulsing dots). */

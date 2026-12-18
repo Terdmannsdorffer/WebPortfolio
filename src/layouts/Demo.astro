@@ -1,16 +1,18 @@
 ---
 import '../styles/demo.css';
+import IslandBanner from '../components/IslandBanner.astro';
 import Base from './Base.astro';
 import Contact from '../components/Contact.astro';
-import Band from '../components/Band.astro';
 interface Props { title: string; description: string; css: string; slug: string }
 const { title, description, css, slug } = Astro.props;
+const route = Astro.url.pathname.split('/').filter(Boolean).at(-1);
 ---
-<Base title={title} description={description} page="demo" ogImage={`/og/demo-${slug}.png`}>
+<Base title={title} description={description} page="demo" ogImage={`/og/demo-${route}.jpg`}>
   <Fragment slot="head" set:html={`<style>${css}</style>`} />
-  <div class="demo-page">
+  <IslandBanner slug={slug} />
+  <div class="demo-page" data-experiment={slug}>
     <slot />
   </div>
-  <Contact compact />
-  <Band slot="after" />
+  <nav class="atlas-end" aria-label="Continue exploring"><a href="/atlas/?map=1">← Map</a><a href="/lab/">All experiments →</a></nav>
+  <Contact />
 </Base>

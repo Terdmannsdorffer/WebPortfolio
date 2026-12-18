@@ -1,0 +1,33 @@
+---
+title: Turbo Files
+context: File transfer service for a mining company.
+summary: I built a Django service to transfer large files over an unreliable connection. Splitting a file into fragments lets the transfer resume after a drop.
+description: Resuming interrupted uploads across unreliable connections at a mining company.
+order: 4
+highlight: A mining company put my upload service into production. If the connection drops, only the missing pieces need to travel.
+year: '2024'
+kind: Production software
+numbers: []
+role: I built the transfer service in Django.
+result: The service went into production at a mining company. When the connection drops, a transfer can resume from the fragments already received.
+links:
+  - label: View experience in my CV
+    href: /cv.pdf
+credits:
+  - The example uses equal-sized fragments to illustrate the transfer. It contains no client files or production measurements.
+---
+
+import CaseSection from '../../components/CaseSection.astro';
+import TransferFigure from '../../components/TransferFigure.astro';
+
+<CaseSection title="Where the upload fails">
+A single upload needs an uninterrupted window long enough to send the entire file. At the mine, a short outage could undo a long wait.
+
+I split the file into fragments. Each completed fragment gives the next attempt a place to start. Move the interruption point to see how much work the next attempt inherits.
+
+<TransferFigure slot="figure" id="transfer-example" />
+</CaseSection>
+
+<CaseSection title="What the example leaves out">
+The diagram counts complete fragments. A real interruption can also catch a fragment halfway through. Smaller fragments limit the work at risk but add more requests per file.
+</CaseSection>

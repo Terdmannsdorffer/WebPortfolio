@@ -3,7 +3,8 @@ title: Routing congestion from graphs
 context: Course project, IIC3641 Graph-based Machine Learning, PUC Chile, 2026.
 summary: Before a chip is routed, we predicted where its wires will crowd, with graph neural networks on CircuitNet-N28. A GCN on the placement grid ties a model with no edges at all, so the grid adds nothing. The nets do. RouteGraphGPS, which adds them as nodes and lets distant cells attend to each other, is the best of our models, and without the nets it loses 0.027 IoU.
 description: Routing-congestion prediction with graph neural networks on CircuitNet-N28, a grid GCN against a heterogeneous graph with nets and global attention.
-order: 3
+order: 2
+highlight: We retrained a model after finding it had seen 2,042 of our 3,164 test samples. Then we checked which connections mattered.
 year: '2026'
 kind: Course project
 numbers:

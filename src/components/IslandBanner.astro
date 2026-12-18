@@ -1,0 +1,31 @@
+---
+interface Props { slug: string; heading?: string; order?: number }
+const { slug, heading, order } = Astro.props;
+type View = [number, string, string, string];
+const views: Record<string, View> = {
+  'pinn-playground': [7, 'PINN Playground', 'Burgers’ equation', 'Train a small network to predict a wave. Give it the equation, the starting wave and the boundaries. Watch what it gets right in between.'],
+  'fluid-playground': [8, 'Fluid Playground', 'Stable fluids', 'Drag through the ink. Try two short strokes in opposite directions, then switch off vorticity confinement and watch the smaller curls disappear.'],
+  'rag-scientific-ml': [9, 'Ask the papers', 'Text retrieval', 'Search 23 passages from 21 papers. Read the lines that scored highest and check how much of the answer they actually support.'],
+  'optimizer-race': [10, 'Optimizer Race', 'Gradient descent', 'Pick a starting point on the hill. Four optimizers set off together. Can momentum carry one of them out of the first valley?'],
+  'fno-vs-solver': [11, 'Operator vs. solver', 'Numerical methods', 'Race a finite-difference solver against a direct Cole–Hopf calculation. Both solve the same Burgers problem. Your browser keeps time.'],
+  'ridge-route': [12, 'Ridge Route', 'Graph search', 'Draw a barrier across the pass. Can a search that knows the direction of the goal find a cheap route with less work?'],
+  'signal-flight': [13, 'Signal Flight', 'State estimation', 'A glider disappears from radar. How long can you trust its last known velocity? Cut the signal and watch the uncertainty grow.'],
+  'routegraph': [1,'RouteGraph','Graph learning','Which connections tell us where wires will crowd on a chip? We removed them one kind at a time and measured what each model lost.'],
+  'carbopol-pinn-compression': [2,'Carbopol','Fluid mechanics','I compressed a flow model from 379 MB to 32 MB. The smaller network could still predict direction. Getting the speed right was harder.'],
+  'turbo-files': [3,'Turbo Files','Production software','A file takes longer to upload than the connection lasts. How much of the work can you keep when the line drops?'],
+  'lvad-rm': [4,'Heart pump control','Reinforcement learning','I trained a controller to adjust a simulated pump on each beat. Then I changed the pressure and checked which controller held up.']
+};
+const [id, name, topic, text] = views[slug] ?? [0, heading ?? 'Project','Software',''];
+const moon = id >= 7;
+const number = String(moon ? id - 6 : order ?? id).padStart(2, '0');
+---
+<section class="sky-banner" aria-labelledby="case-title">
+  <canvas class="sky-view" data-window={id} aria-hidden="true"></canvas>
+  <div class="sky-copy">
+    <p class="sky-index"><a href={moon ? '/lab/' : '/work/'}>{moon ? 'Lab' : 'Project'} {number}</a><span>{topic}</span></p>
+    <h1 id="case-title">{heading ?? name}</h1>
+    <p>{text}</p>
+  </div>
+  <button type="button" class="sky-motion" aria-label="Pause island" hidden>Ⅱ</button>
+</section>
+<script is:inline defer src="/atlas/islas.js"></script>

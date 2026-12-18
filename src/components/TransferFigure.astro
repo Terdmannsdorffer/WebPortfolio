@@ -1,0 +1,32 @@
+---
+const { id } = Astro.props;
+---
+<figure class="transfer" data-transfer>
+  <figcaption>Interrupt a 24-part upload</figcaption>
+  <div class="parts" aria-hidden="true">{Array.from({length:24},(_,i) => <i class:list={[{sent:i<17}]} />)}</div>
+  <label for={id}>Parts received before the drop</label>
+  <input type="range" id={id} min="0" max="23" value="17" />
+  <output for={id}>17 saved · 7 left to send</output>
+  <small>Illustrative transfer</small>
+</figure>
+<script>
+  for (const fig of document.querySelectorAll('[data-transfer]')) {
+    const input = fig.querySelector('input')!;
+    const update = () => {
+      const count = Number(input.value);
+      fig.querySelectorAll('i').forEach((el, i) => el.classList.toggle('sent', i < count));
+      fig.querySelector('output')!.value = count + ' saved · ' + (24 - count) + ' left to send';
+    };
+    input.addEventListener('input', update);
+    update();
+  }
+</script>
+<style>
+  .transfer{padding:clamp(18px,3vw,42px);background:#14394a;color:#fff7e6}
+  .transfer figcaption,.transfer output{display:block;font-size:1.27em}
+  .parts{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:1.8em 0}
+  i{aspect-ratio:1/1.7;border:1px solid #a5bab8}
+  .sent{background:#eda754;border-color:#eda754}
+  input{display:block;width:100%;min-height:38px;accent-color:#e79740}
+  small{display:block;margin-top:1em}
+</style>
