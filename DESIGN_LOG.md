@@ -1,6 +1,57 @@
 # Design log
 
-Newest entry first within each phase. Each milestone entry says what was checked, what failed, what changed, and any target that could not be met, with the measured number.
+Newest entry first within each phase. Each milestone entry says what was checked, what failed, what changed, and any target that could not be met, with the measured number. The entries from 2026-12-03 to 2026-12-09 are in `docs/DESIGN_LOG.md`.
+
+---
+
+## 2026-12-22 · The fall
+
+Tomás liked the islands but not the page around them, which looked like many others, and asked for the feeling of *Tears of the Kingdom*, taken here as height, air and seeing where you will land. Two more requests: a falling figure that looks well made, and a new mark in place of the TE monogram.
+
+### What stood in the way
+
+Cream paper, a grain overlay, a sparkle star, a counter, a clock, a white pill bar, map and roam modes, small labels everywhere. All of it sat between the visitor and the islands. It is gone, on the inner pages too. The menu is three links.
+
+### What it is now
+
+- **One movement instead of a camera on rails.** A person on a ledge, a sky, the first island below. You jump, and scrolling is falling. The feeling asked for comes from seeing where you are going before you go, from height, and from a body in the air, so none of that game's designs, letters or symbols are used.
+- **The person** is modelled in code (`viajero/esculpir.py`): 209 KB, with 45 joints. The figure stands, crouches, leaps, falls, dives, glides and lands, and what you see is always a blend of those poses. The curls and the coat hang from springs and the scarf is a small cloth simulation, so they answer to the wind and the speed of the fall.
+- **One day passes on the way down**: noon, dusk, sunset over the Pacific, night, sunrise over the Andes. Each inner page keeps the light of its stop.
+- **The land is real** (Santiago, the Andes, the coast; its avenues lit at night; its stars). Sources in `docs/CREDITS.md`.
+- **Type:** Federo for names, Ysabeau for reading. **Mark:** Tomás’s round glasses, in the header, the icons and on the sail.
+
+### Decisions that were not obvious
+
+- **Still pictures first, for everyone.** The scene draws its own stills from the same camera, so the live version replaces them without a jump. Each stop keeps its still until its own island exists: before that, a fast scroll could land in an empty sky for half a second.
+- **The sky does the work of a text box.** The last pass darkens the picture behind the words and the menu. Blotches behind single names were tried and looked like smudges.
+- **Names on the lab's seven islands are links in the page,** placed over the picture, so they work with a keyboard. They fade rather than leave, because removing them made the keyboard lose its place.
+- **The model's size is given as a share** ("a twelfth of its size"). The thesis table says 379 MB and 32 MB, but it also gives 98,560 weights of 32 bits, which is 385 KB. The ratio is right either way.
+
+### Measured (production build, this PC unless it says otherwise)
+
+| Check | Result |
+|---|---|
+| `qa-fall.mjs` in Chrome, 320 to 1440 px | 89 checks passed |
+| The same in Firefox 159 and in WebKit 27.2 (Safari’s engine), 390 to 1440 px | 55 and 53 checks passed |
+| `qa-words.mjs` | 2,926 pieces of text, none too faint, 3 close to the limit |
+| Lighthouse accessibility, best practice, SEO | 100 on the seven pages tried |
+| Home, first visit | 968 KB on a phone, 996 KB on a desktop |
+| Live scene on a first visit | 1.1 to 2.9 s, from 4.3 to 4.5 s before the programs were prepared side by side |
+| Slow phone, emulated (slow 4G, 4× CPU) | largest paint 0.6 to 1.7 s on all pages, layout shift at most 0.026 |
+| A frame of the scene | 4.2 ms |
+
+### Not met, not tested
+
+- PINN Playground and Optimizer Race load 221 KB and 170 KB of script against a limit of 120 KB. It is their engines, and it was so before.
+- Fluid Playground, Ridge Route and PINN Playground hold a slow phone for 0.8 to 1.8 s while they start.
+- Not tried on a real iPhone or Android phone. WebKit on Windows shares Safari’s engine, not its graphics driver or its speed.
+
+### What the other browsers found
+
+- **Two equations pushed the page sideways in WebKit**, which cannot scroll a formula inside its own box. They now break between their two statements, and all of them fit at 320 px.
+- **Lone last words in Firefox**, which has no `text-wrap: pretty`. Short texts are balanced there instead.
+- **Browsers without AVIF** (Safari before 16.4) get the words, the links and the hour’s colour, and no broken-picture icon. They get no scene either: its land is AVIF too.
+- Firefox’s console remarks on Federo’s old kerning table. The one browsers use is a second table, and headlines measure the same in all three.
 
 ---
 

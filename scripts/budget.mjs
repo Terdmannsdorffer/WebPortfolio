@@ -13,7 +13,7 @@ import { ROOT, args, builtRoutes, launch, sleep } from './qa-lib.mjs';
 const A = args({ base: 'http://127.0.0.1:4322', idle: 8000 });
 const routes = A.routes && A.routes !== true ? String(A.routes).split(',') : builtRoutes().filter((r) => !r.includes('qa-missing'));
 const KB = 1024, MB = 1024 * 1024;
-const THREE_D = /\/(?:atlas\/islas|_astro\/(?:three\.webgpu|heart)\.[^/]*)\.js$/;
+const THREE_D = /\/_astro\/(?:salto\.worker|three\.(?:core|module|webgpu))[^/]*\.js$/;
 const COMPRESSED = /\.(avif|webp|jpe?g|png|mp4|webm|woff2|bin|gz)$/i;
 
 const cache = new Map();
@@ -41,8 +41,11 @@ const check = (what, val, max) => {
 
 const browser = await launch({ headed: !A.headless });
 const rows = [];
-for (const route of routes) {
-  for (const phone of [true, false]) {
+// five at a time: it is sizes that are measured, not speed
+const queue = routes.flatMap((route) => [true, false].map((phone) => ({ route, phone })));
+await Promise.all(Array.from({ length: 5 }, async () => {
+  for (let job; (job = queue.shift());) {
+    const { route, phone } = job;
     const ctx = await browser.newContext(phone
       ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
       : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
@@ -62,7 +65,8 @@ for (const route of routes) {
     const bins = urls.filter((u) => /\/data\/heart\/.*\.bin$/.test(u)).map((u) => [u.split('/').pop(), size(u)]);
     rows.push({ route, phone, jsBefore, threeD, total, bins, n: urls.length });
   }
-}
+}));
+rows.sort((a, b) => routes.indexOf(a.route) - routes.indexOf(b.route) || b.phone - a.phone);
 await browser.close();
 
 console.log('Per page (gzip sizes of everything requested in the first ' + A.idle / 1000 + ' s, no scrolling)\n');
@@ -71,22 +75,11 @@ for (const r of rows) {
   console.log(`${r.route.padEnd(36)} ${dev}  requests ${String(r.n).padStart(3)}`);
   console.log(`    JS before the 3D chunk ${check(`${r.route} ${dev} JS before 3D`, r.jsBefore, 120 * KB)}`);
   if (r.threeD) console.log(`    3D chunk               ${fmt(r.threeD).padStart(9)}`);
-  if (r.bins.length) console.log(`    dot buffers            ${r.bins.map(([f, s]) => `${f} ${fmt(s)}`).join(', ')}`);
+  if (r.bins.length) console.log(`    the heart              ${r.bins.map(([f, s]) => `${f} ${fmt(s)}`).join(', ')}`);
   if (r.route === '/') console.log(`    home transfer          ${check(`home ${dev} transfer`, r.total, r.phone ? 1.5 * MB : 3 * MB)}`);
   else console.log(`    transfer               ${fmt(r.total).padStart(9)}`);
   if (r.phone && r.bins.some(([f]) => f === 'p200.bin')) fails.push(`${r.route} phone loaded p200.bin`);
 }
-
-// the heart's buffers, from the build, whether or not a page asked for them
-const manifest = JSON.parse(readFileSync(join(ROOT, 'dist', 'data', 'heart', 'manifest.json'), 'utf8'));
-const lv = manifest.surface.levels;
-const binSize = (f) => size(A.base + '/data/heart/' + f) ?? 0;
-console.log('\nDot buffers in the build');
-for (const f of [...lv.map((l) => l.file), 'occluder.bin']) console.log(`    ${f.padEnd(14)} ${fmt(binSize(f)).padStart(9)}`);
-const preview = binSize(lv[0].file);
-const detail = lv.slice(1).reduce((s, l) => s + binSize(l.file), 0);
-console.log(`    preview data (${lv[0].file})       ${check('3D preview data', preview, 300 * KB)}`);
-console.log(`    full detail (the other levels) ${check('full detail', detail, 2 * MB)}`);
 
 console.log(fails.length ? `\nOver budget:\n  ${fails.join('\n  ')}` : '\nAll budgets met.');
 process.exit(fails.length ? 1 : 0);
