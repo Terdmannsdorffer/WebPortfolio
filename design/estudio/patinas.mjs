@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {seed,rand} from './taller.mjs'
+const level=(a,x)=>{const i=Math.min(a.length-2,Math.floor(x));return a[i]+(a[i+1]-a[i])*(x-i)}
 
 // Vary the paint in object space so the grain stays attached to a rotating model.
 // One small tileable volume, sampled at different frequencies for stone, bark and brass.
@@ -95,8 +96,8 @@ export function finishMaterials(materials,wind) {
     }
   }
   return variant=>{
-    dark.value=variant===2?1:0
-    materials.lamp.emissiveIntensity=[.12,.79,1.36][variant]
-    materials.glow.emissiveIntensity=[.56,.72,.93][variant]
+    dark.value=Math.max(0,variant-1)
+    materials.lamp.emissiveIntensity=level([.12,.79,1.36],variant)
+    materials.glow.emissiveIntensity=level([.56,.72,.93],variant)
   }
 }

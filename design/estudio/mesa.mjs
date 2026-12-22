@@ -139,22 +139,23 @@ function falabella(s){
   s.box(v(.915,-.288,.733),.49,.692,.077,0x97dcd3)
   s.ball(v(.73,-.774,.81),.08,gold)
 }
+export const SUNRISE={sun:0xffd9ae,power:3.35,sky:0xfff0f4,ground:0xc79ab0,fill:1.62}
 // A single WebGL context draws the six objects on demand.
-export function keepsakes(){
-  const cardsUI=[...document.querySelectorAll('[data-keepsake],[data-career]')]
+export function keepsakes(light={sun:0xffecd3,power:3.21,sky:0xfff9da,ground:0x91bdeb,fill:1.71}){
+  const cardsUI=[...document.querySelectorAll('[data-keepsake],[data-career],[data-object]')]
   if(!cardsUI.length)return
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
   renderer.setSize(520,432)
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-2.72,2.72,2.26,-2.26,.1,20)
   cam.position.z=9
-  const sun=new T.DirectionalLight(0xffecd3,3.21)
+  const sun=new T.DirectionalLight(light.sun,light.power)
   sun.position.set(-4,7,8)
-  scene.add(sun,new T.HemisphereLight(0xfff9da,0x91bdeb,1.71))
+  scene.add(sun,new T.HemisphereLight(light.sky,light.ground,light.fill))
   const parent=group(scene),mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:18,specular:0x464131})
-  const builders={notebook,cards,gamepad,graz,citi,falabella}
+  const builders={notebook,cards,gamepad,graz,citi,falabella},nameOf=b=>b.dataset.object||b.dataset.keepsake||b.dataset.career,TILT={notebook:.23,cards:.18,gamepad:-.24}
   const objects=cardsUI.map(b=>{
     const s=new Sculpture()
-    builders[b.dataset.keepsake||b.dataset.career](s)
+    builders[nameOf(b)](s)
     return s.mesh(parent,mat)
   })
   cardsUI.forEach((b,i)=>{
@@ -163,7 +164,7 @@ export function keepsakes(){
     function render(){
       queued=false
       objects.forEach((o,j)=>o.visible=i===j)
-      parent.rotation.set((b.dataset.career ? .235 : -.32)+.41*y,-.31+.7*x,({notebook:.23,cards:.18,gamepad:-.24})[b.dataset.keepsake]??0)
+      parent.rotation.set((nameOf(b) in TILT ? -.32 : .235)+.41*y,-.31+.7*x,TILT[nameOf(b)]??0)
       renderer.render(scene,cam)
       ctx.clearRect(0,0,520,432);ctx.drawImage(renderer.domElement,0,0)
     }

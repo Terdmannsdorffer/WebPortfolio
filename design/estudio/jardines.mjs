@@ -5,6 +5,10 @@ import {buildings} from './arquitectura.mjs'
 import {Sculpture,group,seed,v,rand,pick,stone,gold,bronze,shade,leaf,frond,cypress,tree,rgb,PI,sin,cos,tau} from './taller.mjs'
 const bronzeDark=0x683a22,ivory=0xffe1a2,glass=0x164f61,azure=0x24e5fb
 const angleY=[PI/2,0,0],zero=v()
+let heartBytes=null
+export const useHeart=bytes=>{heartBytes=bytes}          // the site fetches the mesh; the disk build inlines it
+// day, dusk, night as 0, 1, 2, or anything in between
+export const level=(a,x)=>{const i=Math.min(a.length-2,Math.floor(x));return a[i]+(a[i+1]-a[i])*(x-i)}
 function plinth(s,x,y,z,r,h){
   s.pillar(v(x,y+h/2,z),r*.96,r,h,0xd9bc8a,12)
   s.pillar(v(x,y+h-.05,z),r*1.03,r,.12,ivory,12)
@@ -326,7 +330,7 @@ function station(s,g,m,animate){
 const pow2=x=>x*x
 // Rodero et al., CC BY 4.0. Use the actual indexed surface from this portfolio.
 function garden(s,g,m,animate){
-  const bytes=Uint8Array.from(atob(HEART_MESH),c=>c.charCodeAt(0))
+  const bytes=heartBytes??Uint8Array.from(atob(HEART_MESH),c=>c.charCodeAt(0))
   const [count,faces]=new Uint32Array(bytes.buffer,0,2)
   const points=new Int16Array(bytes.buffer,8,count*3),indices=new Uint16Array(bytes.buffer,8+6*count,3*faces)
   const frame=group(g,0,2.57,0),body=new T.BufferGeometry()
@@ -467,7 +471,7 @@ export function build(parent,k,materials){
   materials={...materials,lamp}
   anim.push((t,_,light=0)=>{
     const fluctuation=k===4?Math.max(0,sin(6.25*t))**4:k===1?.5+.5*sin(3*t):.5+.28*sin(t*1.73+k)+.22*cos(t*3.28)
-    lamp.emissiveIntensity=[.12,.82,1.55][light]*(.83+.37*fluctuation)
+    lamp.emissiveIntensity=level([.12,.82,1.55],light)*(.83+.37*fluctuation)
   })
   cliff(s,k)
   if(k===6){
