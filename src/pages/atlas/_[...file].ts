@@ -1,4 +1,5 @@
-// Static resources for the map and the article illustrations, built from the same scene.
+// The files of the old island tour. The underscore keeps them out of the build; to publish the tour again,
+// drop it and run node design/estudio/build-islas.mjs before building.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { APIRoute } from 'astro';

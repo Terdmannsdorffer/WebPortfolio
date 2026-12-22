@@ -1,0 +1,235 @@
+---
+// The homepage: one fall over Santiago, past every project, from noon to sunrise. The sections are
+// plain HTML over still pictures; src/scripts/fall.ts puts the live scene behind them when it can.
+import '../styles/type.css';
+import '../styles/base.css';
+import '../styles/fall.css';
+import Header from './Header.astro';
+import Rest from './Rest.astro';
+import { ISLANDS, LEDGE, STOPS, labHref, picture } from '../lib/stops';
+
+const at = ([x, y]: readonly [number, number]) => `object-position:${x}% ${y}%`;
+const title = 'Tomás Erdmannsdörffer, machine learning engineer';
+const description = 'Fall over Santiago past the work of Tomás Erdmannsdörffer: machine learning for gels, chips and hearts, four projects and seven experiments you can run.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Tomás Erdmannsdörffer',
+  jobTitle: 'Machine learning engineer',
+  url: 'https://tdorffer.com/',
+  image: 'https://tdorffer.com/media/me.avif',
+  address: { '@type': 'PostalAddress', addressLocality: 'Santiago', addressCountry: 'CL' },
+  alumniOf: [
+    { '@type': 'CollegeOrUniversity', name: 'Universidad de los Andes' },
+    { '@type': 'CollegeOrUniversity', name: 'Pontificia Universidad Católica de Chile' },
+  ],
+  knowsAbout: ['Physics-informed neural networks', 'Cardiac mechanics', 'Scientific machine learning', 'JAX', 'PyTorch', 'Model compression'],
+  sameAs: ['https://github.com/Terdmannsdorffer', 'https://www.linkedin.com/in/tomas-erdmannsdorffer'],
+};
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={Astro.site} />
+  <meta name="theme-color" content={LEDGE.light} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tomás Erdmannsdörffer" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={Astro.site} />
+  <meta property="og:image" content={new URL('/og/fall.jpg', Astro.site)} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" href="/fonts/federo.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/ysabeau-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" type="image/avif" href={picture('ledge')} media="(min-aspect-ratio: 1/1)" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/avif" href={picture('ledge-tall')} media="(max-aspect-ratio: 9999/10000)" fetchpriority="high" />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <script is:inline>
+    // addresses from earlier versions of this page
+    (() => {
+      const away = { '#demos': '/lab/', '#pinn': '/lab/pinn-playground/', '#work': '/work/', '#contact': '/about/#contact' }[location.hash]
+      if (away) return location.replace(away)
+      const old = ['', 'routegraph', 'carbopol', 'turbo-files', 'heart-pump', 'lab', 'workshop'][new URLSearchParams(location.search).get('stop')]
+      const hash = { '#dive': 'heart-pump', '#fibres': 'heart-pump', '#motion': 'heart-pump' }[location.hash] || old
+      if (hash || location.search) history.replaceState(null, '', '/' + (hash ? '#' + hash : location.hash))
+    })()
+  </script>
+</head>
+<body>
+  <a class="skip" href="#carbopol">Skip to the projects</a>
+  <Header home />
+  <div class="sky" aria-hidden="true"><canvas id="fall"></canvas></div>
+  <main>
+    <section class="stop first" id="top" data-stop="0" data-light={LEDGE.light}>
+      <picture class="still">
+        <source media="(min-aspect-ratio: 1/1)" srcset={picture('ledge')} type="image/avif" />
+        <img src={picture('ledge-tall')} alt="" fetchpriority="high" decoding="async" style={at(LEDGE.at)} />
+      </picture>
+      <div class="words">
+        <h1>Tomás Erdmannsdörffer</h1>
+        <p>I use machine learning to predict how gels flow and how heart muscle moves.</p>
+        <p class="ways">
+          <a class="go" href="#carbopol" id="jump">Jump</a>
+          <a class="also" href="/work/">Go straight to my work</a>
+        </p>
+      </div>
+    </section>
+    {STOPS.map((s) => (
+      <section class:list={['stop', { last: s.id === 'workshop' }]} id={s.id} data-stop={s.scene} data-side={s.side} data-light={s.light} aria-labelledby={`${s.id}-name`}>
+        <picture class="still">
+          <source media="(min-aspect-ratio: 1/1)" srcset={picture(s.id)} type="image/avif" />
+          <img src={picture(`${s.id}-tall`)} alt="" loading="lazy" decoding="async" style={at(s.at)} />
+        </picture>
+        <div class="words">
+          <h2 id={`${s.id}-name`}>{s.name}</h2>
+          <p>{s.text}</p>
+          <p class="ways"><a class="go" href={s.href}>{s.link}</a></p>
+          {s.id === 'lab' && (
+            <ul class="islands" aria-label="All seven experiments">
+              {ISLANDS.map((d) => <li><a href={labHref(d)}><span>{d.title}</span></a></li>)}
+            </ul>
+          )}
+          {s.id === 'workshop' && (
+            <ul class="links">
+              <li><a href="/about/">About me</a></li>
+              <li><a href="https://www.linkedin.com/in/tomas-erdmannsdorffer/" rel="me">LinkedIn</a></li>
+              <li><a href="https://github.com/Terdmannsdorffer" rel="me">GitHub</a></li>
+              <li><a href="/cv.pdf">CV (PDF)</a></li>
+            </ul>
+          )}
+        </div>
+        {s.id === 'workshop' && (
+          <footer class="ground">
+            <p>The ground is real. It’s Santiago and the Andes, drawn from <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA satellite pictures</a>, <a href="https://registry.opendata.aws/terrain-tiles/">open elevation data</a> and streets © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="/about/#credits">All credits</a></p>
+          </footer>
+        )}
+      </section>
+    ))}
+  </main>
+  <Rest />
+  <script>
+    import { carry } from '../scripts/carry';
+    import { able, hang, pause, stage } from '../scripts/fall';
+
+    const root = document.documentElement;
+    const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const stops = [...document.querySelectorAll<HTMLElement>('[data-stop]')];
+    const words = stops.map((el) => el.querySelector<HTMLElement>('.words')!);
+    const theme = document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!;
+    const clamp = (x: number) => Math.max(0, Math.min(1, x));
+    const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+    // where every stop begins and ends in the scroll. Between two of them you are falling.
+    let marks: [number, number][] = [];
+    const measure = () => {
+      marks = stops.map((el, i) => {
+        const top = el.getBoundingClientRect().top + scrollY;
+        const hold = parseFloat(getComputedStyle(el).gridTemplateRows) - innerHeight;
+        return i ? [top, i === stops.length - 1 ? Infinity : top + Math.max(0, hold)] : [0, 0];
+      });
+    };
+    const DRIFT = 0.045;                                     // a stop is slow, never frozen
+    const where = (y: number) => {
+      let k = marks.length - 1;
+      while (k > 0 && y < marks[k][0]) k--;
+      const [a, b] = marks[k], last = marks.length - 1;
+      if (k === last) return last + Math.min(0.49, Math.max(0, y - a) / innerHeight);   // further down, the picture moves up with the words
+      if (y <= b && k) return k - DRIFT + 2 * DRIFT * ((y - a) / Math.max(1, b - a));
+      const u = clamp((y - b) / (marks[k + 1][0] - b)), from = k ? k + DRIFT : 0, to = k + 1 === last ? last : k + 1 - DRIFT;
+      return from + (to - from) * (0.62 * u + 0.38 * u * u * (3 - 2 * u));
+    };
+
+    // Jump: he leaps, and the page falls with him to the first island. Any other input takes over.
+    let gliding = 0;
+    const glide = (to: number, ms: number) => {
+      const from = scrollY, start = performance.now(), stop = () => { cancelAnimationFrame(gliding); gliding = 0; };
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, stop, { once: true, passive: true });
+      const step = (now: number) => {
+        const u = clamp((now - start) / ms);
+        scrollTo(0, from + (to - from) * (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2));
+        gliding = u < 1 ? requestAnimationFrame(step) : 0;
+      };
+      gliding = requestAnimationFrame(step);
+    };
+
+    // the words of the stop you leave from turn into the next page's
+    const off = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return Math.abs(r.top + r.bottom - innerHeight); };
+    document.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) carry({ words: words.reduce((a, b) => (off(a) < off(b) ? a : b)) });
+    });
+
+    let light = '';
+    const paint = (near: number) => {
+      const now = stops[near].dataset.light!;
+      if (now !== light) theme.content = root.style.backgroundColor = light = now;
+    };
+
+    if (able()) {
+      const list = $('.islands'), signs = [...list.children] as HTMLElement[], lab = $('#lab'), home = list.parentElement!;
+      const wide = matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)');
+      let live = false, queued = false;
+      const send = stage($<HTMLCanvasElement>('#fall'), {
+        s: 0,
+        heard(m) {
+          if (m.type === 'built') stops[m.stop].classList.add('built');
+          else if (m.type === 'ready') { live = true; stops[m.stop].classList.add('opening'); root.classList.add('live'); arrange(); update(); pause($<HTMLButtonElement>('#rest'), send); }
+          else if (m.type === 'fail') { live = false; root.classList.remove('live'); arrange(); words.forEach((w) => (w.style.opacity = '')); $('#rest').hidden = true; }
+          else if (m.type === 'spots' && list.classList.contains('signs')) {
+            const shown = 1 - smooth(0.1, 0.24, m.w);
+            list.style.opacity = String(shown);
+            list.classList.toggle('gone', shown < 0.4);
+            hang(signs, m, innerWidth, innerHeight, innerHeight - 8);
+          }
+        },
+      });
+      // on a wide screen the names of the experiments hang from their islands; otherwise they are a list
+      const arrange = () => {
+        const out = live && wide.matches;
+        if (out === list.classList.contains('signs')) return;
+        list.classList.toggle('signs', out);
+        list.style.opacity = ''; list.classList.toggle('gone', out);
+        if (!out) signs.forEach((li) => (li.style.cssText = ''));
+        (out ? lab : home).append(list);
+      };
+      const update = () => {
+        queued = false;
+        const s = where(scrollY);
+        send({ type: 's', s });
+        paint(Math.round(s));
+        root.classList.toggle('past', s > 6.1);
+        if (live) words.forEach((w, i) => {
+          const o = i ? 1 - smooth(0.12, 0.27, Math.abs(Math.min(s, 6) - i)) : 1 - smooth(0.06, 0.2, s);
+          w.style.opacity = o.toFixed(3);
+          w.classList.toggle('gone', o < 0.05);
+        });
+      };
+      // a link reached with the keyboard brings its island with it
+      document.addEventListener('focusin', (e) => {
+        const at = e.target as Element, k = stops.findIndex((el) => el.contains(at)), last = stops.length - 1;
+        if (!live || k < 0 || !at.matches(':focus-visible')) return;
+        const [a, b] = marks[k];
+        if (scrollY < a || scrollY > b) scrollTo(0, k === last ? a : (a + b) / 2);
+      });
+      const soon = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+      addEventListener('scroll', soon, { passive: true });
+      const again = () => { measure(); arrange(); soon(); };
+      new ResizeObserver(again).observe(document.body);
+      addEventListener('resize', again);
+      measure(); update();
+      $('#jump').addEventListener('click', (e) => { if (!live) return; e.preventDefault(); history.replaceState(null, '', '#carbopol'); glide(marks[1][0] + 0.4 * (marks[1][1] - marks[1][0]), 3600); });
+    } else {
+      const sight = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) paint(stops.indexOf(e.target as HTMLElement)); }), { rootMargin: '-50% 0px' });
+      stops.forEach((el) => sight.observe(el));
+    }
+  </script>
+</body>
+</html>
