@@ -1,10 +1,11 @@
 ---
 title: Smaller PINNs for Carbopol flow
 context: Undergraduate thesis, Universidad de los Andes, 2024 to 2025.
-summary: I built a physics-informed network for the flow of Carbopol, a gel that only flows once it's pushed hard enough, and then took most of it away. Distilled, it is 92% smaller and still points the flow the way the original does; its overall agreement with the measurements drops from 37.7% to 20.2%.
-description: A physics-informed neural network for Carbopol flow, compressed with distillation, pruning and quantization. The distilled network is 92% smaller, keeps the flow's direction and loses about half its overall agreement with PIV measurements.
+opening: "I compressed a flow model to a twelfth of its size. The smaller network could still predict direction. Getting the speed right was harder."
+summary: I built a physics-informed network for the flow of Carbopol, a gel that only flows once it’s pushed hard enough, and then took most of it away. Distilled, it is 92% smaller and still points the flow the way the original does; its overall agreement with the measurements drops from 37.7% to 20.2%.
+description: A physics-informed neural network for Carbopol flow, compressed with distillation, pruning and quantization. The distilled network is 92% smaller, keeps the flow’s direction and loses about half its overall agreement with PIV measurements.
 order: 1
-highlight: I took a model from 379 MB to 32 MB. It still predicted which way the gel flowed, but lost accuracy on speed.
+highlight: I took a model down to a twelfth of its size. It still predicted which way the gel flowed, but lost accuracy on speed.
 year: '2025'
 kind: Thesis
 numbers:
@@ -35,8 +36,8 @@ paper:
       month = aug
     }
 teaser:
-  - "Carbopol is a gel that only flows once it's pushed hard enough. I built a physics-informed network for its flow, then compressed it with distillation, pruning and quantization, measuring what each one costs."
-  - "Distilled, the network is 92% smaller. It keeps the flow's direction (85.1% agreement with the measurements, against 84.5%) but not its overall accuracy, which drops from 37.7% to 20.2%."
+  - "Carbopol is a gel that only flows once it’s pushed hard enough. I built a physics-informed network for its flow, then compressed it with distillation, pruning and quantization, measuring what each one costs."
+  - "Distilled, the network is 92% smaller. It keeps the flow’s direction (85.1% agreement with the measurements, against 84.5%) but not its overall accuracy, which drops from 37.7% to 20.2%."
 credits:
   - "Advisor: Jorge Gómez Mir, Universidad de los Andes."
   - "Every number and figure here comes from the thesis: its results table (chapter 4) and its averaged PIV measurements, redrawn for this page."
@@ -44,6 +45,8 @@ credits:
 
 import CaseSection from '../../components/CaseSection.astro';
 import CompressionFigure from '../../components/CompressionFigure.astro';
+import FlowFigure from '../../components/FlowFigure.astro';
+import SizeAccuracyFigure from '../../components/SizeAccuracyFigure.astro';
 
 <CaseSection title="The problem">
 
@@ -53,7 +56,7 @@ A network that gets the flow right ends up larger than it needs to be to run che
 
 <figure slot="figure">
   <img src="/media/work/carbopol-rig-900.avif" srcset="/media/work/carbopol-rig-480.avif 480w, /media/work/carbopol-rig-900.avif 900w" sizes="(min-width: 1024px) 36vw, 100vw" width="900" height="1200" loading="lazy" decoding="async" alt="A clear acrylic channel shaped like an L, full of gel flecked with thin gold fibres: a tall column that turns into a short horizontal outlet at the bottom right." />
-  <figcaption class="caption">The L-shaped pipe the gel flows through. Photo from the thesis.</figcaption>
+  <figcaption>The L-shaped pipe the gel flows through. Photo from the thesis.</figcaption>
 </figure>
 
 </CaseSection>
@@ -68,10 +71,7 @@ I wrote the baseline PINN for the Carbopol flow first, then compressed it three 
 
 For each, I measured the accuracy lost against the size saved, on the quantity the simulation is for: the velocity field, checked against PIV measurements of the real flow.
 
-<figure slot="figure">
-  <img src="/media/figures/carbopol-piv-streamlines.svg" width="548" height="410" loading="lazy" decoding="async" alt="Streamlines of the measured flow in the L-pipe: the gel moves down the tall column, bends toward the bottom right and speeds up along the outlet, where the lines are thickest." />
-  <figcaption class="caption">What every network was checked against: the flow measured by PIV, 2,602 vectors averaged at steady state. Line width grows with speed.</figcaption>
-</figure>
+<FlowFigure slot="figure" />
 
 </CaseSection>
 
@@ -83,15 +83,12 @@ Distilled into a student network, it is 92% smaller (11.9 times). Against PIV me
 
 </CaseSection>
 
-<CaseSection title="What didn't work" wide>
+<CaseSection title="What didn’t work">
 
 Pruning. Removing whole neurons (structured pruning) was erratic: at 30% the network's overall agreement with the measurements fell to zero, though at 50% it partly came back. Removing the smallest weights (magnitude pruning) held up to 30% and fell apart at 50%, down to 15.1% overall.
 
 The best score of the whole study came from random pruning, which was there as a control: at 10% it reached 42.7% overall, above the original. The thesis puts that partly down to luck, and one lucky draw isn't a method, so distillation is the one I'd use.
 
-<figure slot="figure">
-  <img src="/media/figures/carbopol-size-accuracy.svg" width="866" height="369" loading="lazy" decoding="async" alt="Two scatter plots of model size against accuracy for every compressed model. In flow direction most models stay between 75 and 90%. Overall, pruned models scatter from 0 to 43%, and the distilled ones sit near 20% at a tenth of the size." />
-  <figcaption class="caption">Every compressed model in the thesis, size against accuracy. Squares are pruned, triangles quantized, diamonds distilled.</figcaption>
-</figure>
+<SizeAccuracyFigure slot="figure" />
 
 </CaseSection>

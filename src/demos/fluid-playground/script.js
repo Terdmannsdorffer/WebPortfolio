@@ -197,9 +197,10 @@ btnVort.addEventListener('click', function(){
 
 /* ---------- rendering ---------- */
 var off = document.createElement('canvas');
-off.width = N; off.height = N;
+var OW = N * 5, OH = N * 3;
+off.width = OW; off.height = OH;
 var offCtx = off.getContext('2d');
-var img = offCtx.createImageData(N, N);
+var img = offCtx.createImageData(OW, OH);
 var ctx = canvas.getContext('2d');
 
 function sizeCanvas(){
@@ -211,20 +212,33 @@ function sizeCanvas(){
 sizeCanvas();
 addEventListener('resize', sizeCanvas, { passive:true });
 
-// Deep water, a turquoise edge, and a warm core at high dye density.
-var PR = 7, PG = 36, PB = 50, IR = 242, IG = 240, IB = 202;
+// The ink takes the colours of the lab's sunset, from night blue where there is none to pale gold
+// where it is thickest.
+var RAMP = new Uint8Array(256 * 3);
+(function(){
+  var stops = [[13,24,48],[52,42,92],[150,62,96],[238,112,82],[255,185,86],[255,240,205]];
+  for(var i = 0; i < 256; i++){
+    var t = i / 255 * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(t)), f = t - k;
+    for(var c = 0; c < 3; c++) RAMP[i * 3 + c] = stops[k][c] + (stops[k + 1][c] - stops[k][c]) * f;
+  }
+})();
+var raw = new Float32Array(N * N), soft = new Float32Array(N * N);
 function render(){
-  var data = img.data, k = 0;
-  for(var j = 1; j <= N; j++){
-    for(var i = 1; i <= N; i++){
-      var id = IX(i, j);
-      var tot = dR[id] + dG[id] + dB[id];
-      var a = 1 - Math.exp(-tot * 1.6);
-      data[k]   = PR + (IR - PR) * a*a;
-      data[k+1] = PG + (IG - PG) * a * (1.44 - .44 * a);
-      data[k+2] = PB + (IB - PB) * a * (1.85 - .85 * a);
-      data[k+3] = 255;
-      k += 4;
+  var i, j, k = 0, x, y;
+  for(j = 1; j <= N; j++) for(i = 1; i <= N; i++, k++){
+    var id = IX(i, j);
+    raw[k] = 1 - Math.exp(-(dR[id] + dG[id] + dB[id]) * 1.15);
+  }
+  // a small tent filter, one direction and then the other
+  for(k = 0; k < N * N; k++){ x = k % N; soft[k] = .5 * raw[k] + .25 * (raw[x ? k - 1 : k] + raw[x < N - 1 ? k + 1 : k]); }
+  for(k = 0; k < N * N; k++) raw[k] = .5 * soft[k] + .25 * (soft[k >= N ? k - N : k] + soft[k < N * (N - 1) ? k + N : k]);
+  var data = img.data; k = 0;
+  for(j = 0; j < OH; j++){
+    y = Math.max(0, Math.min(N - 1.001, (j + .5) / OH * N - .5)); var y0 = y | 0, fy = y - y0, row = y0 * N;
+    for(i = 0; i < OW; i++, k += 4){
+      x = Math.max(0, Math.min(N - 1.001, (i + .5) / OW * N - .5)); var x0 = x | 0, fx = x - x0, p = row + x0;
+      var a = Math.round(((raw[p] * (1 - fx) + raw[p + 1] * fx) * (1 - fy) + (raw[p + N] * (1 - fx) + raw[p + N + 1] * fx) * fy) * 255) * 3;
+      data[k] = RAMP[a]; data[k + 1] = RAMP[a + 1]; data[k + 2] = RAMP[a + 2]; data[k + 3] = 255;
     }
   }
   offCtx.putImageData(img, 0, 0);

@@ -1,6 +1,6 @@
 import { solutionViewer } from './surface';
 import * as tf from '@tensorflow/tfjs';
-import { color } from '../../lib/colors';
+import { face, panel } from '../../lib/panel';
 
 'use strict';
 
@@ -170,7 +170,7 @@ function paintSlices(arr){
   ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1 * DPR;
   ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
   const tSlices = [0, .25, .5, .75, 1];
-  const a = { r:201, g:209, b:237 }, b2 = { r:255, g:255, b:255 };   // Halftone -> white
+  const a = { r:120, g:143, b:190 }, b2 = { r:255, g:185, b:56 };   // night blue to saffron, as time goes by
   tSlices.forEach((tv, si) => {
     const row = Math.min(GH - 1, Math.round(tv * (GH - 1)));
     const k = si / (tSlices.length - 1);
@@ -187,9 +187,9 @@ function paintSlices(arr){
     ctx.stroke();
   });
   ctx.globalAlpha = 1;
-  ctx.fillStyle = color.periwinkle;
-  ctx.font = `${13 * DPR}px Archivo, Arial, sans-serif`;
-  ctx.fillText('x = -1', 6 * DPR, H - 6 * DPR);
+  ctx.fillStyle = panel.faint;
+  ctx.font = face(14 * DPR);
+  ctx.fillText('x = −1', 6 * DPR, H - 6 * DPR);
   ctx.fillText('x = +1', W - 42 * DPR, H - 6 * DPR);
 }
 
@@ -227,7 +227,7 @@ function drawLoss(){
   if(data.length < 2) return;
 
   const series = ['total', 'pde', 'bc'];
-  const colors = { total: color.paper, pde: '#ffae5a', bc: '#6ce7d8' };
+  const colors = { total: panel.cloud, pde: panel.saffron, bc: panel.sea };
   // told apart by pattern too, not only by colour: total solid, PDE dashed, boundary dotted
   const dashes = { total:[], pde:[7 * DPR, 4 * DPR], bc:[1.5 * DPR, 4 * DPR] };
   let ymin = Infinity, ymax = -Infinity;
@@ -245,8 +245,8 @@ function drawLoss(){
   const plotW = W - padL - 6 * DPR, plotH = H - padT - padB;
   const x0 = data[0].iter, xr = Math.max(1, data[data.length-1].iter - x0);
 
-  ctx.fillStyle = color.periwinkle;
-  ctx.font = `${12 * DPR}px Archivo, Arial, sans-serif`;
+  ctx.fillStyle = panel.faint;
+  ctx.font = face(13 * DPR);
   for(let i = 0; i <= 4; i++){
     const ly = ymax - i/4 * (ymax - ymin);
     ctx.fillText('1e' + ly.toFixed(1), 2 * DPR, padT + i/4 * plotH + 3 * DPR);

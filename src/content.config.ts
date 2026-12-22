@@ -7,6 +7,7 @@ const work = defineCollection({
   schema: z.object({
     title: z.string(),
     context: z.string(),
+    opening: z.string(),                  // under the title, over the sky
     summary: z.string(),
     highlight: z.string().optional(),
     order: z.number(),

@@ -1,74 +1,70 @@
 ---
-// v3, M4.1 + M4.4: the Work index, a list. Only projects whose page has real content are listed.
-// On wide screens a preview beside the rows shows the figure of the row under the pointer or
-// the keyboard focus (the case study's own figure; M5's loops can replace it). On touch a tap
-// simply opens the page.
-import { getCollection } from 'astro:content';
+// The four projects, one sky: noon at the top, night at the bottom, the same light each page is read in.
+import { getEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import Contact from '../../components/Contact.astro';
-import { WORK_FIGURES as FIG } from '../../lib/work-figures';
-const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
-const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
+import Next from '../../components/Next.astro';
+import { STOPS, picture } from '../../lib/stops';
+
+const bands = await Promise.all(STOPS.filter((s) => s.work).map(async (stop) => ({ stop, data: (await getEntry('work', stop.work!))!.data })));
+const last = STOPS.at(-1)!;
 ---
-<Base title="Work, Tomás Erdmannsdörffer" description="Research and projects by Tomás Erdmannsdörffer: physics-informed neural networks, their compression, and the tools around them." page="work" ogImage="/og/work.jpg">
-  <div class="paper work-index wrap">
-    <h1 class="heading">Selected projects</h1>
-    <div class="cols">
-      <ol class="rows">
-        {work.map((w, i) => (
-          <li data-id={w.id} data-active={i === 0 ? '' : undefined}>
-            <a class="card-link" href={`/work/${w.id}/`}>
-              <span class="t">{w.data.title}</span>
-              <span class="y readout muted">{w.data.year}</span>
-              <span class="k muted">{w.data.kind}</span>
-              <span class="s">{w.data.highlight ?? firstSentence(w.data.summary)}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      <div class="preview">
-        {work.map((w, i) => {
-          const Fig = FIG[w.id];
-          return Fig && <div class="fig" data-for={w.id} hidden={i !== 0}><Fig id={`preview-${w.id}`} /></div>;
-        })}
-      </div>
-    </div>
-  </div>
-  <Contact />
+<Base title="Work, Tomás Erdmannsdörffer" description="Four projects by Tomás Erdmannsdörffer: a gel, a chip, a heart pump and very large files." ogImage="/og/work.jpg" hour="noon" light={STOPS[0].light} page="work">
+  <h1 class="unseen">Work</h1>
+  <ol class="bands">
+    {bands.map(({ stop, data }, i) => (
+      <li data-side={stop.side} style={`--x:${stop.at[0]}%;--sky:${stop.light}`}>
+        <a href={stop.href} aria-labelledby={`${stop.id}-name`} aria-describedby={`${stop.id}-text`}>
+          <picture>
+            <source media="(min-width: 700px)" srcset={picture(stop.id)} type="image/avif" />
+            <img src={picture(`${stop.id}-tall`)} alt="" loading={i > 1 ? 'lazy' : undefined} fetchpriority={i ? undefined : 'high'} decoding="async" />
+          </picture>
+          <span class="words">
+            <strong id={`${stop.id}-name`}>{stop.name}</strong>
+            <span id={`${stop.id}-text`}>{stop.text}</span>
+            <span class="small">{data.kind}, {data.year}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <Next name={last.id} title={last.name} at={last.at} side={last.side} href="/about/" />
 </Base>
-
 <script>
-  // the preview follows the row under the pointer or the focus; it keeps the last one shown
-  const rows = [...document.querySelectorAll<HTMLElement>('.work-index .rows li')];
-  const figs = [...document.querySelectorAll<HTMLElement>('.work-index .preview .fig')];
-  const show = (id: string) => {
-    rows.forEach((r) => r.toggleAttribute('data-active', r.dataset.id === id));
-    figs.forEach((f) => { f.hidden = f.dataset.for !== id; });
-  };
-  for (const r of rows) {
-    r.addEventListener('pointerenter', () => show(r.dataset.id!));
-    r.addEventListener('focusin', () => show(r.dataset.id!));
-  }
+  import { carry } from '../../scripts/carry';
+  for (const a of document.querySelectorAll('.bands a')) a.addEventListener('click', () => carry({ sky: a.querySelector('picture'), words: a.querySelector('.words') }));
 </script>
-
 <style>
-  .work-index { padding-block: clamp(40px, 7vw, 112px); }
-  h1 { font-size: var(--step-6); }
-  .cols { margin-top: clamp(32px, 5vw, 72px); display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--gutter); align-items: start; }
-  .rows a {
-    display: grid; grid-template-columns: minmax(0, 5fr) 4rem 6.5rem minmax(0, 6fr); gap: var(--gutter);
-    align-items: baseline; padding-block: var(--space-m); color: var(--ink); text-decoration: none;
+  :global(html) { background: var(--night); }
+  .bands { color: var(--cloud); background: var(--day); }
+  li { position: relative; overflow-x: clip; }
+  li + li { margin-top: -11rem; }
+  a { position: relative; isolation: isolate; display: grid; min-height: min(92svh, 54rem); text-decoration: none; }
+  picture { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
+  /* each sky melts into the next, so scrolling down is an afternoon going by */
+  li + li picture { -webkit-mask-image: linear-gradient(transparent, black 11rem); mask-image: linear-gradient(transparent, black 11rem); }
+  img { width: 100%; height: 100%; object-fit: cover; object-position: var(--x) 62%; transition: scale 1.4s cubic-bezier(.2, .6, .2, 1); transform-origin: var(--x) 60%; }
+  a:hover img { scale: 1.03; }
+  .words { position: relative; align-self: center; display: grid; gap: .6em; margin: 9rem var(--edge) 6rem; width: min(33vw, 32rem); font-weight: 500; font-size: clamp(1.1875rem, .95rem + .62vw, 1.625rem); line-height: 1.4; text-shadow: var(--shade); }
+  li[data-side=right] .words { justify-self: end; width: min(31vw, 30rem); }
+  strong { font: 400 clamp(2.5rem, 4.7vw, 4.75rem)/1 Federo, 'Federo Fallback', serif; letter-spacing: -.012em; text-wrap: balance; }
+  a:is(:hover, :focus-visible) strong { text-decoration: underline var(--saffron) 3px; text-underline-offset: .16em; }
+  .small { font-size: .84em; font-weight: 600; }
+  li:last-child a { margin-bottom: 0; }
+  :global(.next) { margin-top: -11rem; }
+  :global(.under) { display: none; }
+  :global(.onward picture) { -webkit-mask-image: linear-gradient(transparent, black 11rem); mask-image: linear-gradient(transparent, black 11rem); }
+  @media (min-aspect-ratio: 17/10) { li:first-child picture::after { content: ''; position: absolute; inset: 0 0 auto; height: 8rem; background: var(--foot); mix-blend-mode: multiply; scale: 1 -1; } }
+  @media (max-width: 1199px) {
+    a { min-height: min(78svh, 50rem); }
+    .words, li[data-side=right] .words { width: 36vw; }
+    img { object-position: calc(var(--x) - 22%) 62%; }                /* the sail stays clear of the words */
+    li[data-side=right] img { object-position: calc(var(--x) + 22%) 62%; }
   }
-  .rows li + li a { border-top: 1px solid var(--mist); }
-  .t { font-size: var(--step-2); font-stretch: 75%; font-weight: var(--heading-wght); line-height: 1.1; }
-  .s { max-width: 60ch; }
-  .preview { position: sticky; top: var(--space-xl); }
-  .preview :global(figcaption) { display: none; }
-  @media (max-width: 1023px) {
-    .cols { grid-template-columns: 1fr; }
-    .preview { display: none; }
-    .rows a { grid-template-columns: 1fr auto; row-gap: var(--space-2xs); }
-    .t, .s { grid-column: 1 / -1; }
+  @media (max-width: 699px) {
+    li + li, :global(.next) { margin-top: -5rem; }
+    a { min-height: 88svh; align-items: end; }
+    img, li[data-side=right] img { object-position: 50% 0; }
+    li + li picture, :global(.onward picture) { -webkit-mask-image: linear-gradient(transparent, black 5rem); mask-image: linear-gradient(transparent, black 5rem); }
+    .words, li[data-side=right] .words { align-self: end; justify-self: start; width: auto; margin: 0 var(--edge) 6.6rem; }
   }
-  @media (max-width: 767px) { h1 { font-size: var(--step-4); } }
 </style>

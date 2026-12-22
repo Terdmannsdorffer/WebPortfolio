@@ -1,5 +1,6 @@
-# Tomás's MSc thesis (data-raw/memoria/chapters/chapter04.tex, table tab:comparativo_modelos):
-# compressed PINN surrogates of Carbopol flow against PIV. Accuracies in percent, size in MB,
+# Tomás's undergraduate thesis (data-raw/memoria/chapters/chapter04.tex, table tab:comparativo_modelos):
+# compressed PINN surrogates of Carbopol flow against PIV. Accuracies in percent, size in MB as printed
+# (it can only be KB: chapter 4 also gives 98,560 parameters in 32-bit floats),
 # inference in microseconds, compression in percent of the original's size.
 model,family,global,directional,magnitude,size_mb,inference_us,compression
 Original,original,37.72,84.53,38.35,378.93,320,0

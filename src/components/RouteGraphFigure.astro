@@ -8,10 +8,10 @@ interface Props { id?: string }
 const { id = 'routegraph' } = Astro.props;
 ---
 <DotBars id={id}
-  caption="Hotspot IoU on the test set, higher is better: one dot per 0.01, rounded; the labels carry the exact values. Means of 3 seeds where there are seeds. The ceiling is the true congestion squeezed through a 64x64 grid: no model predicting on that grid can beat it."
+  caption="Hotspot IoU on the test set, higher is better: one dot per 0.01, rounded; the labels carry the exact values. Means of 3 seeds where there are seeds. The ceiling is the true congestion squeezed through a 64 × 64 grid: no model predicting on that grid can beat it."
   panels={[
     { title: 'Hotspot IoU, 3,164 test samples', unit: 0.01, max: 0.5, rows: [
-      { label: 'Ceiling of a 64x64 grid: 0.474', value: 0.474 },
+      { label: 'Ceiling of a 64 × 64 grid: 0.474', value: 0.474 },
       { label: 'RouteGraphGPS: 0.349', value: 0.349 },
       { label: 'MLP per cell, no edges: 0.347', value: 0.347 },
       { label: 'GCN, 2 layers: 0.346', value: 0.346 },

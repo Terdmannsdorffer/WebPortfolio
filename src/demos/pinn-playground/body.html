@@ -1,9 +1,9 @@
 <div class="shell">
 
-<section class="instrument plate workspace" aria-label="The trainer">
+<section class="instrument workspace" aria-label="The trainer">
 
   <div class="panel">
-    <h2 data-h="3">Choose a model</h2>
+    <h2>Choose a model</h2>
     <div class="presets">
       <button class="preset" data-preset="quick">Smooth wave</button>
       <button class="preset" data-preset="shock">Shock wave</button>
@@ -64,7 +64,7 @@
     <div class="viz-card solution" data-view="surface">
       <div class="head">
         <span class="ttl">Prediction <i>u(t, x)</i></span>
-        <button type="button" class="btn" id="view-home" aria-label="Reset surface angle">Recenter</button>
+        <button type="button" class="btn" id="view-home" aria-label="Recenter the surface">Recenter</button>
         <button type="button" class="btn" id="view-mode">Heatmap</button>
       </div>
       <div class="canvas-slot">
@@ -93,43 +93,48 @@
   </div>
 </section>
 
-<ol class="steps3">
-  <li><b>01  Predict</b>The network takes position and time as inputs and guesses a velocity.</li>
-  <li><b>02  Check</b>Sample points in space and time. At each point, measure how far the prediction misses Burgers’ equation.</li>
-  <li><b>03  Adjust</b>Adam updates the weights to reduce that error and match the starting wave and boundaries.</li>
+<section class="row">
+  <h2>When you press Train</h2>
+  <ol class="text steps3">
+  <li><b>Predict.</b> The network takes position and time as inputs and guesses a velocity.</li>
+  <li><b>Check.</b> Sample points in space and time. At each point, measure how far the prediction misses Burgers’ equation.</li>
+  <li><b>Adjust.</b> Adam updates the weights to reduce that error and match the starting wave and boundaries.</li>
 </ol>
-<section class="reading single">
-  <div class="col">
-  <h2>What's a physics-informed neural network?</h2>
+</section>
+<section class="row">
+  <h2>What’s a <span class="whole">physics-informed</span> neural network?</h2>
+  <div class="text">
+  
   <p>
     The network gets a starting wave and two fixed boundaries. Inside the domain, it has to find a velocity field that satisfies Burgers’ equation. The difference between the two sides is the residual.
   </p>
   <p>
     For each prediction u<sub>θ</sub>(t, x), I compute the first derivatives by automatic differentiation and approximate the second derivative with a central difference.
   </p>
-  <math display="block"><mi>r</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mi>u</mi><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>−</mo><mi>ν</mi><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>
+  <div class="formula"><math display="block"><mi>r</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mi>u</mi><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>−</mo><mi>ν</mi><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math></div>
   <p>
     A perfect solution has r = 0 everywhere, so the loss is the mean squared residual at random
     collocation points, plus penalties for the initial and boundary conditions:
   </p>
-  <math display="block"><mi>L</mi><mo>=</mo><mi>λ</mi><msup><mrow><mo>‖</mo><mi>r</mi><mo>‖</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>‖</mo><mi>u</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>sin</mi><mo>(</mo><mi>π</mi><mi>x</mi><mo>)</mo><mo>‖</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>‖</mo><mi>u</mi><mo>(</mo><mi>t</mi><mo>,</mo><mo>±</mo><mn>1</mn><mo>)</mo><mo>‖</mo></mrow><mn>2</mn></msup></math>
+  <div class="formula"><math display="block"><mi>L</mi><mo>=</mo><mi>λ</mi><msup><mrow><mo>‖</mo><mi>r</mi><mo>‖</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>‖</mo><mi>u</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>x</mi><mo>)</mo><mo>+</mo><mi>sin</mi><mo>(</mo><mi>π</mi><mi>x</mi><mo>)</mo><mo>‖</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>‖</mo><mi>u</mi><mo>(</mo><mi>t</mi><mo>,</mo><mo>±</mo><mn>1</mn><mo>)</mo><mo>‖</mo></mrow><mn>2</mn></msup></math></div>
 
-  <h3 data-h="4">Why this matters</h3>
+  <h3>Why this matters</h3>
   <p>
     When measurements are sparse, an equation can constrain what happens between them. I work on that problem in cardiac biomechanics. The loss here measures agreement with the equation and conditions at sampled points. It does not measure error against an independent reference solution.
   </p>
 
-  <h3 data-h="4">Things to try</h3>
+  <h3>Things to try</h3>
   <ul>
     <li>Train <b>Smooth wave</b> first. Then select <b>Shock wave</b> and look at the slope near the centre.</li>
     <li>Reduce the PDE weight λ to 0.01. Compare the residual with the boundary loss.</li>
     <li>Try <b>Tiny net</b>. Compare the same time slices after a similar number of steps.</li>
   </ul>
 
-  <h3 data-h="4">How it's built</h3>
+  <h3>How it’s built</h3>
   <p>
     I used a fully connected tanh network with Adam in TensorFlow.js. The trainer samples fresh points at each step. To estimate u<sub>xx</sub>, I evaluate the gradient u<sub>x</sub> at x ± 0.001. Both views use the same 100 × 80 prediction grid.
   </p>
+  
   </div>
 </section>
 

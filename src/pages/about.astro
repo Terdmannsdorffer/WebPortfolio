@@ -1,262 +1,164 @@
 ---
+// The last stop of the fall: the workshop at sunrise, and the person who lives there.
 import Base from '../layouts/Base.astro';
-import Contact from '../components/Contact.astro';
+import Banner from '../components/Banner.astro';
+import Next from '../components/Next.astro';
 import portrait from '../../media/me.jpg?url';
-const collection = [
-  ['Sketchbook', 'Drawing', 'I like to draw. Look to the left of my front steps. There’s a tiny landscape on the easel.'],
-  ['My collection', 'Collecting', 'I collect Pokémon cards. For this little set I made three objects you can turn over in your browser.'],
-  ['Controller', 'Playing', 'I play Pokémon and Souls games. If you’d like to try the controls here, try turning the whole archipelago around.']
+import { LEDGE, STOPS } from '../lib/stops';
+
+const home = STOPS.at(-1)!;
+const things = import.meta.glob<string>('../../design/estudio/postales/objetos/*.avif', { query: '?url', import: 'default', eager: true });
+const thing = (id: string) => things[`../../design/estudio/postales/objetos/${id}.avif`];
+const desk = [
+  ['notebook', 'Sketchbook', 'I like to draw. There’s an easel with a tiny landscape to the left of my front steps.'],
+  ['cards', 'Cards', 'I collect Pokémon cards.'],
+  ['gamepad', 'Controller', 'I play Pokémon and Souls games.'],
+];
+const jobs = [
+  { id: 'graz', place: 'University of Graz', role: 'Visiting researcher', when: 'February to August 2026',
+    text: 'In Federica Caforio’s group, I used JAX to model how heart muscle deforms along its fibres. I compared the network’s predictions across cardiac views using MSE and SSIM.' },
+  { id: 'citi', place: 'Citi', role: 'DevOps intern, Chile Tech Center', when: 'January to February 2025',
+    text: 'I kept three legacy applications running and reworked the CI/CD pipeline. Getting a change into production took fewer steps and less time.' },
+  { id: 'falabella', place: 'Falabella Retail', role: 'AI research intern', when: 'December 2023 to February 2024',
+    text: 'I built a prototype that wrote product descriptions. The team kept developing it after my internship ended.' },
 ];
 ---
-<Base title="About Tomás Erdmannsdörffer" description="I’m Tomás, a machine learning engineer in Santiago, Chile. I draw, collect Pokémon cards and build things people can play with." page="about" ogImage="/og/about.jpg">
-  <div class="reading">
-    <section class="workshop" id="about" aria-labelledby="about-title">
-      <canvas class="room" data-window="6" aria-hidden="true"></canvas>
-      <div class="hello">
-        <div class="place">
-          <img src={portrait} width="560" height="560" alt="Tomás in round glasses and a cap" />
-          <span>Tomás Erdmannsdörffer<small>ML engineer in Santiago, Chile</small></span>
-        </div>
-        <h1 id="about-title">Hi, I’m Tomás.</h1>
-        <p>I draw, collect Pokémon cards and play Souls games. You can usually spot me by my round glasses.</p>
-        <p>I love building things that help people and are fun to use. That’s why this site has a <a href="/work/">project&nbsp;list</a> and a <a href="/atlas/?roam=1">world of floating islands</a>. Both get you to my work.</p>
-        <nav aria-label="About me">
-          <a href="#experience">Experience ↓</a>
-          <a href="#code">Code ↓</a>
-          <a href="/cv.pdf">CV ↗</a>
-          <a href="mailto:terdmannsdorffer@gmail.com">Email ↗</a>
-        </nav>
-      </div>
-      <button type="button" class="sky-motion" aria-label="Pause island" hidden>Ⅱ</button>
-    </section>
-    <section class="desk wrap" aria-labelledby="desk-title">
-      <div class="note">
-        <svg viewBox="0 0 100 43" width="83" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><circle cx="27" cy="22" r="18"/><circle cx="73" cy="22" r="18"/><path d="M1 13l9 3m34 2q6-7 12 0m34-2 9-3"/></svg>
-        <h2 id="desk-title">On my desk</h2>
-        <p>Three things I keep coming back to. Pick a card to turn it over.</p>
-        <a href="/atlas/?stop=6">Visit the island →</a>
-      </div>
-      <div class="collection">
-        {collection.map(([name,hobby,story],i)=>(
-          <button class="keepsake" data-keepsake={['notebook','cards','gamepad'][i]} aria-pressed="false" aria-label={name + '. ' + story}>
-            <span class="card">
-              <span class="front">
-                <small>0{i+1} <b>✦</b> TE</small>
-                <canvas aria-hidden="true" width="520" height="432"></canvas>
-                <strong>{name}</strong>
-              </span>
-              <span class="back">
-                <strong>{hobby}</strong><span>{story}</span><small>Turn back ↺</small>
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
-    <section class="career wrap" id="experience" aria-labelledby="experience-title">
-      <header>
-        <h2 id="experience-title">Experience</h2>
-        <a href="/cv.pdf">Full CV ↗</a>
-      </header>
-      <ol>
-        <li data-career="graz">
-          <canvas width="520" height="432" aria-hidden="true"></canvas>
-          <div>
-            <p class="when">Feb – Aug 2026</p>
-            <h3>University of Graz</h3>
-            <p class="role">Visiting researcher</p>
-            <p>In Federica Caforio’s group, I used JAX to model how heart muscle deforms along its fibres. I compared the network’s predictions across cardiac views using MSE and SSIM.</p>
-          </div>
-        </li>
-        <li data-career="citi">
-          <canvas width="520" height="432" aria-hidden="true"></canvas>
-          <div>
-            <p class="when">Jan – Feb 2025</p>
-            <h3>Citi</h3>
-            <p class="role">DevOps intern · Chile Tech Center</p>
-            <p>I kept three legacy applications running and reworked the CI/CD pipeline. Getting a change into production took fewer steps and less time.</p>
-          </div>
-        </li>
-        <li data-career="falabella">
-          <canvas width="520" height="432" aria-hidden="true"></canvas>
-          <div>
-            <p class="when">Dec 2023 – Feb 2024</p>
-            <h3>Falabella Retail</h3>
-            <p class="role">AI research intern</p>
-            <p>I built a prototype that wrote product descriptions. The team kept developing it after my internship ended.</p>
-          </div>
-        </li>
-      </ol>
-    </section>
-    <section class="letter wrap">
-      <h2>From Santiago to Graz</h2>
-      <div>
-        <p>I came to machine learning through scientific computing. My first big question was how small I could make a network before it stopped predicting the flow of a gel. The answer depended on what I measured. <a href="/work/carbopol-pinn-compression/">The direction held up. The speed didn’t.</a></p>
-        <p>For my master’s at PUC Chile, I moved from gels to heart muscle. In 2026 I spent six months with Federica Caforio’s group in Graz, Austria, testing how well a network could reproduce the mechanics of the heart.</p>
-        <p>Outside research, I built <a href="/work/turbo-files/">Turbo Files</a> for a mining company. There the question was simpler. If the connection drops halfway through a long upload, can you keep the first half?</p>
-        <p class="now">I’m open to ML and AI roles in Santiago or remote, part-time during my MSc and full-time afterwards. I speak Spanish and English, and I’m learning German (A1).</p>
-      </div>
-    </section>
-    <section class="cv wrap" id="cv" aria-labelledby="cv-title">
-      <h2 id="cv-title" class="heading">Education &amp; projects</h2>
-      <ol class="cv-list">
-        <li><p class="when muted readout">Since 2025</p><div><h3>MSc in Engineering Sciences, Mechanical Engineering</h3><p class="where">Pontificia Universidad Católica de Chile, advised by Francisco Sahli</p><p>Physics-informed networks for cardiac fibre modelling.</p></div></li>
-        <li><p class="when muted readout">2024 to 2025</p><div><h3>Undergraduate thesis</h3><p class="where">Universidad de los Andes</p><p>Distillation, pruning and quantization of PINN surrogates of Carbopol flow. <a href="/work/carbopol-pinn-compression/">The case study</a></p></div></li>
-        <li><p class="when muted readout">Sep 2024</p><div><h3>Turbo Files</h3><p class="where">In production at a mining company</p><p>Fault-tolerant transfer of large files in Django: files travel as fragments, so a flaky connection doesn't kill the transfer.</p></div></li>
-        <li><p class="when muted readout">2020 to 2025</p><div><h3>BSc in Computer Science engineering</h3><p class="where">Universidad de los Andes, minor in innovation</p></div></li>
-      </ol>
-      <p class="tools"><strong>I work mostly with Python, PyTorch, JAX and CUDA.</strong> I also use Hugging Face, TensorFlow, JavaScript, C, C++, SQL, Django, React, Docker, AWS and Linux.</p>
-    </section>
+<Base title="About Tomás Erdmannsdörffer" description="I’m Tomás, a machine learning engineer in Santiago, Chile. I draw, collect Pokémon cards and build things people can play with." ogImage="/og/about.jpg" hour={home.hour} light={home.light} page="about">
+  <Banner name={home.id} at={home.at} side={home.side} scene={home.scene} tall={38}>
+    <h1>Tomás Erdmannsdörffer</h1>
+    <p>I’m a machine learning engineer in Santiago, Chile. I draw, collect Pokémon cards and play Souls games. You can usually spot me by my round glasses.</p>
+    <ul class="links banner-links">
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#code">Code</a></li>
+      <li><a href="/cv.pdf">CV (PDF)</a></li>
+      <li><a href="mailto:terdmannsdorffer@gmail.com">Write to me</a></li>
+    </ul>
+  </Banner>
 
-    <!-- v3, M7.4: papers and code (only what is public), then teaching, then the CV -->
-    <section class="code wrap" id="code" aria-labelledby="code-title">
-      <h2 id="code-title" class="heading">Research &amp; code</h2>
-      <ul class="entries">
-        <li>
-          <p class="when muted readout">2025</p>
-          <div>
-            <h3>Smaller PINNs for Carbopol flow</h3>
-            <p class="where">Undergraduate thesis, Universidad de los Andes</p>
-            <p>A physics-informed network for a yield-stress gel, compressed by distillation, pruning and quantization, and checked against PIV measurements.</p>
-            <p class="links"><a href="/work/carbopol-pinn-compression/">The case study</a> <a href="https://github.com/Terdmannsdorffer/PINN_Compression">Compression code</a> <a href="https://github.com/Terdmannsdorffer/Carbopol_PINN">The base network</a></p>
-          </div>
+  <section class="row" aria-labelledby="story">
+    <div class="side">
+      <h2 id="story">From Santiago to Graz</h2>
+      <img class="me" src={portrait} width="560" height="560" alt="Tomás in round glasses and a cap" loading="lazy" decoding="async" />
+    </div>
+    <div class="text">
+      <p>I came to machine learning through scientific computing. My first big question was how small I could make a network before it stopped predicting the flow of a gel. The answer depended on what I measured. <a href="/work/carbopol-pinn-compression/">The direction held up. The speed didn’t.</a></p>
+      <p>For my master’s at PUC Chile, I moved from gels to heart muscle. In 2026 I spent six months with Federica Caforio’s group in Graz, Austria, testing how well a network could reproduce the mechanics of the heart.</p>
+      <p>Outside research, I built <a href="/work/turbo-files/">Turbo Files</a> for a mining company. There the question was simpler. If the connection drops halfway through a long upload, can you keep the first half?</p>
+      <p>I love building things that help people and are fun to use. That’s why this site lets you <a href="/">fall through my work</a> or <a href="/work/">just look at it</a>.</p>
+      <p>I’m open to ML and AI roles in Santiago or remote, part-time during my MSc and full-time afterwards. I speak Spanish and English, and I’m learning German (A1).</p>
+    </div>
+  </section>
+
+  <section class="row" aria-labelledby="desk">
+    <h2 id="desk">On my desk</h2>
+    <ul class="text desk">
+      {desk.map(([id, name, text]) => (
+        <li data-object={id}><span class="thing"><img src={thing(id)} width="520" height="432" alt="" loading="lazy" decoding="async" /><canvas width="520" height="432" aria-hidden="true"></canvas></span><h3>{name}</h3><p>{text}</p></li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="row" id="experience" aria-labelledby="experience-title">
+    <h2 id="experience-title">Experience</h2>
+    <ol class="text jobs">
+      {jobs.map((j) => (
+        <li data-object={j.id}>
+          <span class="thing"><img src={thing(j.id)} width="520" height="432" alt="" loading="lazy" decoding="async" /><canvas width="520" height="432" aria-hidden="true"></canvas></span>
+          <div><h3>{j.place}</h3><p class="small">{j.role}<br />{j.when}</p><p>{j.text}</p></div>
         </li>
-        <li>
-          <p class="when muted readout">2026</p>
-          <div>
-            <h3>LVAD speed control with noisy reward machines</h3>
-            <p class="where">Course project, IIC3675, PUC Chile</p>
-            <p>A failing left ventricle with an assist pump (the 0-D model of Simaan et al. 2009) reimplemented in JAX, as an environment where a controller sets the pump's speed beat by beat, rewarded through a reward machine.</p>
-            <p class="links"><a href="https://github.com/Terdmannsdorffer/lvad-rm">The code</a></p>
-          </div>
-        </li>
-        <li>
-          <p class="when muted readout">2026</p>
-          <div>
-            <h3>This site</h3>
-            <p class="where">Astro, Three.js and WebGPU</p>
-            <p>I built an archipelago you can explore, with seven experiments you can run in the browser.</p>
-            <p class="links"><a href="https://github.com/Terdmannsdorffer/WebPortfolio">The code</a></p>
-          </div>
-        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="row" aria-labelledby="education">
+    <h2 id="education">Education</h2>
+    <ul class="text entries">
+      <li><h3>MSc in Engineering Sciences, Mechanical Engineering</h3><p class="small">Pontificia Universidad Católica de Chile, advised by Francisco Sahli. Since 2025.</p><p>Physics-informed networks for cardiac fibre modelling.</p></li>
+      <li><h3>BSc in Computer Science engineering</h3><p class="small">Universidad de los Andes, minor in innovation. 2020 to 2025.</p><p>My thesis was the <a href="/work/carbopol-pinn-compression/">gel study</a>.</p></li>
+    </ul>
+  </section>
+
+  <section class="row" id="code" aria-labelledby="code-title">
+    <h2 id="code-title">Research and code</h2>
+    <ul class="text entries">
+      <li>
+        <h3>Smaller PINNs for Carbopol flow</h3>
+        <p>A physics-informed network for a yield-stress gel, compressed by distillation, pruning and quantization, and checked against PIV measurements.</p>
+        <p class="links"><a href="/work/carbopol-pinn-compression/">The case study</a> <a href="https://github.com/Terdmannsdorffer/PINN_Compression">Compression code</a> <a href="https://github.com/Terdmannsdorffer/Carbopol_PINN">The base network</a></p>
+      </li>
+      <li>
+        <h3>LVAD speed control with noisy reward machines</h3>
+        <p>A failing left ventricle with an assist pump (the 0-D model of Simaan et al. 2009) reimplemented in JAX, as an environment where a controller sets the pump’s speed beat by beat.</p>
+        <p class="links"><a href="/work/lvad-rm/">The case study</a> <a href="https://github.com/Terdmannsdorffer/lvad-rm">The code</a></p>
+      </li>
+      <li>
+        <h3>This site</h3>
+        <p>A fall over the real Santiago, drawn in your browser with Three.js, and seven experiments you can run.</p>
+        <p class="links"><a href="https://github.com/Terdmannsdorffer/WebPortfolio">The code</a></p>
+      </li>
+      <li><p>I work mostly with Python, PyTorch, JAX and CUDA. I also use Hugging Face, TensorFlow, JavaScript, C, C++, SQL, Django, React, Docker, AWS and Linux.</p></li>
+    </ul>
+  </section>
+
+  <section class="row" aria-labelledby="teaching">
+    <h2 id="teaching">Teaching</h2>
+    <div class="text">
+      <p>Teaching assistant at Universidad de los Andes, 2023 to 2024, in six computer science courses: Operating Systems, Low-Level Programming, Mobile Applications, Web Technologies, Automata and Computability, and Programming. About 30 students a semester.</p>
+    </div>
+  </section>
+
+  <section class="row" id="credits" aria-labelledby="credits-title">
+    <h2 id="credits-title">Credits</h2>
+    <div class="text small">
+      <p>The ground you fall towards is real. It’s Santiago, the Andes and the coast, and the stars are the ones over the city.</p>
+      <ul>
+        <li>Streets and their lights: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database License.</li>
+        <li>Satellite pictures: Landsat WELD, Blue Marble and Black Marble, from <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA’s Global Imagery Browse Services</a>.</li>
+        <li>Mountains: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>, from SRTM and GMTED2010 (U.S. Geological Survey) and ETOPO1 (NOAA).</li>
+        <li>Stars: the Yale Bright Star Catalogue, fifth edition.</li>
+        <li>The heart on the heart pump’s island: the average adult heart of <a href="https://doi.org/10.5281/zenodo.4593739">Rodero et al. (2021)</a>, simplified, CC BY 4.0.</li>
+        <li>Drawn with <a href="https://threejs.org/">Three.js</a>, under the <a href="/licenses/three.txt">MIT License</a>. The letters are Federo, by Cyreal, and Ysabeau, by Christian Thalmann, both under the Open Font License.</li>
       </ul>
-    </section>
+    </div>
+  </section>
 
-    <section class="teaching wrap" id="teaching" aria-labelledby="teaching-title">
-      <h2 id="teaching-title" class="heading">Teaching</h2>
-      <div class="entries">
-        <p class="t-lead">Teaching assistant at Universidad de los Andes, 2023 to 2024, in six computer science courses: Operating Systems, Low-Level Programming, Mobile Applications, Web Technologies, Automata and Computability, and Programming. About 30 students a semester.</p>
-        <p class="download"><a href="/cv.pdf">Download the CV (PDF)</a></p>
-      </div>
-    </section>
-  </div>
-  <Contact />
+  <Next name={LEDGE.id} title="The ledge" at={LEDGE.at} href="/" label="Jump again" high />
 </Base>
-<script is:inline defer src="/atlas/islas.js"></script>
 <script>
-  for (const card of document.querySelectorAll<HTMLButtonElement>('[data-keepsake]')) {
-    card.onclick = () => card.setAttribute('aria-pressed',String(card.getAttribute('aria-pressed') !== 'true'));
+  // the six objects are pictures until a pointer reaches one: then they are models, and turn with it
+  if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    let woken = false;
+    const wake = () => {
+      if (woken) return;
+      woken = true;
+      import('../../design/estudio/mesa.mjs').then((m) => { m.keepsakes(m.SUNRISE); document.body.classList.add('turning'); }).catch(() => {});
+    };
+    for (const el of document.querySelectorAll('[data-object]')) el.addEventListener('pointerenter', wake, { once: true });
   }
 </script>
-
 <style>
-  .workshop{min-height:clamp(515px,42vw,890px);position:relative;isolation:isolate;display:grid;align-items:center;background:#d6e4dc}
-  .workshop::after,.room{position:absolute;width:100%;height:100%;inset:0;z-index:-2;touch-action:pan-y;cursor:grab}
-  .workshop::after{content:'';z-index:-1;background:linear-gradient(90deg,#f8f3e6 0%,#f8f3e6dc 31%,#f8f3e655 52%,transparent 66%),linear-gradient(0deg,#f8f3e6,transparent 13%);pointer-events:none}
-  .hello{width:46%;margin:clamp(35px,4.4vw,93px) var(--edge);font-size:clamp(17px,1.36vw,29px);line-height:1.43;letter-spacing:-.012em}
-  .place{display:flex;align-items:center;gap:1.2em;line-height:1.35;font-weight:520}
-  .place small{display:block;font-size:.86em;font-weight:440;color:var(--terra)}
-  .place img{width:4.75em;height:4.75em;transform:rotate(-5deg);border:4px solid #fffaf0;box-shadow:1px 3px 9px #102e4538}
-  .hello h1,.reading h2,.keepsake strong{font:400 clamp(69px,7.2vw,148px)/1 Alegreya,serif;letter-spacing:-.05em}
-  .hello h1{font-size:clamp(54px,7.2vw,148px);margin:.27em 0 .23em}
-  .hello p{max-width:42ch}
-  .hello p+p{margin-top:.72em}
-  .hello nav{display:flex;gap:1.7em;flex-wrap:wrap;font-size:.92em;font-weight:550;margin-top:1.5em}
-  .hello nav a,.note a{text-decoration:none;color:var(--terra)}
-  .reading h2{font-size:clamp(38px,4vw,85px);line-height:1.02}
-  .desk{display:grid;grid-template-columns:28% 1fr;gap:5%;padding-block:clamp(70px,7.1vw,165px);align-items:center;}
-  .note svg{color:var(--terra);margin-bottom:.56em;transform:rotate(-9deg)}
-  .note p{margin:1em 0;max-width:27ch}
-  .note a{font-weight:530}
-  .collection{display:grid;grid-template-columns:repeat(3,1fr);perspective:1300px;gap:2%;align-items:center;padding-inline:1%}
-  .keepsake{--tilt:-8deg;--base:#1c5362;--rim:#f1c685;--face:#8cc6bd;display:block;min-width:0;background:none;border:0;padding:0;aspect-ratio:.735;cursor:pointer;transform:rotate(var(--tilt));transition:transform .3s;color:#fff5dc;position:relative}
-  .keepsake:nth-child(2){--tilt:-1deg;--base:#9e391e;--face:#ed9b55;transform:translateY(-7%) rotate(var(--tilt))}
-  .keepsake:nth-child(3){--tilt:8deg;--base:#1b3652;--face:#6ca4be}
-  .keepsake:is(:hover,:focus-visible,[aria-pressed=true]){z-index:2;transform:translateY(-8%) scale(1.06)}
-  .card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.67,.25,1)}
-  .keepsake[aria-pressed=true] .card{transform:rotateY(180deg)}
-  .front,.back{display:flex;flex-direction:column;position:absolute;inset:0;justify-content:space-between;padding:10% 8%;backface-visibility:hidden;box-shadow:0 6px 10px #1a30312e,0 1px 1px #15354145,inset 0 0 0 4px #fff2cc;border-radius:5%;background:var(--base);overflow:hidden}
-  .front:after,.back:after{content:'';border:1px solid var(--rim);border-radius:3%;position:absolute;inset:8px;pointer-events:none}
-  .front small{display:flex;justify-content:space-between;color:var(--rim);font-size:clamp(12px,1.1vw,21px)}
-  .front canvas{width:100%;background:radial-gradient(ellipse 45% 45%,var(--face) 70%,transparent 71%),repeating-conic-gradient(from 1deg,#ffd49938 0deg 1deg,transparent 1deg 8deg);clip-path:ellipse(50% 50%)}
-  .front strong,.back strong{font-size:clamp(21px,2.4vw,51px);letter-spacing:-.028em}
-  .back{transform:rotateY(180deg);justify-content:center;gap:.87em;line-height:1.36;font-size:clamp(14px,1.24vw,24px)}
-  .back small{color:#ffdea8}
-  .collection.still .front canvas{visibility:hidden}
-  .career{padding-block:clamp(35px,4vw,82px) clamp(44px,5vw,112px);border-top:1px solid var(--hair);scroll-margin-top:5em}
-  .career header{display:flex;align-items:baseline;justify-content:space-between;gap:.5em}
-  .career a,.career .role{color:var(--terra)}
-  .career ol{display:grid;grid-template-columns:repeat(3,1fr);gap:4.5%;margin-top:.5em;list-style:none;padding:0}
-  .career canvas{width:clamp(135px,15vw,290px);height:auto;display:block;margin:0 auto 1.2em}
-  .career .when{border-top:1px solid var(--hair);padding-top:1.2em;font-size:.88em}
-  .career li h3{font:400 clamp(28px,2.55vw,62px)/1.1 Alegreya,serif;letter-spacing:-.032em;margin:.26em 0 .15em}
-  .career .role{font-size:.92em;font-weight:520;margin-bottom:.85em}
-  @media(max-width:830px){
-    .career ol{display:block;margin-top:1.65em}
-    .career li{border-top:1px solid var(--hair);padding:1.3em 0}
-    .career .when{border:0;padding:0}
-    .career canvas{float:right;width:min(26vw,136px);margin:-.4em 0 .4em .45em}
-    .career .role+p{clear:both}
-    .career header a{font-size:.9em}
-  }
-  .letter{display:grid;grid-template-columns:28% 1fr;gap:5%;border-block:1px solid var(--hair);padding-block:clamp(48px,6vw,130px);align-items:start}
-  .letter p{max-width:62ch}
-  .letter p+p{margin-top:1em}
-  .now{color:var(--terra)}
-  .cv,.code,.teaching{display:grid;grid-template-columns:28% 1fr;gap:1.3em 5%;padding-top:clamp(48px,6vw,100px)}
-  .cv h2,.code h2,.teaching h2{font-size:clamp(32px,3vw,62px)!important}
-  .cv-list,.entries,.tools{grid-column:2}
-  .cv-list li,.entries li{display:grid;grid-template-columns:minmax(120px,21%) 1fr;gap:1em;border-top:1px solid var(--hair);padding:1.12em 0}
-  .when,.where{color:var(--muted);font-size:.94em}
-  .where+p{margin-top:.48em}
-  .reading h3{font-size:1.1em;font-weight:550;line-height:1.23}
-  .links,.download{display:flex;flex-wrap:wrap;gap:.46em 1.25em;color:var(--terra);margin-top:.75em}
-  .teaching{padding-bottom:3em}
-  @media(max-width:1060px){
-    .desk{grid-template-columns:1fr;gap:3.4em}
-    .note p{max-width:48ch;margin:.65em 0}
-    .note svg{float:right}
-    .collection{width:95%;justify-self:center}
-    .back{font-size:clamp(14px,1.9vw,20px)}
-  }
-  @media(max-width:800px){
-    .cv,.code,.teaching{display:block}
-    .cv h2,.code h2,.teaching h2{margin-bottom:.7em}
-    .cv-list li,.entries li{grid-template-columns:1fr;gap:.3em}
-    .letter{display:block}
-    .letter h2{margin-bottom:.6em}
-  }
-  @media(max-width:719px){
-    .workshop{display:block}
-    .workshop::after{background:linear-gradient(#faf4e6 0%,#faf4e6be 40%,transparent 68%,transparent 93%,#f8f3e6)}
-    .hello{margin:0;padding:1.6em var(--edge) 0;width:100%;font-size:clamp(16px,3.9vw,19px);pointer-events:none}
-    .hello a{pointer-events:auto}
-    .hello nav{gap:1em;margin-top:1em}
-    .hello h1{font-size:clamp(47px,13.3vw,79px)}
-    .place img{width:4em;height:4em}
-    .workshop{padding-bottom:clamp(309px,74vw,410px)}
-    .desk{padding-block:3em 2em;gap:2.1em}
-    .note svg{width:3.1em}
-    .collection{display:flex;overflow-x:auto;gap:14px;scroll-snap-type:x mandatory;padding:18px 1em 1.6em;width:100vw;margin-inline:calc(-1 * var(--edge));scrollbar-width:thin}
-    .keepsake,.keepsake:nth-child(n){flex:0 0 min(63vw,242px);transform:none;scroll-snap-align:center}
-    .front strong,.back strong{font-size:28px}
-    .back{font-size:16px}
-  }
-  @media(prefers-reduced-motion:reduce){.card,.keepsake{transition:none}}
-  @media print{
-    .desk,.room,.career canvas,.workshop::after,.sky-motion,.hello nav,:global(.atlas-nav),:global(.contact){display:none}
-    .workshop,.hello,.letter,.cv,.code,.teaching{display:block;width:auto;margin:0;min-height:0;padding:.6em 0;background:white}
-    .reading h2,.hello h1{font-size:1.8rem}
-    .reading li{break-inside:avoid}
+  .banner-links { margin-top: 1em; font-weight: 600; }
+  .me { margin-top: 1.6rem; width: min(100%, 17rem); height: auto; }
+  .desk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .thing { display: block; position: relative; }
+  .thing > * { display: block; width: 100%; height: auto; }
+  .thing canvas { position: absolute; inset: 0; opacity: 0; }
+  :global(.turning) .thing canvas { opacity: 1; }
+  :global(.turning) .thing img { visibility: hidden; }
+  .desk h3 { margin-top: .4em; }
+  .desk p, .jobs p, .entries p { margin-top: .3em; }
+  .text.desk > * + * { margin-top: 0; }
+  .jobs { display: grid; gap: 2.6rem; }
+  .jobs li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.8rem; align-items: start; margin: 0; }
+  .entries { display: grid; gap: 1.9rem; }
+  .entries li { margin: 0; }
+  .entries .links { margin-top: .1em; }
+  @media (max-width: 799px) {
+    .desk { grid-template-columns: 1fr; gap: 1.6rem; }
+    .desk li { display: grid; grid-template-columns: 8rem 1fr; column-gap: 1.2rem; align-items: center; }
+    .desk .thing { grid-row: 1 / 3; }
+    .desk h3 { align-self: end; margin: 0; } .desk p { align-self: start; }
+    .jobs li { grid-template-columns: 1fr; gap: .6rem; }
+    .jobs .thing { width: 9rem; }
   }
 </style>

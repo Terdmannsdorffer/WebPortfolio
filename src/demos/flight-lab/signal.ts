@@ -1,4 +1,5 @@
 import { Tracker, noise } from './models.mjs'
+import { face, panel } from '../../lib/panel'
 const root=document.querySelector<HTMLElement>('#signal')!
 const el=(id:string)=>root.querySelector<HTMLElement>('#'+id)!
 const value=(id:string)=>Number((el(id) as HTMLInputElement).value)
@@ -7,22 +8,22 @@ const W=screen.width,H=screen.height,dt=.1,tau=2*Math.PI
 const map=document.createElement('canvas')
 map.width=W;map.height=H
 const bg=map.getContext('2d')!
-const ink='#82f4d6',gold='#ffbf62'
+const ink=panel.sea,gold=panel.saffron
 function circle(ctx:CanvasRenderingContext2D,x:number,y:number,r:number){
   ctx.beginPath();ctx.arc(x,y,r,0,tau)
 }
 function chart(){
   bg.translate(W/2,H/2)
   const wash=bg.createRadialGradient(0,0,30,0,0,760)
-  wash.addColorStop(0,'#124d5c');wash.addColorStop(1,'#071e33')
+  wash.addColorStop(0,panel.wash);wash.addColorStop(1,panel.deep)
   bg.fillStyle=wash;bg.fillRect(-W/2,-H/2,W,H)
-  bg.strokeStyle='#9cfff828'
+  bg.strokeStyle='#b9d4ff1f'
   for(let n=0;n<22;n++){
     bg.beginPath();bg.moveTo(n*60-W/2,-H/2);bg.lineTo(n*60-W/2,H/2)
     bg.moveTo(-W/2,n*60-H/2);bg.lineTo(W/2,n*60-H/2);bg.stroke()
   }
   for(let j=1;j<8;j++){
-    circle(bg,0,0,j*100);bg.strokeStyle='#8aeacf4f';bg.lineWidth=1.5;bg.stroke()
+    circle(bg,0,0,j*100);bg.strokeStyle='#b9d4ff48';bg.lineWidth=1.5;bg.stroke()
     for(let i=0;i<120;i++){
       const a=i*tau/120,r=100*j
       bg.beginPath();bg.moveTo(r*Math.cos(a),r*Math.sin(a))
@@ -30,9 +31,9 @@ function chart(){
       bg.lineTo(q*Math.cos(a),q*Math.sin(a));bg.stroke()
     }
   }
-  bg.font='22px Archivo, sans-serif';bg.fillStyle='#bfe6d6'
+  bg.font=face(23);bg.fillStyle=panel.faint
   for(let i=1;i<6;i++)bg.fillText(i*100+' m',100*i-28,-15)
-  bg.textAlign='center';bg.font='26px Alegreya,serif';bg.fillText('N',0,-333)
+  bg.textAlign='center';bg.font='400 30px Federo, serif';bg.fillText('N',0,-333)
   for(let i=0;i<12;i++){
     bg.rotate(tau/12);bg.beginPath();bg.moveTo(0,0);bg.lineTo(800,0);bg.stroke()
   }
@@ -61,14 +62,14 @@ function draw(){
   const sweep=frame*.071
   if(!silent){
     const gradient=c.createConicGradient(sweep,0,0)
-    gradient.addColorStop(0,'#88f5c800');gradient.addColorStop(.82,'#88f5c800');gradient.addColorStop(1,'#88f5c82b')
+    gradient.addColorStop(0,'#a9ccff00');gradient.addColorStop(.82,'#a9ccff00');gradient.addColorStop(1,'#a9ccff2b')
     c.fillStyle=gradient;c.fillRect(-W/2,-H/2,W,H)
-    c.strokeStyle='#88f5c888';c.beginPath();c.moveTo(0,0);c.lineTo(800*Math.cos(sweep),800*Math.sin(sweep));c.stroke()
+    c.strokeStyle='#a9ccff88';c.beginPath();c.moveTo(0,0);c.lineTo(800*Math.cos(sweep),800*Math.sin(sweep));c.stroke()
   }
   readings.forEach((r,i)=>{
     if(!r)return
     c.globalAlpha=.19+.81*i/readings.length
-    circle(c,r[0],r[1],3.8);c.fillStyle='#fffbe7';c.fill()
+    circle(c,r[0],r[1],3.8);c.fillStyle=panel.cloud;c.fill()
   })
   c.globalAlpha=1
   function stroke(points:Point[],color:string,dash:number[]){
@@ -76,7 +77,7 @@ function draw(){
     c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()
   }
   stroke(trail,gold,[13,8]);stroke(track,ink,[])
-  circle(c,q[0],q[1],radius);c.fillStyle='#68fddd24';c.fill();c.strokeStyle=ink;c.lineWidth=2.3;c.stroke()
+  circle(c,q[0],q[1],radius);c.fillStyle='#5fd0c526';c.fill();c.strokeStyle=ink;c.lineWidth=2.3;c.stroke()
   circle(c,q[0],q[1],7);c.fillStyle=ink;c.fill()
   // Pin a lost track to the edge so the direction remains legible even in a long outage.
   const r=Math.max(Math.abs(q[0])/(W/2-42),Math.abs(q[1])/(H/2-42))
@@ -87,8 +88,8 @@ function draw(){
   const past=trail[trail.length-2]
   c.translate(p[0],p[1]);c.rotate(Math.atan2(p[1]-past[1],p[0]-past[0]))
   c.beginPath();c.moveTo(27,0);c.lineTo(-16,-19);c.lineTo(-8,0);c.lineTo(-16,19);c.closePath()
-  c.lineWidth=3;c.strokeStyle='#143341';c.fillStyle=gold;c.fill();c.stroke();c.restore()
-  c.fillStyle=silent?'#ffb675':'#ccf8df';c.font='500 24px Archivo, sans-serif'
+  c.lineWidth=3;c.strokeStyle=panel.navy;c.fillStyle=gold;c.fill();c.stroke();c.restore()
+  c.fillStyle=silent?gold:panel.cloud;c.font=face(26,600)
   c.fillText(silent?'Prediction only':'Tracking',32,47)
   c.fillText((frame*dt).toFixed(1)+' s',32,H-30)
   el('error').textContent=dist.toFixed(1)+' m'
@@ -122,7 +123,9 @@ function controls(){
   el('accel').textContent=value('process')+' m/s²'
 }
 for(const id of ['noise','process'])el(id).oninput=()=>{controls();if(paused)reset()}
-chart();controls();reset();play(paused)
+controls();reset();play(paused)
+// the chart carries lettering, so it is drawn once the typefaces are in
+Promise.all(['500 23px Ysabeau','600 26px Ysabeau','400 30px Federo'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{chart();draw()})
 new IntersectionObserver(([e])=>visible=e.isIntersecting).observe(screen)
 setInterval(()=>{if(!paused&&visible&&!document.hidden){step();draw()}},100)
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>play(e.matches))

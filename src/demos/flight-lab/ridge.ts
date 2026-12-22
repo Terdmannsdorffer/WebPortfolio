@@ -1,4 +1,5 @@
 import { search } from './models.mjs'
+import { map, panel } from '../../lib/panel'
 const root=document.querySelector<HTMLElement>('#ridge')!
 const get=(id:string)=>root.querySelector<HTMLElement>('#'+id)!
 const screen=root.querySelector('canvas')!, c=screen.getContext('2d')!
@@ -42,30 +43,30 @@ function draw(n=Infinity){
   c.drawImage(relief,0,0)
   const {path,order}=results[method]
   for(let i=0;i<blocks.length;i++)if(blocks[i]){
-    const [x,y]=point(i);c.fillStyle='#233446';c.fillRect(x-u/2-.5,y-u/2-.5,u+1,u+1)
-    c.strokeStyle='#ddc2a3';c.lineWidth=1.6;c.beginPath();c.moveTo(x-5,y+5);c.lineTo(x+5,y-5);c.stroke()
+    const [x,y]=point(i);c.fillStyle=map.closed;c.fillRect(x-u/2-.5,y-u/2-.5,u+1,u+1)
+    c.strokeStyle=map.hatch;c.lineWidth=1.6;c.beginPath();c.moveTo(x-5,y+5);c.lineTo(x+5,y-5);c.stroke()
   }
   for(let j=0;j<Math.min(n,order.length);j++){
     const [x,y]=point(order[j])
     c.fillStyle='#0d41543d';c.fillRect(x-u/2,y-u/2,u+.3,u+.3)
-    c.fillStyle='#123a4a';c.beginPath();c.arc(x,y,2.5,0,7);c.fill()
+    c.fillStyle=map.seen;c.beginPath();c.arc(x,y,2.5,0,7);c.fill()
   }
   if(n>=order.length&&path.length){
     c.beginPath()
     path.forEach((i:number,j:number)=>j?c.lineTo(...point(i)):c.moveTo(...point(i)))
-    c.lineJoin='round';c.strokeStyle='#fff8dd';c.lineWidth=14;c.stroke()
-    c.strokeStyle='#b52c14';c.lineWidth=7;c.stroke()
+    c.lineJoin='round';c.strokeStyle=map.halo;c.lineWidth=14;c.stroke()
+    c.strokeStyle=map.route;c.lineWidth=7;c.stroke()
   }
   for(const i of [source,goal]){
     const [x,y]=point(i)
     c.save();c.translate(Math.max(27,Math.min(W-27,x)),Math.max(27,Math.min(H-27,y)))
-    c.fillStyle='#133846';c.strokeStyle='#fff6d9';c.lineWidth=4
+    c.fillStyle=panel.navy;c.strokeStyle=panel.cloud;c.lineWidth=4
     c.beginPath();c.arc(0,0,24,0,7);c.fill();c.stroke()
-    c.font='bold 29px Archivo, sans-serif';c.fillStyle='#fff6d9';c.textAlign='center';c.fillText(i===source?'A':'B',0,10);c.restore()
+    c.font='400 32px Federo, serif';c.fillStyle=panel.cloud;c.textAlign='center';c.fillText(i===source?'A':'B',0,10);c.restore()
   }
   if(cursor){
     const [x,y]=point(focus)
-    c.strokeStyle='#891448';c.lineWidth=5;c.strokeRect(x-u/2,y-u/2,u,u)
+    c.strokeStyle=map.aim;c.lineWidth=5;c.strokeRect(x-u/2,y-u/2,u,u)
   }
 }
 function replay(){
@@ -141,3 +142,4 @@ get('terrain').onclick=()=>{seed++;reset()}
 get('reset').onclick=()=>{seed=0;reset();get('brush').querySelector('button')!.click()}
 get('replay').onclick=replay
 reset()
+document.fonts.load('400 32px Federo').then(()=>draw(),()=>{})

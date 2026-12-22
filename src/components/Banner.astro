@@ -1,0 +1,38 @@
+---
+// The sky at the top of a page: the same view as on the homepage's stop, so a link from there keeps
+// the picture and only changes the words. The still comes first; wide screens then get the live scene.
+import Rest from './Rest.astro';
+import { picture } from '../lib/stops';
+interface Props { name: string; at: readonly [number, number]; side?: 'left' | 'right'; scene?: number; moon?: number; low?: boolean; tall?: number }
+const { name, at, side = 'left', scene, moon, low = false, tall } = Astro.props;
+---
+<section class:list={['banner', { low }]} data-side={side}>
+  <div class="sky" data-scene={scene} data-moon={moon}>
+    <picture>
+      <source media="(min-width: 600px)" srcset={picture(name)} type="image/avif" />
+      <img src={picture(`${name}-tall`)} alt="" fetchpriority="high" decoding="async" style={`--x:${at[0]}%;--y:${at[1]}%${tall ? `;--ty:${tall}%` : ''}`} />
+    </picture>
+    <canvas aria-hidden="true"></canvas>
+    <span class="bank"></span>
+  </div>
+  <div class="words"><slot /></div>
+  <slot name="signs" />
+  <Rest />
+</section>
+<script>
+  import { able, hang, pause, stage } from '../scripts/fall';
+  const sky = document.querySelector<HTMLElement>('.banner .sky');
+  // small screens keep the still picture: the live one is a big download for a strip of sky
+  if (sky && matchMedia('(min-width: 800px)').matches && able()) {
+    const { scene, moon } = sky.dataset, button = document.querySelector<HTMLButtonElement>('#rest')!;
+    const bank = sky.querySelector<HTMLElement>('.bank')!, list = document.querySelector<HTMLElement>('.banner .signs'), signs = [...(list?.children ?? [])] as HTMLElement[];
+    const send = stage(sky.querySelector('canvas')!, {
+      ...(moon ? { moon: +moon, s: 3 } : { only: +scene!, s: +scene! }),
+      heard(m) {
+        if (m.type === 'ready') { sky.classList.add('live'); pause(button, send); }
+        else if (m.type === 'fail') { sky.classList.remove('live'); button.hidden = true; if (list) list.hidden = true; }
+        else if (m.type === 'spots' && list) { hang(signs, m, sky.clientWidth, sky.clientHeight, bank.offsetTop + bank.offsetHeight * .2); list.style.opacity = '1'; }
+      },
+    });
+  }
+</script>

@@ -1,65 +1,63 @@
 ---
 import { getCollection, render } from 'astro:content';
-import IslandBanner from '../../components/IslandBanner.astro';
 import Base from '../../layouts/Base.astro';
-import Contact from '../../components/Contact.astro';
+import Banner from '../../components/Banner.astro';
+import Next from '../../components/Next.astro';
+import { STOPS, stopFor } from '../../lib/stops';
 
 export async function getStaticPaths() {
-  const items = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
-  return items.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, next: items[(i + 1) % items.length] } }));
+  return (await getCollection('work')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
-const { entry, next } = Astro.props;
+const { entry } = Astro.props;
 const { Content } = await render(entry);
-const showNext = next.id !== entry.id;
-const paper = entry.data.paper;
-const links = entry.data.links ?? [];
-const og = `/og/work-${entry.id}.jpg`;
+const { data } = entry;
+const stop = stopFor(entry.id), next = STOPS[STOPS.indexOf(stop) + 1];
+const onward = next.id === 'lab' ? '/lab/' : next.id === 'workshop' ? '/about/' : next.href;
+const paper = data.paper;
 ---
-<Base title={`${entry.data.title}, Tomás Erdmannsdörffer`} description={entry.data.description}
-      ogImage={og} page="case">
-  <IslandBanner order={entry.data.order} slug={entry.id} heading={entry.data.title} />
-  <article class="paper case wrap" aria-labelledby="case-title">
-    <!-- v3, M7.1: header (title, year, role, one-sentence result), then the MDX's sections in
-         order (problem, what I did, result, what didn't work), then the paper card and credits -->
-    <header class="case-head">
-      <dl class="meta">
-        <div><dt>Year</dt><dd class="readout">{entry.data.year}</dd></div>
-        <div><dt>Role</dt><dd>{entry.data.role}</dd></div>
+<Base title={`${data.title}, Tomás Erdmannsdörffer`} description={data.description} ogImage={`/og/work-${entry.id}.jpg`} hour={stop.hour} light={stop.light} page="case">
+  <Banner name={stop.id} at={stop.at} side={stop.side} scene={stop.scene}>
+    <h1>{data.title}</h1>
+    <p>{data.opening}</p>
+  </Banner>
+  <article>
+    <div class="row">
+      <dl class="facts small">
+        <div><dt>{data.kind}</dt><dd>{data.year}</dd></div>
+        <div><dt>My part</dt><dd>{data.role}</dd></div>
       </dl>
-      <p class="result">{entry.data.result}</p>
-    </header>
-    <div class="case-body">
-      <Content />
+      <div class="text"><p class="lead">{data.result}</p></div>
     </div>
-    {paper && <section class="paper-card" aria-labelledby="paper-title">
-      <h2 id="paper-title">The paper</h2>
-      <p class="p-title" lang="es">{paper.title}</p>
-      <p class="muted">{paper.kind}. {paper.school}, {paper.year}.{paper.advisor && ` Advisor: ${paper.advisor}.`}</p>
-      {(paper.pdf || paper.doi || paper.code) && (
-        <p class="links">
-          {paper.pdf && <a href={paper.pdf}>Read the PDF</a>}
-          {paper.doi && <a href={`https://doi.org/${paper.doi}`}>DOI {paper.doi}</a>}
-          {paper.code && <a href={paper.code}>See the code</a>}
-        </p>
-      )}
-      {paper.missing && <p class="muted">{paper.missing}</p>}
-      <pre class="bibtex" aria-label="BibTeX"><code>{paper.bibtex}</code></pre>
-      <button type="button" class="text-button copy-bib">Copy BibTeX</button>
-    </section>}
-    {links.length > 0 && <p class="links project-links">{links.map((l) => <a href={l.href}>{l.label}</a>)}</p>}
-    <section class="credits" aria-labelledby="credits-title">
-      <h2 id="credits-title">Credits</h2>
-      <ul>{entry.data.credits.map((c) => <li>{c}</li>)}</ul>
+    <Content />
+    {paper && (
+      <section class="row" aria-labelledby="paper-title">
+        <h2 id="paper-title">The paper</h2>
+        <div class="text">
+          <p lang="es">{paper.title}</p>
+          <p class="small">{paper.kind}. {paper.school}, {paper.year}.{paper.advisor && ` Advisor: ${paper.advisor}.`}</p>
+          {(paper.pdf || paper.doi || paper.code) && (
+            <ul class="links">
+              {paper.pdf && <li><a href={paper.pdf}>Read the PDF</a></li>}
+              {paper.doi && <li><a href={`https://doi.org/${paper.doi}`}>DOI {paper.doi}</a></li>}
+              {paper.code && <li><a href={paper.code}>See the code</a></li>}
+            </ul>
+          )}
+          {paper.missing && <p class="small">{paper.missing}</p>}
+          <pre aria-label="BibTeX"><code>{paper.bibtex}</code></pre>
+          <button type="button" class="text-button copy-bib">Copy BibTeX</button>
+        </div>
+      </section>
+    )}
+    <section class="row" aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <div class="text small">
+        <ul>{data.credits.map((c) => <li>{c}</li>)}</ul>
+        {data.links && <ul class="links">{data.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>}
+      </div>
     </section>
-    <p class="back">
-      {showNext && <a href={`/work/${next.id}/`}>{next.data.title} →</a>}
-      <a href="/work/">All projects</a>
-      <a href="/atlas/?map=1">Map ↗</a>
-    </p>
   </article>
-  <Contact />
+  <Next name={next.id} title={next.name} at={next.at} side={next.side} href={onward} />
 </Base>
-
 <script>
   for (const b of document.querySelectorAll<HTMLButtonElement>('.copy-bib')) {
     b.addEventListener('click', async () => {
@@ -69,30 +67,3 @@ const og = `/og/work-${entry.id}.jpg`;
     });
   }
 </script>
-
-<style>
-  .case { padding-block: clamp(40px, 7vw, 112px); }
-  h1 { font-size: var(--step-6); max-width: 18ch; }
-  .meta { display: flex; flex-wrap: wrap; gap: var(--space-s) var(--space-xl); margin-top: var(--space-l); max-width: 60rem; }
-  .meta dt { color: var(--muted); font-size: var(--step-m1); }
-  .meta dd { margin: 0; }
-  .meta div:last-child { flex: 1 1 24rem; }
-  .result { margin-top: var(--space-l); font-size: var(--step-1); max-width: 48ch; line-height: 1.4; }
-  .case-body { margin-top: clamp(56px, 8vw, 120px); }
-  .paper-card, .credits { margin-top: clamp(56px, 8vw, 120px); max-width: 48rem; }
-  .paper-card h2, .credits h2 {
-    font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
-    font-stretch: 75%; font-weight: var(--heading-wght); line-height: 1.1; font-size: var(--step-3); margin: 0 0 0.5em;
-  }
-  .p-title { font-size: var(--step-1); line-height: 1.35; max-width: 44ch; }
-  .paper-card > * + * { margin-top: var(--space-s); }
-  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
-  /* BibTeX in the site's face with tabular figures, like every readout (DESIGN.md) */
-  .bibtex { margin-top: var(--space-m); padding: var(--space-m); background: var(--mist); font-family: inherit; font-variant-numeric: tabular-nums; font-size: var(--step-m1); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .bibtex code { font: inherit; }
-  .credits ul { padding-left: 1.1em; list-style: disc; }
-  .credits li { margin-bottom: 0.4em; max-width: 66ch; }
-  .credits li::marker { color: var(--muted); }
-  .back { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: clamp(40px, 6vw, 80px); }
-  @media (max-width: 767px) { h1 { font-size: var(--step-4); } }
-</style>

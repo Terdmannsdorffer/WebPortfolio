@@ -1,0 +1,97 @@
+/* Every page. White words over the sky, saffron for whatever can be touched, like the sail. */
+:root {
+  --navy: #14213a;
+  --cloud: #fffdf6;
+  --saffron: #ffb938;
+  --gold: #ffc65a;                               /* the same cloth with wind in it */
+  --amber: #eea52e;                              /* and as an underline on a light page */
+  --day: #2c5a96;
+  --night: #0f2245;
+  --edge: clamp(20px, 5vw, 92px);
+  --shade: 0 0 .8em rgb(9 24 54 / .56), 0 0 2em rgb(9 24 54 / .5), 0 1px 3px rgb(9 24 54 / .58);
+  --halo: drop-shadow(0 1px 5px rgb(9 24 54 / .45));   /* what --shade is for words, for drawn marks */
+  --foot: linear-gradient(transparent, rgb(9 24 54 / .62));   /* the sky deepens behind small links at its edge */
+  --dusk: radial-gradient(closest-side, rgb(9 24 54 / .46), transparent);
+  --puff: cubic-bezier(.2, 1.7, .4, 1);          /* cloth catching the wind */
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 500 clamp(1.1875rem, .95rem + .62vw, 1.625rem)/1.4 Ysabeau, 'Ysabeau Fallback', sans-serif;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2 { font: 400 1em/1 Federo, 'Federo Fallback', serif; letter-spacing: -.012em; text-wrap: balance; }
+h1 { font-size: clamp(2.75rem, 6.15vw, 6rem); }
+h2 { font-size: clamp(2.5rem, 4.7vw, 4.75rem); }
+p, .words > :not(h1, h2, strong) { text-wrap: pretty; }
+@supports not (text-wrap: pretty) { .words > :not(h1, h2, strong) { text-wrap: balance; } }   /* no word left alone on the last line, Firefox included */
+a { color: inherit; }
+img, svg, canvas, video { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+::selection { background: var(--saffron); color: var(--navy); }
+:focus-visible { outline: 3px solid var(--saffron); outline-offset: 4px; border-radius: 3px; }
+
+.skip { position: fixed; z-index: 9; left: var(--edge); top: -6rem; padding: .6em 1em; background: var(--saffron); color: var(--navy); }
+.skip:focus { top: .6rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.top { z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: .7rem var(--edge) 0; color: var(--cloud); pointer-events: none; }
+.top a { pointer-events: auto; display: flex; align-items: center; min-height: 48px; text-decoration: none; text-shadow: var(--shade); }
+.top .mark { gap: .75rem; font: 400 clamp(1.25rem, 1.02rem + .6vw, 1.625rem)/1 Federo, 'Federo Fallback', serif; white-space: nowrap; }
+.mark svg { flex: none; overflow: visible; filter: var(--halo); }
+.glint { fill: none; stroke: var(--saffron); stroke-width: 2; stroke-linecap: round; }
+.glint path { transition: rotate .7s cubic-bezier(.3, 0, .1, 1); transform-origin: 18px 17.5px; }
+.glint path + path { transform-origin: 58px 17.5px; }
+.mark:is(:hover, :focus-visible) .glint path { rotate: 175deg; }
+@media (max-width: 799px) { .mark span { display: none; } }
+.top nav { display: flex; gap: clamp(1.25rem, 2.4vw, 2.75rem); font-size: clamp(1.125rem, 1rem + .25vw, 1.375rem); font-weight: 600; }
+.top nav a:hover, .top nav a:focus-visible, .top nav a[aria-current] { text-decoration: underline var(--saffron) 3px; text-underline-offset: .4em; }
+
+/* the main way on is a small sail: it fills when you reach for it */
+.go { position: relative; display: inline-flex; align-items: center; min-height: 3.1rem; padding: .5em 1.35em .45em; border: 0; background: var(--saffron); color: var(--navy); font-weight: 650; text-decoration: none; text-shadow: none; cursor: pointer; border-radius: 50% 50% .3em .3em / .5em .5em .35em .35em; transition: border-radius .35s var(--puff), translate .35s var(--puff), background-color .2s; }
+.go::after { content: ''; position: absolute; inset: 5px 6px 5px; border: 1.5px dashed rgb(140 72 10 / .62); border-radius: inherit; pointer-events: none; }
+.go:hover, .go:focus-visible { background: var(--gold); border-radius: 50% 50% .3em .3em / 1.05em 1.05em .1em .1em; translate: 0 -3px; }
+.go:active { translate: 0 1px; border-radius: 50% 50% .3em .3em / .25em .25em .35em .35em; }
+
+/* A still picture cut narrower than it was drawn loses part of the shade behind its words: put it back. */
+.words::before { content: none; position: absolute; z-index: -1; inset: -6rem -10rem; background: var(--dusk); pointer-events: none; transition: opacity .9s; }
+@media (min-width: 800px) and (max-aspect-ratio: 3/2), (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .words { isolation: isolate; }
+  .words::before { content: ''; }
+  :is(.live ~ .words, .live .words)::before { opacity: 0; }
+}
+
+.links { display: flex; flex-wrap: wrap; gap: .1em 1.4em; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline var(--saffron) 2px; text-underline-offset: .3em; transition: text-decoration-color .2s; }
+.links a:hover { text-decoration-color: currentColor; }
+
+.signs { opacity: 0; display: block; margin: 0; font-size: clamp(1.17rem, 1rem + .25vw, 1.3rem); font-weight: 700; }
+.signs li { position: fixed; z-index: 1; left: 0; top: 0; }
+.signs a { display: flex; align-items: flex-end; justify-content: center; height: 100%; white-space: nowrap; text-decoration: none; line-height: 1.1; text-shadow: 0 0 2px rgb(48 14 34 / .9), 0 0 .4em rgb(48 14 34 / .95), 0 0 .8em rgb(48 14 34 / .95), 0 0 1.3em rgb(48 14 34 / .9), 0 0 2em rgb(48 14 34 / .7); }
+.signs .over a { align-items: flex-start; }
+.signs .over span { translate: 0 -100%; }
+.signs span { padding: .2em .1em; text-decoration: underline var(--saffron) 2px; text-underline-offset: .3em; }
+.signs a:hover span { text-decoration-color: currentColor; }
+
+.rest { z-index: 3; right: calc(var(--edge) - 12px); bottom: .8rem; width: 48px; height: 48px; padding: 12px; border: 0; background: none; color: var(--cloud); cursor: pointer; filter: var(--halo); opacity: .85; }
+.rest:hover { opacity: 1; color: var(--saffron); }
+.rest[aria-pressed=true] .bars, .rest[aria-pressed=false] .play { display: none; }
+
+/* from page to page the sky stays, the cloud bank rises over it and the words change */
+@view-transition { navigation: auto; }
+.top { view-transition-name: top; }
+::view-transition-group(sky), ::view-transition-group(words) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
+::view-transition-old(sky), ::view-transition-new(sky) { height: 100%; object-fit: cover; }
+::view-transition-new(bank):only-child { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+::view-transition-old(bank):only-child, ::view-transition-old(under):only-child { animation: part .4s ease-in both; }
+::view-transition-old(under):only-child { --away: -100%; }
+@keyframes rise { from { translate: 0 100%; } }
+@keyframes part { to { translate: 0 var(--away, 100%); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

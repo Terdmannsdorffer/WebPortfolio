@@ -1,8 +1,9 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { center, negative, positive } from '../../lib/panel';
 
 // The heatmap and this mesh consume exactly the same row-major u(t,x) grid.
-export const negative = '#21b8bf', center = '#faf0ce', positive = '#ea653e';
+export { negative, center, positive };
 export function solutionViewer(nx: number, nt: number) {
   const canvas = document.querySelector<HTMLCanvasElement>('#model-surface')!;
   const panel = document.querySelector<HTMLElement>('.solution')!;
@@ -47,10 +48,10 @@ export function solutionViewer(nx: number, nt: number) {
     if(y<nt-1 && (x%4===0 || x===nx-1))edges.push(i,i+nx);
   }
   lines.setIndex(edges);
-  const mesh = new T.LineSegments(lines,new T.LineBasicMaterial({color:0x0a3544,transparent:true,opacity:.55}));
+  const mesh = new T.LineSegments(lines,new T.LineBasicMaterial({color:0x14213a,transparent:true,opacity:.5}));
   mesh.frustumCulled=false;
   scene.add(mesh);
-  const grid=new T.GridHelper(7,14,0x6f9696,0x446575);
+  const grid=new T.GridHelper(7,14,0x6b80a8,0x3a4d74);
   grid.scale.z=.60;
   grid.position.y=-1.42;
   scene.add(grid);
@@ -58,7 +59,7 @@ export function solutionViewer(nx: number, nt: number) {
     const x=2*i/(nx-1)-1;
     return new T.Vector3(x*3.5,-1.34*Math.sin(Math.PI*x),-2.16);
   }));
-  const target=new T.Line(start,new T.LineDashedMaterial({color:0xffcd5e,dashSize:.13,gapSize:.065}));
+  const target=new T.Line(start,new T.LineDashedMaterial({color:0xffb938,dashSize:.13,gapSize:.065}));
   target.computeLineDistances();
   scene.add(target);
   const cold=new T.Color(negative), neutral=new T.Color(center), warm=new T.Color(positive), c=new T.Color();

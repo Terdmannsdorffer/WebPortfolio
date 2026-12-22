@@ -1,0 +1,52 @@
+---
+// Measured congestion on one CircuitNet-N28 test design (zero-riscy), 48 x 48 cells, 0 to 1,
+// read back from the study's own figure (tools/data/routegraph_congestion.csv).
+import raw from '../../tools/data/routegraph_congestion.csv?raw';
+interface Props { id?: string }
+const { id = 'hotspots' } = Astro.props;
+const cells = raw.trim().split(/\r?\n/).filter((l) => !l.startsWith('#')).flatMap((l) => l.split(',').map((v) => Math.round(Number(v) * 100)));
+---
+<figure class="hotspots" data-cells={cells.join(' ')} aria-labelledby={`${id}-cap`}>
+  <canvas role="img" aria-label="Map of measured routing congestion on one chip design. The crowded cells gather in a few patches."></canvas>
+  <label for={`${id}-min`}>Call it a hotspot from <output></output></label>
+  <input type="range" id={`${id}-min`} min="10" max="97" value="58" />
+  <p class="count" aria-live="polite"></p>
+  <figcaption id={`${id}-cap`}>Measured congestion on the zero-riscy test design, 0 to 1, in a 48 × 48 map read back from the study’s figure. It shows where wires crowd. It doesn’t recompute the benchmark.</figcaption>
+</figure>
+<script>
+  import { sharp, tone } from '../scripts/canvas';
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-cells]')) {
+    const v = fig.dataset.cells!.split(' ').map(Number), n = Math.sqrt(v.length);
+    const canvas = fig.querySelector('canvas')!, input = fig.querySelector('input')!, shown = fig.querySelector('output')!, count = fig.querySelector('.count')!;
+    let over = -1;
+    const paint = sharp(canvas, (c, w, h) => {
+      const s = w / n, gap = Math.max(0.75, s * 0.09), min = +input.value;
+      c.clearRect(0, 0, w, h);
+      const lit = tone(fig, '--lit'), unlit = tone(fig, '--unlit'), hot = tone(fig, '--hot');
+      v.forEach((q, i) => {
+        const x = (i % n) * s, y = Math.floor(i / n) * s, on = q >= min;
+        c.globalAlpha = 0.55; c.fillStyle = unlit; c.fillRect(x, y, s - gap, s - gap);
+        c.globalAlpha = on ? 1 : q / 100 * 0.9; c.fillStyle = on ? hot : lit; c.fillRect(x, y, s - gap, s - gap);
+      });
+      c.globalAlpha = 1;
+      if (over >= 0) { c.strokeStyle = tone(fig, '--ink'); c.lineWidth = 2; c.strokeRect((over % n) * s - 1, Math.floor(over / n) * s - 1, s + 1, s + 1); }
+    });
+    const update = () => {
+      const min = +input.value, hot = v.filter((q) => q >= min).length;
+      shown.value = (min / 100).toFixed(2);
+      count.textContent = over >= 0 ? `This cell measures ${(v[over] / 100).toFixed(2)}.` : `${hot} of 2,304 cells, ${(hot / 23.04).toFixed(1)}% of the chip.`;
+      paint();
+    };
+    input.addEventListener('input', () => { over = -1; update(); });
+    canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * n), j = Math.floor((e.clientY - r.top) / r.height * n); over = i >= 0 && j >= 0 && i < n && j < n ? j * n + i : -1; update(); });
+    canvas.addEventListener('pointerleave', () => { over = -1; update(); });
+    update();
+  }
+</script>
+<style>
+  .hotspots { --hot: #e0701c; max-width: 34rem; }
+  canvas { width: 100%; aspect-ratio: 1; }
+  label { display: block; margin-top: 1.1em; font-weight: 600; }
+  output { font-variant-numeric: tabular-nums lining-nums; }
+  figcaption { margin-top: .5em; }
+</style>

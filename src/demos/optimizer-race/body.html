@@ -1,6 +1,6 @@
 <div class="shell">
 
-<section class="instrument plate" aria-label="The race">
+<section class="instrument" aria-label="The race">
   <div class="controls" role="group" aria-label="Loss surface and learning rate">
     <button class="btn fn on" data-fn="bumps" aria-pressed="true">Bumpy bowl</button>
     <button class="btn fn" data-fn="ravine" aria-pressed="false">Ravine</button>
@@ -13,9 +13,10 @@
   <div class="legend" id="legend"></div>
 </section>
 
-<section class="reading">
-  <div class="col">
-    <h2>What you're seeing</h2>
+<section class="row">
+  <h2>What you’re seeing</h2>
+  <div class="text">
+    
     <p>
       The surface is a loss function of two parameters, a toy stand-in for the landscapes of millions of
       dimensions that real networks train on. Each dot runs its update rule on the <b>analytic gradient</b>,
@@ -28,18 +29,23 @@
       <b>RMSProp</b> divides by a running RMS of the gradient, equalising step sizes across dimensions
       (sparse dots). <b>Adam</b> combines both, with bias correction (dash and dot).
     </p>
+  
   </div>
-  <div class="col">
-    <h2>Why it matters to me</h2>
+</section>
+<section class="row">
+  <h2>Why it matters to me</h2>
+  <div class="text">
+    
     <p>
       Training <b>physics-informed neural networks</b> is an optimisation nightmare: the PDE residual and
-      the data terms can sit <b>seven orders of magnitude apart</b> (I've measured it), producing exactly
+      the data terms can sit <b>seven orders of magnitude apart</b> (I’ve measured it), producing exactly
       these ravines and saddles.
     </p>
     <p>
-      Picking and tuning the optimizer isn't a detail there; it's the difference between a heart model
-      that converges and one that doesn't. This toy is how I explain that problem in one picture.
+      Picking and tuning the optimizer isn’t a detail there; it’s the difference between a heart model
+      that converges and one that doesn’t. This toy is how I explain that problem in one picture.
     </p>
+  
   </div>
 </section>
 

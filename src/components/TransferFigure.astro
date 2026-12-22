@@ -6,8 +6,7 @@ const { id } = Astro.props;
   <div class="parts" aria-hidden="true">{Array.from({length:24},(_,i) => <i class:list={[{sent:i<17}]} />)}</div>
   <label for={id}>Parts received before the drop</label>
   <input type="range" id={id} min="0" max="23" value="17" />
-  <output for={id}>17 saved · 7 left to send</output>
-  <small>Illustrative transfer</small>
+  <output for={id}>17 saved, 7 left to send</output>
 </figure>
 <script>
   for (const fig of document.querySelectorAll('[data-transfer]')) {
@@ -15,18 +14,18 @@ const { id } = Astro.props;
     const update = () => {
       const count = Number(input.value);
       fig.querySelectorAll('i').forEach((el, i) => el.classList.toggle('sent', i < count));
-      fig.querySelector('output')!.value = count + ' saved · ' + (24 - count) + ' left to send';
+      fig.querySelector('output')!.value = count + ' saved, ' + (24 - count) + ' left to send';
     };
     input.addEventListener('input', update);
     update();
   }
 </script>
 <style>
-  .transfer{padding:clamp(18px,3vw,42px);background:#14394a;color:#fff7e6}
-  .transfer figcaption,.transfer output{display:block;font-size:1.27em}
-  .parts{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:1.8em 0}
-  i{aspect-ratio:1/1.7;border:1px solid #a5bab8}
-  .sent{background:#eda754;border-color:#eda754}
-  input{display:block;width:100%;min-height:38px;accent-color:#e79740}
-  small{display:block;margin-top:1em}
+  .transfer { max-width: 40rem; }
+  .transfer figcaption { margin: 0; font-weight: 700; font-size: 1em; }
+  .parts { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin: 1.1em 0 1.3em; }
+  i { aspect-ratio: 1; background: var(--unlit); border-radius: 50% 50% .2em .2em / .28em .28em .2em .2em; transition: background-color .15s; }
+  .sent { background: var(--lit); }
+  label { display: block; }
+  output { display: block; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
 </style>

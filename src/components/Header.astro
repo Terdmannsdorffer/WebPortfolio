@@ -1,17 +1,27 @@
 ---
+// My round glasses and three links, over the sky. My name stands beside them, except where it is the title.
+interface Props { home?: boolean }
+const { home = false } = Astro.props;
 const path = Astro.url.pathname;
-const links = [
-  ['/atlas/?map=1','Map'], ['/work/','Projects'], ['/lab/','Lab'], ['/about/','About']
-];
+const titled = home || path === '/about/';
+const links = [['/work/', 'Work'], ['/lab/', 'Lab'], ['/about/', 'About']];
 ---
-<header id="top" class="atlas-nav">
-  <a href="/" aria-label="Tomás Erdmannsdörffer, archipelago" class="atlas-brand">
-    <svg viewBox="0 0 60 40" width="48" height="32" fill="currentColor" aria-hidden="true"><path d="M0 0h60v8H20v32h-9V8H0zM28 16h29v8H28zM28 32h32v8H28z"/></svg>
+<header class="top" id={home ? undefined : 'top'}>
+  <a class="mark" href={home ? '#top' : '/'} aria-label={`Tomás Erdmannsdörffer, ${home ? 'back to the top' : 'home'}`}>
+    <svg viewBox="0 0 76 32" width="62" height="26" aria-hidden="true">
+      <g fill="currentColor">
+        <circle cx="18" cy="17.5" r="11.6" opacity=".16" /><circle cx="58" cy="17.5" r="11.6" opacity=".16" />
+        <path d="M4 17a14 14 0 1 1 28 0a14 14 0 1 1-28 0ZM6.4 17.5a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0-23.2 0ZM44 17a14 14 0 1 1 28 0a14 14 0 1 1-28 0ZM46.4 17.5a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0-23.2 0Z" />
+        <path d="M30.6 12.9C32.5 8.7 35 7.4 38 7.4S43.5 8.7 45.4 12.9L44 15.6C42.6 11.7 40.5 10.3 38 10.3S33.4 11.7 32 15.6Z" />
+        <path d="M5.9 9.9C4 9.5 2.7 8.9 1.3 8.2Q.2 7.7.2 8.9V10.7Q.2 11.6 1 12C2.1 12.6 3.2 13 4.5 13.3ZM70.1 9.9C72 9.5 73.3 8.9 74.7 8.2Q75.8 7.7 75.8 8.9V10.7Q75.8 11.6 75 12C73.9 12.6 72.8 13 71.5 13.3Z" />
+      </g>
+      <g class="glint"><path d="M10.7 18.5A7.6 7.6 0 0 1 14.9 11.2" /><path d="M50.7 18.5A7.6 7.6 0 0 1 54.9 11.2" /></g>
+    </svg>
+    {!titled && <span>Tomás Erdmannsdörffer</span>}
   </a>
-  <nav aria-label="Portfolio">
-    {links.map(([url,label]) => <a href={url} aria-current={path.startsWith(url) ? 'page' : undefined}>{label}</a>)}
-    <a class="network" href="https://www.linkedin.com/in/tomas-erdmannsdorffer/" aria-label="LinkedIn" rel="me"><span>LinkedIn ↗</span><b aria-hidden="true">in</b></a>
-    <a href="/cv.pdf">CV<span> ↗</span></a>
+  <nav aria-label="Main">
+    {links.map(([href, label]) => <a href={href} aria-current={path === href ? 'page' : path.startsWith(href) ? 'true' : undefined}>{label}</a>)}
   </nav>
-  <a class="atlas-name" href="/">Tomás Erdmannsdörffer</a>
 </header>
+{/* a picture that cannot load leaves plain sky, not a broken icon */}
+<script is:inline>addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);</script>

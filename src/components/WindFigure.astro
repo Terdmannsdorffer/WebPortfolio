@@ -1,0 +1,54 @@
+---
+// A first lesson in fitting: 18 noisy readings of an invented wind, and a polynomial of any degree through them.
+interface Props { id?: string }
+const { id = 'wind' } = Astro.props;
+---
+<figure class="wind" data-wind aria-labelledby={`${id}-cap`}>
+  <canvas role="img" aria-label="Wind speed readings with a fitted curve through them and the true wind behind."></canvas>
+  <label for={`${id}-degree`}>Let the model bend <output></output></label>
+  <input type="range" id={`${id}-degree`} min="1" max="15" value="5" />
+  <p class="count" aria-live="polite"></p>
+  <figcaption id={`${id}-cap`}>The wind is made up. The dots are 18 noisy readings, the solid line is a least-squares fit and the dashed one is the true wind. Let it bend too much and watch what happens between the readings.</figcaption>
+</figure>
+<script>
+  import { sharp, tone } from '../scripts/canvas';
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-wind]')) {
+    const canvas = fig.querySelector('canvas')!, input = fig.querySelector('input')!, shown = fig.querySelector('output')!, count = fig.querySelector('.count')!;
+    const wind = (x: number) => 5 + 1.9 * Math.sin(4.7 * x) + 0.86 * Math.cos(7 * x);
+    const read = Array.from({ length: 18 }, (_, i): [number, number] => { const x = i * 2 / 17 - 1; return [x, wind(x) + 0.43 * Math.sin(i * 19.93) * Math.cos(i * 2.3) + 0.19 * Math.cos(4.3 * i)]; });
+    const line = Array.from({ length: 501 }, (_, i) => i / 250 - 1), all = read.map(([x]) => x).concat(line);
+    // orthogonal polynomials on the readings, so a high degree stays accurate
+    const fit = (degree: number) => {
+      const q: number[][] = [], k: number[] = [];
+      for (let j = 0; j <= degree; j++) {
+        const b = all.map((x) => Math.cos(j * Math.acos(x)));
+        for (const o of q) { const w = read.reduce((s, _, i) => s + b[i] * o[i], 0); for (let i = 0; i < b.length; i++) b[i] -= w * o[i]; }
+        const n = Math.hypot(...b.slice(0, 18)); q.push(b.map((y) => y / n)); k.push(read.reduce((s, p, i) => s + p[1] * q[j][i], 0));
+      }
+      return all.map((_, i) => k.reduce((s, w, j) => s + w * q[j][i], 0));
+    };
+    let curve = fit(+input.value);
+    const paint = sharp(canvas, (c, w, h) => {
+      const X = (x: number) => 12 + (x + 1) / 2 * (w - 24), Y = (y: number) => h - 14 - y / 10 * (h - 28), ink = tone(fig, '--ink'), lit = tone(fig, '--lit');
+      c.clearRect(0, 0, w, h); c.lineJoin = c.lineCap = 'round';
+      const path = (y: (i: number) => number) => { c.beginPath(); line.forEach((x, i) => c.lineTo(X(x), Y(y(i)))); c.stroke(); };
+      c.strokeStyle = ink; c.globalAlpha = 0.65; c.lineWidth = 2; c.setLineDash([7, 7]); path((i) => wind(line[i]));
+      c.globalAlpha = 1; c.setLineDash([]); c.strokeStyle = lit; c.lineWidth = 3.5; path((i) => curve[i + 18]);
+      for (const [x, y] of read) { c.beginPath(); c.arc(X(x), Y(y), 7.5, 0, 7); c.fillStyle = tone(fig, '--ground'); c.fill(); c.beginPath(); c.arc(X(x), Y(y), 5.5, 0, 7); c.fillStyle = ink; c.fill(); }
+    });
+    const update = () => {
+      const degree = +input.value; curve = fit(degree); shown.value = degree === 1 ? 'not at all' : `${degree - 1} ${degree === 2 ? 'time' : 'times'}`;
+      const rms = (d: number[]) => Math.sqrt(d.reduce((s, e) => s + e * e, 0) / d.length).toFixed(2);
+      count.textContent = `Off by ${rms(read.map((p, i) => curve[i] - p[1]))} m/s at the readings and ${rms(line.map((x, i) => curve[i + 18] - wind(x)))} m/s along the whole line.`;
+      paint();
+    };
+    input.addEventListener('input', update); update();
+  }
+</script>
+<style>
+  canvas { width: 100%; aspect-ratio: 21 / 9; }
+  label { display: block; margin-top: .8em; font-weight: 600; }
+  input { max-width: 30rem; }
+  figcaption { margin-top: .5em; }
+  @media (max-width: 600px) { canvas { aspect-ratio: 4 / 3; } }
+</style>

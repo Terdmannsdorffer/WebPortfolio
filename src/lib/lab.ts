@@ -1,5 +1,4 @@
-// The demos, for the home page's chapters and the Lab (v3, M4.1). One line each, the same
-// words in both places.
+// The seven experiments: their names, their addresses and the words around them.
 import posters from '../data/posters.json';
 import demoPosters from '../data/demo-posters.json';
 
@@ -8,7 +7,8 @@ export interface LabDemo {
   slug: string;          // /lab/<slug>/
   title: string;
   cta: string;
-  text: string;
+  text: string;          // one line for the lists
+  intro: string;         // what to do first, at the top of its page
   poster: { src: string; width: number; height: number };
 }
 
@@ -18,25 +18,32 @@ const pick = (p: { src: string; width: number; height: number }) => ({ src: p.sr
 
 export const LAB: LabDemo[] = [
   { id: 'pinn', slug: 'pinn-playground', title: 'PINN Playground', cta: 'Open PINN Playground',
-    text: "A small network learns Burgers' equation with no data at all: its loss is the equation itself, checked at every point.",
+    text: 'Train a small network to predict a wave. It never sees the answer, only the equation the wave has to obey.',
+    intro: 'Train a small network to predict a wave. Give it the equation, the starting wave and the boundaries. Watch what it gets right in between.',
     poster: pick(P['pinn-desktop']) },
   { id: 'rag', slug: 'ask-the-papers', title: 'Ask the papers', cta: 'Open Ask the papers',
-    text: 'Ask anything about the 23 passages I keep from scientific-ML papers: BM25 finds the right ones in the page, and a model you choose can answer from them.',
+    text: 'Search 23 passages from 21 papers and see which lines scored highest. You can connect a language model to answer from them, but you don’t have to.',
+    intro: 'Search 23 passages from 21 papers. Read the lines that scored highest and check how much of the answer they actually support.',
     poster: pick(D.rag) },
-  { id: 'fno', slug: 'operator-vs-solver', title: 'Operator vs. Solver', cta: 'Open Operator vs. Solver',
-    text: 'One Burgers problem, two methods: a finite-difference solver steps through time while an operator jumps straight to the answer (an exact Cole-Hopf operator, standing in for a trained FNO), and your machine times both.',
+  { id: 'fno', slug: 'operator-vs-solver', title: 'Operator vs. solver', cta: 'Open Operator vs. solver',
+    text: 'Race a solver that steps through time against a formula that jumps straight to the answer. Your computer keeps the time.',
+    intro: 'Race a finite-difference solver against a direct Cole–Hopf calculation. Both solve the same Burgers problem. Your browser keeps time.',
     poster: pick(D.fno) },
   { id: 'fluid', slug: 'fluid-playground', title: 'Fluid Playground', cta: 'Open Fluid Playground',
-    text: "Jos Stam's stable fluids in plain JavaScript; drag across the plate to stir it.",
+    text: 'Drag through the ink to stir it. Two short strokes in opposite directions make the best curls.',
+    intro: 'Drag through the ink. Try two short strokes in opposite directions, then switch off vorticity confinement and watch the smaller curls disappear.',
     poster: pick(D.fluid) },
   { id: 'optim', slug: 'optimizer-race', title: 'Optimizer Race', cta: 'Open Optimizer Race',
-    text: 'SGD, momentum, RMSProp and Adam start from one point on the same bumpy loss surface; momentum is the one that rolls out of the first dip.',
+    text: 'Drop four optimizers on the same bumpy hill and see which one rolls out of the first valley.',
+    intro: 'Pick a starting point on the hill. Four optimizers set off together. Can momentum carry one of them out of the first valley?',
     poster: pick(D.optim) },
   { id: 'ridge', slug: 'ridge-route', title: 'Ridge Route', cta: 'Open Ridge Route',
-    text: 'Block a mountain pass and compare how much ground A* and Dijkstra cover to find the cheapest crossing.',
+    text: 'Close a mountain pass and compare how much ground two searches cover to find the cheapest way across.',
+    intro: 'Draw a barrier across the pass. Can a search that knows the direction of the goal find a cheap route with less work?',
     poster: {src:'/media/loops/ridge.avif', width:1134, height:546} },
   { id: 'signal', slug: 'signal-flight', title: 'Signal Flight', cta: 'Open Signal Flight',
-    text: 'Cut the radar in the middle of a turn. See where a Kalman filter thinks the glider went.',
+    text: 'Cut the radar in the middle of a turn and see where the filter thinks the glider went.',
+    intro: 'A glider disappears from radar. How long can you trust its last known velocity? Cut the signal and watch the uncertainty grow.',
     poster: {src:'/media/loops/signal.avif', width:1134, height:546} },
 ];
 

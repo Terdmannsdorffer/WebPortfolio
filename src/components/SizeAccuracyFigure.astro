@@ -1,0 +1,76 @@
+---
+// Every compressed model in the thesis: its size against its agreement with the measured flow
+// (tools/data/carbopol_compression.csv, chapter 4, table comparativo_modelos). Sizes are shares of the
+// original: the table prints megabytes, but the network’s 98,560 weights of 4 bytes make 385 kilobytes.
+import raw from '../../tools/data/carbopol_compression.csv?raw';
+interface Props { id?: string }
+const { id = 'size-accuracy' } = Astro.props;
+const [head, ...lines] = raw.trim().split(/\r?\n/).filter((l) => !l.startsWith('#')).map((l) => l.split(','));
+const plain = (m: string) => m === 'Original' ? 'Original' : m.startsWith('Pruned') ? `${{ Magnitude: 'Smallest weights', Random: 'Random weights', Structured: 'Whole neurons' }[m.split('_')[1]]} pruned, ${+m.split('_')[2] * 100}%`
+  : m.startsWith('Quantized') ? `Quantized to ${parseInt(m.split('_')[1])} bits` : `Distilled to two layers of ${m.includes('25') ? 64 : 32}`;
+const rows = lines.map((l) => Object.fromEntries(l.map((v, i) => [head[i], v]))), whole = +rows[0].size_mb;
+const models = rows.map((m) => ({ name: plain(m.model), family: m.family, size: +m.size_mb / whole * 100, direction: +m.directional, overall: +m.global }));
+const W = 400, H = 354, L = 45, B = 64, T = 40, R = 14;
+const X = (share: number) => L + Math.log(share / 2.4) / Math.log(126 / 2.4) * (W - L - R), Y = (p: number) => H - B - p / 100 * (H - B - T);
+const mark: Record<string, string> = { original: 'M-6.5 0a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0', pruned: 'M-5.4-5.4h10.8v10.8h-10.8z', quantized: 'M0-7L7 5.6H-7z', distilled: 'M0-8L7 0 0 8-7 0z' };
+const families = [['original', 'Original'], ['pruned', 'Pruned'], ['quantized', 'Quantized'], ['distilled', 'Distilled']];
+const panels = [['direction', 'Points the right way'], ['overall', 'Agrees overall']] as const;
+---
+<figure class="sizes" aria-labelledby={`${id}-cap`}>
+  <ul class="key small" aria-hidden="true">{families.map(([f, n]) => <li class={f}><svg viewBox="-9 -9 18 18" width="18" height="18"><path d={mark[f]} /></svg>{n}</li>)}</ul>
+  <div class="panels">
+    {panels.map(([key, name]) => (
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${name}, in percent, against model size`}>
+        <text x="0" y="16" class="name">{name}</text>
+        {[0, 50, 100].map((p) => <><path class="grid" d={`M${L} ${Y(p)}H${W - R}`} /><text x={L - 7} y={Y(p) + 5} text-anchor="end">{p}{p === 100 && '%'}</text></>)}
+        {[3, 10, 30, 100].map((share) => <text x={X(share)} y={H - B + 22} text-anchor="middle">{share}%</text>)}
+        <text x={(L + W - R) / 2} y={H - 14} text-anchor="middle">of the original size</text>
+        {models.map((m) => (
+          <g class={m.family} transform={`translate(${X(m.size).toFixed(1)} ${Y(m[key]).toFixed(1)})`} tabindex="0" role="img" data-tip={`${m.name}: ${m.size.toFixed(0)}% of the size, ${m[key].toFixed(1)}% agreement`} aria-label={`${m.name}: ${m.size.toFixed(0)} percent of the size, ${m[key].toFixed(1)} percent agreement`}>
+            <circle r="14" fill="transparent" /><path d={mark[m.family]} />
+          </g>
+        ))}
+      </svg>
+    ))}
+  </div>
+  <p class="tip small" aria-hidden="true">Pick a mark to see which model it is.</p>
+  <figcaption id={`${id}-cap`}>Every model in the thesis, by size and by agreement with the measured flow. Most still point the right way when they shrink. Overall agreement is where they fall apart.</figcaption>
+  <details class="small">
+    <summary>All 15 as a table</summary>
+    <table><thead><tr><th scope="col">Model</th><th scope="col">Size left</th><th scope="col">Direction</th><th scope="col">Overall</th></tr></thead>
+      <tbody>{models.map((m) => <tr><th scope="row">{m.name}</th><td>{m.size.toFixed(1)}%</td><td>{m.direction.toFixed(1)}%</td><td>{m.overall.toFixed(1)}%</td></tr>)}</tbody></table>
+  </details>
+</figure>
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('.sizes')) {
+    const tip = fig.querySelector<HTMLElement>('.tip')!, first = tip.textContent;
+    for (const g of fig.querySelectorAll<SVGGElement>('[data-tip]')) {
+      const on = () => { tip.textContent = g.dataset.tip!; }, off = () => { tip.textContent = first; };
+      g.addEventListener('pointerenter', on); g.addEventListener('focus', on); g.addEventListener('pointerleave', off); g.addEventListener('blur', off);
+    }
+  }
+</script>
+<style>
+  .sizes { --pruned: #d0661a; --quantized: #8a3a8f; --distilled: #1c5fb4; }
+  .key { display: flex; flex-wrap: wrap; gap: .2em 1.5em; }
+  .key li { display: flex; align-items: center; gap: .45em; }
+  .key svg { overflow: visible; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; margin-top: 1rem; }
+  .panels svg { width: 100%; height: auto; overflow: visible; }
+  text { font: 450 16px Ysabeau, 'Ysabeau Fallback', sans-serif; font-variant-numeric: lining-nums tabular-nums; fill: var(--ink); }
+  .name { font-weight: 700; font-size: 17px; }
+  .grid { stroke: var(--line); stroke-width: 1; opacity: .55; }
+  path { fill: var(--ink); }
+  .original path { fill: var(--ink); } .pruned path { fill: var(--pruned); } .quantized path { fill: var(--quantized); } .distilled path { fill: var(--distilled); }
+  g path { stroke: var(--ground); stroke-width: 2; paint-order: stroke; transition: scale .15s; }
+  g:is(:hover, :focus-visible) path { scale: 1.35; }
+  g { outline-offset: 0; cursor: default; }
+  .tip { min-height: 1.45em; margin-top: .4em; font-weight: 600; }
+  figcaption { margin-top: .4em; }
+  details { margin-top: .9em; }
+  summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline var(--saffron) 2px; text-underline-offset: .22em; }
+  table { width: 100%; max-width: 40rem; border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+  th, td { padding: .32em 0; text-align: right; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-weight: inherit; }
+  th:first-child { text-align: left; } thead th { font-weight: 700; }
+  @media (max-width: 640px) { .panels { grid-template-columns: 1fr; } }
+</style>

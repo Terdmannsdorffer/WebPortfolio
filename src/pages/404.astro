@@ -1,19 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
+import Banner from '../components/Banner.astro';
+import { LEDGE } from '../lib/stops';
 ---
-<Base title="Page not found, Tomás Erdmannsdörffer" description="Find a project or return to the archipelago." path="/404.html" page="404">
-  <section class="sky-banner missing" aria-labelledby="missing-title">
-    <canvas class="sky-view" data-window="0" aria-hidden="true"></canvas>
-    <div class="sky-copy">
-      <p class="sky-index">404 <span>Page not found</span></p>
-      <h1 id="missing-title">Off the map</h1>
-      <p>There’s no island at this address. <a href="/">Return to the observatory</a> or <a href="/work/">browse the projects</a>.</p>
-    </div>
-    <button type="button" class="sky-motion" aria-label="Pause island" hidden>Ⅱ</button>
-  </section>
+<Base title="Page not found, Tomás Erdmannsdörffer" description="Nothing floats at this address." path="/404.html" light={LEDGE.light} page="404">
+  <Banner name="ledge" at={LEDGE.at} scene={0}>
+    <h1>Off the map</h1>
+    <p>There’s no island at this address.</p>
+    <p class="ways"><a class="go" href="/">Back to the ledge</a> <a class="also" href="/work/">See my work</a></p>
+  </Banner>
 </Base>
-<script is:inline defer src="/atlas/islas.js"></script>
 <style>
-  .missing{min-height:calc(100svh - clamp(70px,6vw,100px))}
-  .missing a{text-decoration:underline}
+  :global([data-page='404'] .banner) { min-height: 100svh; }
+  :global([data-page='404'] .bank) { display: none; }
+  :global([data-page='404'] .rest) { bottom: .8rem; }
+  :global([data-page='404'] .banner .words) { align-self: start; margin-top: 15svh; }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1.5em; }
+  .also { text-decoration: underline var(--saffron) 2px; text-underline-offset: .3em; }
+  @media (max-width: 799px) {
+    :global([data-page='404'] .banner) { color: var(--cloud); }
+    :global([data-page='404'] .banner .sky) { position: absolute; height: 100%; }
+    :global([data-page='404'] .banner .words) { margin-top: 0; padding-top: 6.5rem; text-shadow: var(--shade); }
+    :global([data-page='404'] .banner img) { object-position: 34% 0; }
+  }
 </style>

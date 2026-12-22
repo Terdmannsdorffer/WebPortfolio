@@ -1,6 +1,6 @@
 <div class="shell">
 
-<section class="instrument plate" aria-label="The fluid">
+<section class="instrument" aria-label="The fluid">
   <div class="controls" role="group" aria-label="Simulation">
     <button class="btn" id="btnPause">Pause</button>
     <button class="btn" id="btnClear">Clear</button>
@@ -10,20 +10,25 @@
   <p class="foot"><span>Semi-Lagrangian advection, Gauss-Seidel pressure projection (20 iterations), vorticity confinement.</span> <span id="fps">Measuring frames per second</span></p>
 </section>
 
-<section class="reading">
-  <div class="col">
-    <h2>How it works</h2>
+<section class="row">
+  <h2>How it works</h2>
+  <div class="text">
+    
     <p>Each frame solves the incompressible Navier-Stokes equations on a 120 × 120 grid, in four steps:</p>
     <ul>
       <li><b>Add forces.</b> Your pointer injects momentum and ink.</li>
       <li><b>Vorticity confinement.</b> It measures the curl and pushes energy back into the swirls that numerical diffusion would smear out.</li>
-      <li><b>Advect.</b> A semi-Lagrangian backtrace, unconditionally stable: the "stable" in Stable Fluids.</li>
+      <li><b>Advect.</b> A semi-Lagrangian backtrace, unconditionally stable: the “stable” in Stable Fluids.</li>
       <li><b>Project.</b> A pressure Poisson equation, solved with Gauss-Seidel, makes the field divergence-free:</li>
     </ul>
     <math display="block"><mo>∇</mo><mo>·</mo><mi mathvariant="bold">u</mi><mo>=</mo><mn>0</mn></math>
+  
   </div>
-  <div class="col">
-    <h2>Why I built it</h2>
+</section>
+<section class="row">
+  <h2>Why I built it</h2>
+  <div class="text">
+    
     <p>
       My undergraduate thesis trained and <b>compressed PINN surrogates for a non-Newtonian fluid
       (Carbopol)</b>, so classical CFD solvers and their costs are close to home.
@@ -31,8 +36,9 @@
     <p>
       This is the other end of the spectrum: a coarse but <b>fully interactive solver at 60&nbsp;fps</b>,
       the trade between resolution and speed that makes learned surrogates (PINNs, neural operators) so
-      attractive for the expensive cases. The <a href="/lab/operator-vs-solver/">Operator vs. Solver demo</a> tells that story.
+      attractive for the expensive cases. <a href="/lab/operator-vs-solver/">Operator vs. solver</a> tells that story.
     </p>
+  
   </div>
 </section>
 

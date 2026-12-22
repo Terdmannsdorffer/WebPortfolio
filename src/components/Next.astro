@@ -1,0 +1,31 @@
+---
+// How a page ends: the fall goes on to the next stop, and the ways to reach me are always there.
+import { picture } from '../lib/stops';
+interface Props { name: string; title: string; href: string; at: readonly [number, number]; label?: string; side?: 'left' | 'right'; high?: boolean }
+const { name, title, href, at, label = 'Keep falling', side = 'left', high = false } = Astro.props;
+---
+<footer class:list={['next', { high }]} data-side={side}>
+  <a class="onward" href={href}>
+    <picture>
+      <source media="(min-width: 800px)" srcset={picture(name)} type="image/avif" />
+      <img src={picture(`${name}-tall`)} alt="" loading="lazy" decoding="async" style={`--x:${at[0]}%;--y:${at[1]}%`} />
+    </picture>
+    <span class="under"></span>
+    <span class="words">
+      <strong>{title}</strong>
+      <span class="go">{label}</span>
+    </span>
+  </a>
+  <ul class="links reach" id="contact">
+    <li><a href="mailto:terdmannsdorffer@gmail.com">Write to me</a></li>
+    <li><a href="https://www.linkedin.com/in/tomas-erdmannsdorffer/" rel="me">LinkedIn</a></li>
+    <li><a href="https://github.com/Terdmannsdorffer" rel="me">GitHub</a></li>
+    <li><a href="/cv.pdf">CV (PDF)</a></li>
+    <li><a href="/about/#credits">Credits</a></li>
+  </ul>
+</footer>
+<script>
+  import { carry } from '../scripts/carry';
+  const onward = document.querySelector<HTMLElement>('.onward')!, part = (q: string) => onward.querySelector<HTMLElement>(q);
+  onward.addEventListener('click', () => carry({ sky: part('picture'), under: part('.under'), words: part('.words') }, '.banner :is(.sky, .bank), .banner > .words'));
+</script>

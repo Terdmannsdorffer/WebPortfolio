@@ -10,7 +10,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, float, vec3, vec4, uniform, instancedBufferAttribute, instanceIndex, hash, fract, sin, clamp, dot, normalize,
   modelViewMatrix, positionView, smoothstep, length, uv, step, max } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { color } from '../../lib/colors';
+import { panel } from '../../lib/panel';
 
 const D = 3;                 // domain: x, y in [-D, D]
 const STEPS_PER_FRAME = 2;
@@ -50,16 +50,16 @@ const H = (x: number, y: number) => (FN.f(x, y) - hMid) * hScale;
 interface Opt { label: string; colour: string; pattern: number[]; st: Record<string, number>; reset(): void; step(p: number[], g: number[], lr: number): void }
 // pattern: which of the trail's dots are drawn, repeating (1 = a dot, 0 = a gap)
 const optimizers: Opt[] = [
-  { label: 'SGD', colour: color.paper, pattern: [1], st: {},
+  { label: 'SGD', colour: panel.cloud, pattern: [1], st: {},
     reset() {}, step(p, g, lr) { p[0] -= lr * g[0]; p[1] -= lr * g[1]; } },
-  { label: 'Momentum', colour: color.ink, pattern: [1, 1, 1, 1, 0, 0], st: { vx: 0, vy: 0 },
+  { label: 'Momentum', colour: panel.saffron, pattern: [1, 1, 1, 1, 0, 0], st: { vx: 0, vy: 0 },
     reset() { this.st.vx = 0; this.st.vy = 0; },
     step(p, g, lr) {
       const s = this.st;
       s.vx = .92 * s.vx - lr * g[0]; s.vy = .92 * s.vy - lr * g[1];
       p[0] += s.vx; p[1] += s.vy;
     } },
-  { label: 'RMSProp', colour: color.halftone, pattern: [1, 0, 0], st: { sx: 0, sy: 0 },
+  { label: 'RMSProp', colour: panel.sea, pattern: [1, 0, 0], st: { sx: 0, sy: 0 },
     reset() { this.st.sx = 0; this.st.sy = 0; },
     step(p, g, lr) {
       const s = this.st;
@@ -67,7 +67,7 @@ const optimizers: Opt[] = [
       p[0] -= lr * .6 * g[0] / (Math.sqrt(s.sx) + 1e-8);
       p[1] -= lr * .6 * g[1] / (Math.sqrt(s.sy) + 1e-8);
     } },
-  { label: 'Adam', colour: color.ice, pattern: [1, 1, 1, 0, 1, 0], st: { mx: 0, my: 0, vx: 0, vy: 0, t: 0 },
+  { label: 'Adam', colour: panel.coral, pattern: [1, 1, 1, 0, 1, 0], st: { mx: 0, my: 0, vx: 0, vy: 0, t: 0 },
     reset() { const s = this.st; s.mx = s.my = s.vx = s.vy = s.t = 0; },
     step(p, g, lr) {
       const s = this.st, b1 = .9, b2 = .999;
@@ -87,8 +87,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function noGpu() {
   const note = document.createElement('p');
   note.className = 'no-gl';
-  note.innerHTML = 'This demo draws its loss surface with WebGPU or WebGL, and neither is available in this browser. ' +
-    "<a href='/#demos'>The home page runs the same race in 2D</a>.";
+  note.innerHTML = 'This experiment draws its hill with WebGPU or WebGL, and this browser has neither.';
   canvas.replaceWith(note);
 }
 
@@ -134,7 +133,7 @@ async function main() {
     return float(0.5).mul(uSpacing).mul(b).mul(uFocal).div(positionView.z.negate()).div(0.44).mul(fade).mul(step(-0.1, facing));
   })();
   function mix01(s: any, w: any) { return float(1).sub(w).add(w.mul(max(s, 0).pow(0.6))); }
-  surfMat.colorNode = vec3(0.788, 0.82, 0.929);                       // Halftone
+  surfMat.colorNode = vec3(0.085, 0.15, 0.36);                         // moonlit blue, so the four stand out
   surfMat.opacityNode = roundDot();
   const surface = new THREE.Sprite(surfMat);
   surface.count = N * N; surface.frustumCulled = false;
@@ -189,7 +188,7 @@ async function main() {
     // the pattern as a sum of steps: dot k of each repeat is drawn when pattern[k] is 1
     let drawn: any = float(0);
     pat.forEach((v, k) => { if (v) drawn = drawn.add(step(k - 0.5, on).mul(step(on, k + 0.5))); });
-    m.sizeNode = float(4.2).mul(drawn);
+    m.sizeNode = float(5.6).mul(drawn);
     m.colorNode = vec3(col.r, col.g, col.b);
     m.opacityNode = roundDot();
     const trail = new THREE.Sprite(m);
@@ -215,7 +214,7 @@ async function main() {
     return { opt, pos, attr, trail, ballPos, ball, p: [0, 0], steps: 0, n: 0, last: new THREE.Vector3(), lossEl: el.querySelector<HTMLElement>('.loss')! };
   });
 
-  /* the start: a ring of Ice dots */
+  /* the start: a ring of white dots */
   const ringN = 18, ringPos = new Float32Array(ringN * 3);
   const ringAttr = new THREE.InstancedBufferAttribute(ringPos, 3);
   const rm = new THREE.PointsNodeMaterial({ sizeAttenuation: false, transparent: false, alphaToCoverage: true, depthTest: false });

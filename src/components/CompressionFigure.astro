@@ -36,19 +36,19 @@ const sp = W / 20, sr = 3.4, rowH = 44;
       ))}
     </svg>
   </div>
-  <figcaption id={`${id}-cap`} class="caption muted">Left, each dot is 1% of the original network. Right, agreement with PIV measurements of the flow, each dot 5 points: direction is the cosine similarity of the velocity vectors; overall averages the accuracy of each component and the magnitude.</figcaption>
+  <figcaption id={`${id}-cap`} class="caption">Left, each dot is 1% of the original network. Right, agreement with PIV measurements of the flow, each dot 5 points: direction is the cosine similarity of the velocity vectors; overall averages the accuracy of each component and the magnitude.</figcaption>
 </figure>
 
 <style>
-  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: end; }
+  .compression { max-width: 38rem; }
+  .panels { display: grid; grid-template-columns: 1fr 1.12fr; gap: 2.6rem; align-items: end; }
   svg { width: 100%; height: auto; overflow: visible; }
-  .kept { fill: var(--signal); }
-  .gone { fill: var(--mist); }
-  text { font: 400 14px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
-  figcaption { margin-top: var(--space-s); max-width: 52ch; }
+  .kept { fill: var(--lit); }
+  .gone { fill: var(--unlit); }
+  text { font: 450 14px Ysabeau, 'Ysabeau Fallback', sans-serif; fill: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
   @media (max-width: 559px) { .panels { grid-template-columns: 1fr; } }
-  /* v5, M19.1: the figure plays its data as it scrolls in: the whole network first (100 Signal
-     dots), then the 92 that distillation removes drain to Mist; the agreement rows fill left to
+  /* v5, M19.1: the figure plays its data as it scrolls in: the whole network first (100 lit
+     dots), then the 92 that distillation removes go dark; the agreement rows fill left to
      right. Longhands only (the build's minifier breaks the animation shorthand with a timeline).
      Without scroll-driven animations, or under reduced motion, the figure is the still final state. */
   @media (prefers-reduced-motion: no-preference) {
@@ -66,6 +66,6 @@ const sp = W / 20, sr = 3.4, rowH = 44;
       }
     }
   }
-  @keyframes drain { from { fill: var(--signal); } to { fill: var(--mist); } }
-  @keyframes fill-row { from { fill: var(--mist); } to { fill: var(--signal); } }
+  @keyframes drain { from { fill: var(--lit); } to { fill: var(--unlit); } }
+  @keyframes fill-row { from { fill: var(--unlit); } to { fill: var(--lit); } }
 </style>

@@ -1,31 +1,21 @@
-:root{--shell:1180px}
-/* controls, on the plate */
-.instrument .controls{align-items:flex-end;gap:var(--space-m) var(--space-xl)}
-.ctrl{display:flex;flex-direction:column;gap:8px;min-width:150px;flex:1}
-.ctrl label{font-size:var(--step-m1)!important;display:flex!important;justify-content:space-between}
-.ctrl input[type=range]{width:100%!important}
-.ctrl select{width:100%}
-.btns{display:flex;flex-wrap:wrap;gap:var(--space-xs) var(--space-m);margin-left:auto}
-
-/* the two racers side by side */
-.race{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,48px);margin:var(--space-l) 0}
-@media (max-width:860px){.race{grid-template-columns:1fr}}
-.racer .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:var(--space-xs)}
-.racer .ttl{font-weight:500;font-size:var(--step-1)}
-.racer .sub{font-size:var(--step-m1);margin-top:2px}
-.badge{font-size:var(--step-m1);flex:0 0 auto}
-.racer canvas{display:block;width:100%;height:240px}
-.progress{height:2px;background:var(--periwinkle);margin-top:6px}
-.progress i{display:block;height:100%;width:0;background:var(--ice);transition:width .1s linear}
-.racer .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-s);margin-top:var(--space-s)}
-.racer .stat .k{font-size:var(--step-m1)}
-.racer .stat .v{font-size:var(--step-1);font-variant-numeric:tabular-nums;margin-top:2px}
-
-/* the verdict */
-.verdict{display:flex;align-items:flex-start;gap:var(--space-l) var(--space-2xl);flex-wrap:wrap}
-.verdict .lbl{font-size:var(--step-m1)}
-.verdict .speedup{font-size:var(--step-5);font-weight:300;font-stretch:75%;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums}
-.verdict .speedup.sm{font-size:var(--step-3)}
-.verdict .err{font-size:var(--step-0);margin-top:6px;max-width:44ch}
-.verdict .note{margin-left:auto;font-size:var(--step-m1);max-width:42ch}
-@media (max-width:700px){.verdict .note{margin-left:0}}
+.instrument .controls { align-items: flex-end; gap: 1rem 2.4rem; }
+.ctrl { flex: 1 1 9rem; }
+.ctrl:has(select) { flex-basis: 14rem; }
+.ctrl select { margin-top: .3rem; }
+.controls .btns { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; }
+#btn-race { min-width: 6em; }
+.race { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.6rem, 3.4vw, 4rem); margin-block: 1.8rem; }
+.racer .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .6rem; }
+.racer .ttl { font: 400 1.4em/1.1 Federo, 'Federo Fallback', serif; }
+.racer .sub { margin-top: .2rem; min-height: 2.7em; }
+.badge { color: var(--saffron); }
+.racer canvas { height: clamp(13rem, 21vw, 24rem); }
+.progress { height: 4px; background: var(--line); }
+.progress i { display: block; height: 100%; width: 0; background: var(--saffron); transition: width .1s linear; }
+.racer .stats { grid-template-columns: repeat(3, 1fr); margin-top: 1rem; }
+.verdict { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.2rem 3rem; align-items: start; padding-top: 1.3rem; border-top: 1px solid var(--line); }
+.verdict .lbl { color: var(--faint); font-size: var(--small); }
+.verdict .speedup { margin-top: .15em; font: 400 2.2em/1.1 Federo, 'Federo Fallback', serif; color: var(--saffron); }
+.verdict .note { color: var(--faint); font-size: var(--small); }
+@media (max-width: 899px) { .race { grid-template-columns: minmax(0, 1fr); } .racer .sub { min-height: 0; } .verdict { grid-template-columns: 1fr 1fr; } .verdict .note { grid-column: 1 / -1; } .controls .btns { margin-left: 0; } }
+@media (max-width: 480px) { .verdict { grid-template-columns: 1fr; } .ctrl { flex-basis: 100%; } }

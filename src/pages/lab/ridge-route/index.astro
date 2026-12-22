@@ -1,8 +1,8 @@
 ---
 import Demo from '../../../layouts/Demo.astro';
-import css from '../../../demos/flight-lab/lab.css?raw';
+import '../../../demos/flight-lab/lab.css';
 ---
-<Demo title="Ridge Route, Tomás Erdmannsdörffer" slug="ridge-route" description="Draw on a cost map and compare the paths and search effort of A* and Dijkstra’s algorithm." css={css}>
+<Demo title="Ridge Route, Tomás Erdmannsdörffer" description="Draw on a cost map and compare the paths and search effort of A* and Dijkstra’s algorithm.">
   <div class="shell">
     <section class="instrument flight-lab" id="ridge" aria-labelledby="planner">
       <aside>
@@ -15,19 +15,21 @@ import css from '../../../demos/flight-lab/lab.css?raw';
           <span>Dijkstra visited</span><output id="dijkstra"></output>
         </div>
         <div class="bar" id="brush"><button aria-pressed="true">Block</button><button aria-pressed="false">Erase</button><button aria-pressed="false">Move A</button><button aria-pressed="false">Move B</button></div>
-        <footer><button class="action" id="replay">Replay</button><button id="terrain">New terrain</button><button id="reset">Reset</button></footer>
+        <footer><button class="primary" id="replay">Replay</button><button id="terrain">New terrain</button><button id="reset">Reset</button></footer>
       </aside>
       <figure>
         <canvas width="1260" height="756" tabindex="0" aria-label="Cost map. Use arrow keys to move the cursor and Space to apply the selected brush."></canvas>
-        <figcaption><span id="effort"></span><span>Valley 1 · Hills 2–4 · Peaks 5–9</span></figcaption>
+        <figcaption><span id="effort"></span><span>Crossing a valley costs 1, a hill 2 to 4, a peak 5 to 9.</span></figcaption>
       </figure>
     </section>
-    <section class="reading single">
+    <section class="row">
       <h2>What counts as a shortcut?</h2>
+      <div class="text">
       <p>Each move goes north, south, east or west on a 65 × 39 grid. Entering a high cell costs more. The red line is a cheapest crossing. Dark squares are closed, and the small dots show how far the search spread.</p>
       <p>Dijkstra explores by cost so far. A* adds the horizontal and vertical distances left to the goal. Each step costs at least one, so that guess can never exceed the true cost left. The two routes can differ even when their price is identical.</p>
       <p>Try sealing off B. Both searches have to exhaust the reachable area before they can say there’s no route. The counters show search effort, not execution time.</p>
-      <p><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Amit Patel’s guide to A*</a> · <a href="/work/routegraph/">My graph learning project</a></p>
+      <p>To go further, read Amit Patel’s <a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">guide to A*</a> or see my <a href="/work/routegraph/">graph learning project</a>.</p>
+      </div>
     </section>
   </div>
 </Demo>

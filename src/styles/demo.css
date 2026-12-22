@@ -1,203 +1,52 @@
-/* The demo pages: their own layouts, in the site's system. The old pages named their
-   colours --bg, --surface, --text and so on; those names are mapped onto the tokens here, so the
-   pages' own rules keep working, and the few rules below override what the system bans
-   (radii off plates, borders on cards, mono labels, tracked caps, pulsing dots). */
+/* The experiments. The instrument is a navy panel, as dark as the night the lab is about to fall
+   into; what it teaches is read below on the page, like any other page. */
+:root { --haze: #b9c7e2; --depth: #0d1830; --sea: #5fd0c5; --coral: #ff7d5c; --low: #21b8bf; --mid: #faf0ce; --high: #ea653e; }
+.demo-page { --small: clamp(1rem, .94rem + .2vw, 1.1875rem); padding-top: clamp(.5rem, 1.5vw, 1.5rem); }
+.shell { padding-inline: var(--edge); }
+.off { margin: 1.5rem var(--edge) 1rem; font-weight: 600; }
+.shell .row { padding-inline: 0; }
 
-/* v5, M19.2: the Lab plate that was clicked grows into this (global.css, lab/index.astro) */
-.demo-page .instrument { view-transition-name: lab-demo; }
-.demo-page {
-  --bg: var(--mist);
-  --bg-2: var(--paper);
-  --surface: var(--paper);
-  --surface-2: var(--paper);
-  --line: transparent;
-  --line-2: var(--mist);
-  --text: var(--ink);
-  --dim: var(--ink);
-  --faint: var(--ink);
-  /* Muted fails on Mist (3.59:1): on the demo pages it is Ink, except inside Paper panels */
-  --muted: var(--ink);
-  --accent: var(--signal);
-  --accent-soft: var(--signal);
-  --cool: var(--plate);
-  --sans: Archivo, 'Archivo Fallback', Arial, sans-serif;
-  --serif: Archivo, 'Archivo Fallback', Arial, sans-serif;
-  --mono: Archivo, 'Archivo Fallback', Arial, sans-serif;
-  --body: var(--sans);
-  --display: var(--sans);
-  --shell: 1240px;
-  padding-bottom: clamp(32px, 5vw, 64px);
-}
-.demo-page .shell { max-width: var(--shell); margin: 0 auto; padding: 0 var(--edge); }
+.instrument { --ground: var(--navy); --ink: var(--cloud); --line: rgb(255 253 246 / .36); --faint: var(--haze); --deep: var(--depth);
+  view-transition-name: experiment; padding: clamp(1.1rem, 2.5vw, 2.6rem); background: var(--ground); color: var(--ink); font-size: clamp(1.0625rem, .96rem + .34vw, 1.3125rem); line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }
+.instrument h2 { font-size: clamp(1.75rem, 2.35vw, 2.6rem); line-height: 1.05; }
+.instrument canvas { width: 100%; background: var(--deep); touch-action: none; }
+.instrument .hint, .instrument .sub, .instrument .k, .instrument .foot { color: var(--faint); font-size: var(--small); }
+.instrument .val, .instrument .hl, .instrument output { color: var(--saffron); }
+.instrument :is(.k, .sub, .hint, .foot) { line-height: 1.35; }
 
-/* one shape: nothing is rounded but the plates; no borders, no shadows, no tracked caps */
-.demo-page *:not(.plate) { border-radius: 0 !important; }
-.demo-page * { box-shadow: none !important; text-transform: none !important; letter-spacing: normal !important; font-style: normal; }
-.demo-page .status .dot { display: none; }
-.demo-page [class*="badge"], .demo-page .chip { border: 0 !important; }
+/* what you can press: one small sail for the main action, underlined words for the rest */
+.instrument button { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font-weight: 600; text-decoration: underline rgb(255 253 246 / .5) 1.5px; text-underline-offset: .32em; transition: text-decoration-color .2s, color .2s; }
+.instrument button:hover { text-decoration-color: var(--saffron); }
+.instrument button:is([aria-pressed=true], .on) { color: var(--saffron); text-decoration: underline currentColor 2.5px; }
+.instrument button:disabled { opacity: .55; cursor: default; }
+.instrument button.primary { position: relative; min-height: 3rem; padding: .45em 1.4em .4em; background: var(--saffron); color: var(--navy); font-weight: 650; text-decoration: none; border-radius: 50% 50% .3em .3em / .5em .5em .35em .35em; transition: border-radius .35s var(--puff), translate .35s var(--puff), background-color .2s; }
+.instrument button.primary::after { content: ''; position: absolute; inset: 5px 6px; border: 1.5px dashed rgb(140 72 10 / .62); border-radius: inherit; pointer-events: none; }
+.instrument button.primary:is(:hover, :focus-visible):not(:disabled) { background: var(--gold); border-radius: 50% 50% .3em .3em / 1.05em 1.05em .1em .1em; translate: 0 -2px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.8rem; margin-bottom: 1.1rem; }
 
-/* title block */
-.demo-page h1 {
-  font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
-  font-stretch: 68%; font-weight: var(--display-wght); line-height: 1.02;
-  font-size: var(--step-6);
-  margin: clamp(16px, 3vw, 40px) 0 var(--space-l);
-  max-width: 18ch;
-  text-wrap: balance;
-}
-.demo-page h1 em, .demo-page h2 em { font-style: normal; color: inherit; }
-.demo-page h2, .demo-page h3 {
-  font-family: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
-  font-stretch: 75%; font-weight: var(--heading-wght); letter-spacing: normal;
-}
-.demo-page .lede { color: var(--ink); max-width: 64ch; margin: 0 0 var(--space-xl); font-size: var(--step-0); line-height: 1.5; }
-.demo-page .lede b { color: var(--ink); font-weight: 600; }
-.demo-page .lede a { text-decoration: underline; text-underline-offset: 0.2em; }
-.demo-page .tagrow { display: flex; flex-wrap: wrap; margin-bottom: var(--space-xl); color: var(--ink); font-size: var(--step-m1); }
-.demo-page .tag + .tag::before { content: ', '; }
-.demo-page code { font-family: inherit; font-size: inherit; background: none; padding: 0; color: inherit; }
+.instrument label { display: flex; justify-content: space-between; gap: 1em; font-weight: 600; }
+.instrument .ctrl .hint { margin-top: -.4em; }
+.instrument select, .instrument textarea, .modal :is(input, select) { width: 100%; min-height: 44px; padding: .5em .7em; border: 1.5px solid var(--line); border-radius: 0; background: var(--deep); color: inherit; font: inherit; }
+.instrument :is(select, textarea):hover { border-color: var(--saffron); }
+.instrument ::placeholder { color: var(--faint); opacity: 1; }
 
-/* panels are Paper rectangles on Mist; visualisations sit on Plate */
-.demo-page .panel, .demo-page .viz-card, .demo-page .stat, .demo-page .card {
-  background: var(--paper); border: 0 !important;
-}
-.demo-page canvas { border: 0 !important; background: var(--plate); }
-.demo-page :is(.panel, .viz-card, .stat, .card, .racer, .chat, .side, .verdict, .modal .box, .pde-box) { --muted: var(--color-muted); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.stat .v { font-size: 1.3em; line-height: 1.2; }
 
-/* buttons: Signal fill for the main action, Mist fill for the rest */
-.demo-page .btn, .demo-page button.btn, .demo-page .preset, .demo-page .modal button, .demo-page .settings-bar button {
-  border: 0 !important;
-  background: var(--mist);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-weight: 500;
-  min-height: 40px;
-  padding: 0.5em 1em;
-  cursor: pointer;
-}
-.demo-page .btn:hover, .demo-page .preset:hover, .demo-page .modal button:hover { background: var(--halftone); }
-.demo-page .btn.primary, .demo-page button.btn.primary, .demo-page .modal button.primary {
-  background: var(--signal); color: var(--paper);
-}
-.demo-page .btn.primary:hover, .demo-page .modal button.primary:hover { background: var(--plate); color: var(--paper); }
-.demo-page .btn.on { background: var(--plate); color: var(--paper); }
-.demo-page .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+math { font-family: Ysabeau, 'Ysabeau Fallback', math; }
+/* two statements share a line while they fit; the box scrolls, not the formula, because Safari can't scroll a formula */
+.formula { display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1.5em; margin: 1em 0 1.2em; font-size: min(1.16em, 4.5vw); overflow-x: auto; overflow-y: hidden; }
+.formula math { flex: none; }
+.text h3 { margin-top: 1.7em; }
+.text h3 + * { margin-top: .35em; }
 
-/* form controls */
-.demo-page input[type=range] {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--muted); outline: none; cursor: pointer;
+@media (max-width: 799px) {
+  .shell:not(.modal *) { padding-inline: 0; }
+  .shell .row { padding-inline: var(--edge); }
+  .instrument { padding: 1.3rem var(--edge) 1.6rem; }
+  .stats { grid-template-columns: 1fr 1fr; }
 }
-.demo-page input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: var(--signal); border: 0; cursor: pointer;
-}
-.demo-page input[type=range]::-moz-range-thumb { width: 16px; height: 16px; background: var(--signal); border: 0; cursor: pointer; }
-.demo-page input[type=range]:focus-visible { outline-offset: 8px; }
-.demo-page select, .demo-page input[type=text], .demo-page input[type=password], .demo-page textarea {
-  background: var(--paper); color: var(--ink); border: 1px solid var(--muted) !important;
-  padding: 8px 10px; font: inherit; font-size: var(--step-m1);
-}
-.demo-page select:focus-visible, .demo-page input:focus-visible, .demo-page textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-
-/* explainer */
-.demo-page .explain { border: 0 !important; padding: clamp(32px, 5vw, 64px) 0 0; margin: var(--space-xl) 0 0; max-width: 72ch; }
-.demo-page .explain h2 { font-size: var(--step-4); line-height: 1.1; margin: 0 0 var(--space-m); }
-.demo-page .explain p { color: var(--ink); margin: 0 0 1em; max-width: 66ch; font-size: var(--step-0); line-height: 1.55; }
-.demo-page .explain p b, .demo-page .explain ul li b { color: var(--ink); font-weight: 600; }
-.demo-page .explain .eq { background: var(--paper); padding: 0.8em 1em; margin: 1em 0; color: var(--ink); overflow-x: auto; font-variant-numeric: tabular-nums; }
-.demo-page .explain :is(h4,[data-h="4"]) { font-size: var(--step-1); font-weight: 500; color: var(--ink); margin: 1.4em 0 0.4em; }
-.demo-page .explain ul { color: var(--ink); padding-left: 1.1em; margin: 0 0 1em; list-style: disc; }
-
-/* labels in sentence case, tabular readouts, no mono */
-.demo-page .stat .v, .demo-page .ctrl label .val, .demo-page .ctrl label .v, .demo-page .lr .val { font-variant-numeric: tabular-nums; color: var(--ink); }
-.demo-page .stat .k, .demo-page .panel h3, .demo-page .panel-h, .demo-page .verdict .lbl, .demo-page .viz-card .sub, .demo-page .ctrl .hint {
-  font-size: var(--step-m1); color: var(--muted);
-}
-.demo-page .strip .s .n { display: none; }
-.demo-page a { color: var(--signal); }
-
-/* =====================================================================================
-   Every demo page has two parts. The instrument: the demo itself, its controls and its
-   readouts, on one Plate, in Ice, the way the home page's stage is. The reading: what it is and
-   why it matters, as text on Mist, with no boxes around it.
-   ===================================================================================== */
-.demo-page .instrument {
-  background: var(--plate); color: var(--ice);
-  border-radius: var(--radius) !important;
-  padding: clamp(16px, 2.4vw, 36px);
-  margin: 0 0 clamp(48px, 7vw, 112px);
-  --text: var(--ice); --muted: var(--ice); --dim: var(--ice); --faint: var(--ice); --ink: var(--ice);
-  --surface: transparent; --surface-2: transparent; --bg-2: transparent; --line: transparent; --line-2: var(--periwinkle);
-  --accent: var(--ice); --accent-soft: var(--ice);
-}
-.demo-page .instrument :is(.panel, .viz-card, .stat, .card, .racer, .stage, .chat, .verdict, .strip, .strip .s, .status, .settings-bar, .pde-box, .stats, .bts .panel, .panel-body, .msgs) {
-  background: transparent !important; border: 0 !important; color: var(--ice);
-}
-.demo-page .instrument :is(h2, h3, h4, [data-h], .ttl, .panel-h, .k, .lbl, .sub, .hint, .foot, label) { color: var(--ice); }
-.demo-page .instrument canvas { background: transparent; }
-.demo-page .instrument a { color: var(--ice); }
-.demo-page .instrument :focus-visible { outline-color: var(--ice); }
-.demo-page .instrument .foot { margin: var(--space-s) 0 0; font-size: var(--step-m1); }
-
-/* controls on the plate: the chosen state and the main action are Ice fills, the rest are text */
-.demo-page .instrument .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-l); margin: 0 0 var(--space-m); }
-.demo-page .instrument :is(.btn, .preset, button.cfg, .sug-btn, #send-btn) {
-  background: transparent; color: var(--ice); min-height: 44px; padding: 0.5em 0.1em;
-  text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px;
-  font-size: var(--step-0);
-}
-/* v3, M6.2: the site's two hovers. Text controls: the underline turns dotted, filling left to right */
-.demo-page .instrument :is(.btn, .preset, button.cfg, .sug-btn) {
-  background-image: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
-  background-repeat: no-repeat; background-position: 0 calc(100% - 0.5em); background-size: 0% 2px;
-  transition: background-size var(--t-fast) var(--e-fast), text-decoration-color var(--t-fast) var(--e-fast);
-}
-.demo-page .instrument :is(.btn, .preset, button.cfg, .sug-btn):hover { background-size: 100% 2px; text-decoration-color: transparent; }
-/* filled controls: Paper grows in as a halftone */
-.demo-page .instrument :is(.btn.on, .btn.primary, button.btn.primary, #send-btn) {
-  background-color: var(--ice); color: var(--plate); text-decoration: none; padding: 0.5em 1em;
-  background-image: radial-gradient(circle, var(--halftone) var(--dot-r), transparent calc(var(--dot-r) * 1.2));
-  background-size: 6px 6px; background-repeat: repeat; background-position: 0 0;
-  transition: --dot-r var(--t-fast) var(--e-fast);
-}
-.demo-page .instrument :is(.btn.on, .btn.primary, button.btn.primary, #send-btn):hover { --dot-r: 4.4px; color: var(--ink); }
-.demo-page .instrument label { display: inline-flex; align-items: center; gap: 12px; font-size: var(--step-0); }
-.demo-page .instrument .val, .demo-page .instrument .v { font-variant-numeric: tabular-nums; color: var(--ice); }
-.demo-page .instrument input[type=range] { background: var(--periwinkle); width: clamp(110px, 14vw, 180px); }
-.demo-page .instrument input[type=range]::-webkit-slider-thumb { background: var(--ice); border-radius: 50% !important; }
-.demo-page .instrument input[type=range]::-moz-range-thumb { background: var(--ice); border-radius: 50% !important; }
-.demo-page .instrument select { background: var(--plate); color: var(--ice); border: 1px solid var(--ice) !important; }
-.demo-page .instrument :is(input[type=text], textarea) { background: var(--paper); color: var(--ink); border: 0 !important; }
-.demo-page .instrument .stat .k { font-size: var(--step-m1); }
-.demo-page .instrument .stat .v { font-size: var(--step-1); }
-
-/* the reading: text on Mist, in columns where there is room, never in boxes */
-.demo-page .reading {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
-  gap: var(--space-xl) clamp(32px, 5vw, 80px); align-items: start;
-  margin: 0 0 clamp(32px, 5vw, 64px);
-}
-.demo-page .reading.single { grid-template-columns: minmax(0, 68ch); }
-.demo-page .reading :is(.card, .col) { background: none !important; padding: 0 !important; border: 0 !important; }
-.demo-page .reading h2 { font-size: var(--step-4); line-height: 1.08; margin: 0 0 var(--space-m); }
-.demo-page .reading :is(h3, h4, [data-h="4"]) { font-size: var(--step-1); font-weight: 500; margin: 1.6em 0 0.5em; font-stretch: 85%; }
-.demo-page .reading p, .demo-page .reading li { color: var(--ink); font-size: var(--step-0); line-height: 1.55; max-width: 64ch; }
-.demo-page .reading p { margin: 0 0 1em; }
-.demo-page .reading ul { padding-left: 1.1em; margin: 0 0 1em; list-style: disc; }
-.demo-page .reading li { margin: 0 0 0.4em; }
-.demo-page .reading b { font-weight: 600; }
-.demo-page .reading a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
-.demo-page math { font-family: Archivo, 'Archivo Fallback', math; }
-.demo-page math[display="block"] { margin: 0.4em 0 1.1em; font-size: 1.15em; color: var(--ink); text-align: left; }
-.demo-page .instrument math { color: var(--ice); }
-
 @media (prefers-reduced-motion: reduce) { .demo-page * { animation: none !important; } }
 
-/* v3, M8: on phones and touch screens the sliders and selects are 44 px tall to the finger */
-@media (max-width: 1023px), (pointer: coarse) {
-  .demo-page input[type='range'], .demo-page .instrument input[type='range'] { box-sizing: content-box; padding-block: 21px; background-clip: content-box; }   /* the line stays 2 px */
-  .demo-page select { min-block-size: 44px; }
-}
-/* phones: a display equation wider than the column scrolls sideways rather than being cut off */
-@media (max-width: 767px) {
-  .demo-page math[display="block"] { font-size: 1em; max-inline-size: 100%; overflow-x: auto; overflow-y: hidden; padding-block: 0.2em; }
-}
+.whole { white-space: nowrap; }
+.instrument math[display=block] { width: fit-content; }

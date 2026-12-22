@@ -1,8 +1,6 @@
 <div class="shell">
 
-
-
-<section class="instrument plate" aria-label="The race">
+<section class="instrument" aria-label="The race">
 <div class="controls">
   <div class="ctrl">
     <label for="nu">Viscosity ν <span class="v" id="nu-val">0.020</span></label>
@@ -38,16 +36,16 @@
     <div class="head">
       <div>
         <div class="ttl">Finite-difference solver</div>
-        <div class="sub">explicit Euler, central differences, CFL-bounded Δt</div>
+        <div class="sub">Explicit Euler, central differences, time steps bounded by CFL</div>
       </div>
       <span class="badge" id="fd-status">Idle</span>
     </div>
     <canvas id="fd-canvas"></canvas>
     <div class="progress"><i id="fd-prog"></i></div>
     <div class="stats">
-      <div class="stat"><div class="k">Step</div><div class="v hl" id="fd-step">-</div></div>
-      <div class="stat"><div class="k">Simulated t</div><div class="v" id="fd-time">-</div></div>
-      <div class="stat"><div class="k">Compute, ms</div><div class="v" id="fd-wall">-</div></div>
+      <div class="stat"><div class="k">Step</div><div class="v hl" id="fd-step"></div></div>
+      <div class="stat"><div class="k">Simulated t</div><div class="v" id="fd-time"></div></div>
+      <div class="stat"><div class="k">Compute, ms</div><div class="v" id="fd-wall"></div></div>
     </div>
   </div>
 
@@ -55,16 +53,16 @@
     <div class="head">
       <div>
         <div class="ttl">Operator surrogate</div>
-        <div class="sub">Cole-Hopf heat eq. in Fourier modes, evaluate any t directly</div>
+        <div class="sub">Cole–Hopf in Fourier modes, any time t directly</div>
       </div>
       <span class="badge" id="op-status">Idle</span>
     </div>
     <canvas id="op-canvas"></canvas>
     <div class="progress"><i id="op-prog"></i></div>
     <div class="stats">
-      <div class="stat"><div class="k">Setup, ms</div><div class="v" id="op-setup">-</div></div>
-      <div class="stat"><div class="k">Evaluation, ms</div><div class="v hl" id="op-eval">-</div></div>
-      <div class="stat"><div class="k">Total, ms</div><div class="v" id="op-wall">-</div></div>
+      <div class="stat"><div class="k">Setup, ms</div><div class="v" id="op-setup"></div></div>
+      <div class="stat"><div class="k">Evaluation, ms</div><div class="v hl" id="op-eval"></div></div>
+      <div class="stat"><div class="k">Total, ms</div><div class="v" id="op-wall"></div></div>
     </div>
   </div>
 
@@ -73,43 +71,44 @@
 <div class="verdict">
   <div>
     <div class="lbl">First solve, setup included</div>
-    <div class="speedup sm" id="v-speedup">-</div>
+    <div class="speedup sm" id="v-speedup">&nbsp;</div>
   </div>
   <div>
     <div class="lbl">Each further time t</div>
-    <div class="speedup" id="v-speedup2">-</div>
+    <div class="speedup" id="v-speedup2">&nbsp;</div>
   </div>
   <div>
     <div class="lbl">Accuracy</div>
     <div class="err" id="v-err">Press Race to find out.</div>
   </div>
-  <div class="note" id="v-note">After the race, the solver's final answer is drawn dashed over the operator's: they should sit on top of each other.</div>
+  <div class="note" id="v-note">After the race, the solver’s final answer is drawn dashed over the operator’s: they should sit on top of each other.</div>
 </div>
 </section>
 
-<section class="reading single">
-  <div class="col">
-  <h2>What you're watching</h2>
+<section class="row">
+  <h2>What you’re watching</h2>
+  <div class="text">
+  
   <p>Both sides solve the 1D viscous Burgers equation, the canonical nonlinear PDE benchmark mixing advection and diffusion:</p>
-  <math display="block"><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mi>u</mi><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>=</mo><mi>ν</mi><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>,</mo><mspace width="1em"/><mi>x</mi><mo>∈</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo><mo>,</mo><mspace width="0.5em"/><mtext>periodic</mtext></math>
+  <div class="formula"><math display="block"><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mi>u</mi><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>=</mo><mi>ν</mi><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>,</mo></math><math display="block"><mi>x</mi><mo>∈</mo><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo><mo>,</mo><mspace width="0.5em"/><mtext>periodic</mtext></math></div>
 
-  <h3 data-h="4">The solver (left)</h3>
+  <h3>The solver (left)</h3>
   <p>
     Classical explicit finite differences. The CFL stability condition forces tiny timesteps, for
-    ν = 0.02 at Nx = 256 that's thousands of sequential steps to reach t = 0.5, and you can't
+    ν = 0.02 at Nx = 256 that’s thousands of sequential steps to reach t = 0.5, and you can’t
     compute step n before step n−1 exists. The animation deliberately shows the time-marching.
   </p>
 
-  <h3 data-h="4">The operator (right)</h3>
+  <h3>The operator (right)</h3>
   <p>
-    Burgers admits the Cole-Hopf transformation: substitute u = −2ν·φₓ/φ and φ obeys the
+    Burgers admits the Cole–Hopf transformation: substitute u = −2ν·φₓ/φ and φ obeys the
     <i>linear</i> heat equation, which is diagonal in Fourier space, every mode just decays
-    exponentially. So the "operator" maps the initial condition to its spectral coefficients once,
+    exponentially. So the “operator” maps the initial condition to its spectral coefficients once,
     and evaluating the solution at any time t is a single O(Nx·K) pass. No time marching at all.
   </p>
-  <math display="block"><mover><mi>φ</mi><mo>^</mo></mover><mo>(</mo><mi>t</mi><mo>,</mo><mi>k</mi><mo>)</mo><mo>=</mo><mover><mi>φ</mi><mo>^</mo></mover><mo>(</mo><mn>0</mn><mo>,</mo><mi>k</mi><mo>)</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>ν</mi><msup><mrow><mo>(</mo><mn>2</mn><mi>π</mi><mi>k</mi><mo>)</mo></mrow><mn>2</mn></msup><mi>t</mi></mrow></msup><mo>,</mo><mspace width="1.5em"/><mi>u</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo><mo>=</mo><mo>−</mo><mn>2</mn><mi>ν</mi><mfrac><msub><mi>φ</mi><mi>x</mi></msub><mi>φ</mi></mfrac></math>
+  <div class="formula"><math display="block"><mover><mi>φ</mi><mo>^</mo></mover><mo>(</mo><mi>t</mi><mo>,</mo><mi>k</mi><mo>)</mo><mo>=</mo><mover><mi>φ</mi><mo>^</mo></mover><mo>(</mo><mn>0</mn><mo>,</mo><mi>k</mi><mo>)</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>ν</mi><msup><mrow><mo>(</mo><mn>2</mn><mi>π</mi><mi>k</mi><mo>)</mo></mrow><mn>2</mn></msup><mi>t</mi></mrow></msup><mo>,</mo></math><math display="block"><mi>u</mi><mo>(</mo><mi>t</mi><mo>,</mo><mi>x</mi><mo>)</mo><mo>=</mo><mo>−</mo><mn>2</mn><mi>ν</mi><mfrac><msub><mi>φ</mi><mi>x</mi></msub><mi>φ</mi></mfrac></math></div>
 
-  <h3 data-h="4">Why this is the neural-operator story</h3>
+  <h3>Why this is the neural-operator story</h3>
   <p>
     A neural operator like FNO (Li et al., 2021) does conceptually the same thing, it learns a
     map from initial conditions to solutions, parameterized in frequency space, for problems where
@@ -118,7 +117,7 @@
     measure here is the same structural advantage in its purest form.
   </p>
 
-  <h3 data-h="4">Two numbers, honestly</h3>
+  <h3>Two numbers, honestly</h3>
   <p>
     Two numbers, because there are two questions. Building the operator costs a
     few milliseconds and has to be redone for every new initial condition, so the first solve is
@@ -128,20 +127,19 @@
     second number than the first, and that gap is the whole reason operators are interesting.
   </p>
   <p>
-    The right-hand racer is the exact Cole-Hopf operator, not a trained network. It shows the structural
+    The right-hand racer is the exact Cole–Hopf operator, not a trained network. It shows the structural
     advantage a trained FNO would have, without training noise in the comparison.
   </p>
 
-  <h3 data-h="4">Try this</h3>
+  <h3>Try this</h3>
   <ul>
     <li>Press <b>Make it brutal</b>: high viscosity and a fine grid crush the solver (10,000 steps and more); the operator barely notices.</li>
     <li>Drop <b>modes K to 6</b>: watch the surrogate lose the sharp shock but keep its speed. Accuracy/cost knob, live.</li>
     <li>Try the <b>smoothed step</b> start: Burgers steepens it into a travelling shock front.</li>
     <li>At the lowest ν the truncated operator struggles near shocks; push K past 40 to recover the accuracy.</li>
   </ul>
+  
   </div>
 </section>
-
-
 
 </div>

@@ -1,8 +1,8 @@
 ---
 import Demo from '../../../layouts/Demo.astro';
-import css from '../../../demos/flight-lab/lab.css?raw';
+import '../../../demos/flight-lab/lab.css';
 ---
-<Demo title="Signal Flight, Tomás Erdmannsdörffer" slug="signal-flight" description="Test a Kalman filter against noisy radar, abrupt turns and a missing signal in a simulated flight." css={css}>
+<Demo title="Signal Flight, Tomás Erdmannsdörffer" description="Test a Kalman filter against noisy radar, abrupt turns and a missing signal in a simulated flight.">
   <div class="shell">
     <section class="instrument flight-lab" id="signal" aria-labelledby="radar-title">
       <aside>
@@ -14,19 +14,21 @@ import css from '../../../demos/flight-lab/lab.css?raw';
           <label>Turn allowance <output id="accel"></output><input id="process" type="range" min="5" max="280" value="100" step="5" /></label>
         </div>
         <div class="measure"><span>Position error</span><output id="error"></output><span>95% radius</span><output id="radius"></output><span>Last contact</span><output id="age"></output></div>
-        <footer><button class="action" id="cut">Cut radar</button><button id="pause">Pause</button><button id="step">Step</button><button id="reset">Reset</button></footer>
+        <footer><button class="primary" id="cut">Cut radar</button><button id="pause">Pause</button><button id="step">Step</button><button id="reset">Reset</button></footer>
       </aside>
       <figure>
         <canvas width="1260" height="756" aria-label="Live simulation of true and estimated positions with a predicted uncertainty circle."></canvas>
-        <figcaption><span class="orange">◆ Glider</span><span class="teal">◎ Estimate</span><span>· Readings</span><span id="mode" role="status">Radar on</span></figcaption>
+        <figcaption><span class="key"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M19 10 3 3l4 7-4 7z" fill="var(--saffron)" /></svg>Glider</span><span class="key"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="var(--sea)" stroke-width="2" /><circle cx="10" cy="10" r="3" fill="var(--sea)" /></svg>Estimate</span><span class="key"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3" fill="var(--cloud)" /></svg>Radar readings</span><span id="mode" role="status">Radar on</span></figcaption>
       </figure>
     </section>
-    <section class="reading single">
+    <section class="row">
       <h2>How long would you trust the track?</h2>
+      <div class="text">
       <p>The amber glider follows a known curve. Every tenth of a second, simulated radar reports its position with independent Gaussian noise on each axis. Reset replays the same sequence so you can compare settings.</p>
       <p>The filter predicts constant velocity, then corrects position and velocity with each reading. Radar noise is the assumed standard deviation of a reading in metres. Turn allowance is the standard deviation of a random acceleration held constant over one step.</p>
       <p>The turquoise circle contains 95% of the predicted position distribution under that model. The glider can make turns the model didn’t expect. Lower the turn allowance and check how often the real position leaves the circle.</p>
-      <p><a href="https://www.cs.unc.edu/~welch/media/pdf/kalman_intro.pdf">Welch and Bishop’s introduction to the Kalman filter</a> · <a href="/atlas/?roam=1">Explore the archipelago</a></p>
+      <p>For the maths, read Welch and Bishop’s <a href="https://www.cs.unc.edu/~welch/media/pdf/kalman_intro.pdf">introduction to the Kalman filter</a>.</p>
+      </div>
     </section>
   </div>
 </Demo>

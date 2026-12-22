@@ -1,39 +1,14 @@
-.demo-page .flight-lab{display:grid;grid-template-columns:minmax(235px,26%) minmax(0,1fr);gap:clamp(20px,2.4vw,44px);align-items:center;color:#fbf4df;padding:clamp(18px,2.45vw,48px);font-size:clamp(15px,1.12vw,21px);font-variant-numeric:tabular-nums}
-.flight-lab aside,.flight-lab figure{min-width:0}
-.flight-lab figure{margin:0}
-.demo-page .flight-lab h2{font:400 clamp(28px,2.45vw,46px)/1.08 Alegreya,serif;letter-spacing:-.02em!important;margin-bottom:.42em}
-.flight-lab p{font-size:.95em;line-height:1.41;color:#c7dfdc}
-.flight-lab footer,.flight-lab .bar,.flight-lab label,.flight-lab figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:0 1em}
-.flight-lab .bar{margin:.65em 0}
-.flight-lab footer{margin-top:1.06em;border-top:1px solid #92b4b959;padding-top:1em}
-.flight-lab button{font:inherit;color:inherit;min-height:42px;background:none;border:0;cursor:pointer;text-align:left;font-weight:510}
-.flight-lab button:is(:hover,[aria-pressed=true]){color:#ffcd82;text-decoration:underline;text-underline-offset:.36em}
-.flight-lab button.action{background:#ffcb7e;color:#103643;padding:.45em 1em;text-decoration:none}
-.flight-lab button.action:hover{background:#ffdfae}
-.flight-lab :focus-visible{outline:2px solid #ffd497!important;outline-offset:3px}
-.flight-lab .measure{display:grid;grid-template-columns:1fr auto;gap:.3em .5em;margin:1em 0;font-size:.97em}
-.flight-lab .measure output{color:#ffcb7e}
-.flight-lab canvas{display:block;width:100%;height:auto}
-.flight-lab canvas[tabindex]{cursor:crosshair;touch-action:none}
-.flight-lab figcaption{justify-content:space-between;margin-top:.74em;font-size:.92em;gap:.42em;color:#d8edeb;line-height:1.35}
-body .demo-page .flight-lab label{font-size:1em;display:flex;justify-content:space-between;gap:.35em;font-size:.98em;margin-top:.75em}
-.flight-lab label output{color:#ffcb7e}
-body .demo-page .flight-lab input[type=range]{width:100%;padding:14px 0;background:#86afaf;background-clip:content-box;box-sizing:content-box}
-body .demo-page .flight-lab input[type=range]::-webkit-slider-thumb{background:#ffcb7e}
-body .demo-page .flight-lab input[type=range]::-moz-range-thumb{background:#ffcb7e}
-.flight-lab .teal{color:#73eacf}.flight-lab .orange{color:#ffcb7e}
-@media(max-width:910px){
-  .demo-page .flight-lab{display:flex;flex-direction:column-reverse;align-items:stretch;gap:1.2em}
-  .flight-lab aside{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:0 1.5em}
-  .flight-lab h2,.flight-lab footer,.flight-lab aside>p{grid-column:1/-1}
-  .flight-lab .bar{gap:0 .85em;margin:0}
-}
-@media(max-width:585px){
-  .demo-page .shell:has(.flight-lab){padding-inline:0}
-  .demo-page .shell:has(.flight-lab) .reading{padding-inline:var(--edge)}
-  .demo-page .flight-lab{padding:14px;font-size:15px}
-  .flight-lab aside{display:block;padding-inline:.33em}
-  .flight-lab figcaption{font-size:13px}
-  .flight-lab .measure{margin:.65em 0}
-  .flight-lab footer{margin-top:.7em;padding-top:.6em}
-}
+/* Ridge Route and Signal Flight: the controls at the side, the map beside them */
+.flight-lab { display: grid; grid-template-columns: minmax(17rem, 27fr) minmax(0, 73fr); gap: clamp(1.6rem, 3.4vw, 4rem); align-items: center; }
+.flight-lab aside > p { margin-top: .5em; }
+.flight-lab .bar, .flight-lab footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.3em; }
+.flight-lab .bar { margin-top: .8rem; }
+.flight-lab footer { margin-top: 1.1rem; }
+.measure { display: grid; grid-template-columns: 1fr auto; gap: .2em 1em; margin-block: 1rem; }
+.flight-lab canvas { height: auto; }
+.flight-lab canvas[tabindex] { cursor: crosshair; }
+.flight-lab aside label { flex-wrap: wrap; gap: 0 1em; margin-top: .9rem; }
+.flight-lab figure figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1.6rem; max-width: none; margin-top: .7rem; font-size: var(--small); color: var(--faint); }
+.key { display: inline-flex; align-items: center; gap: .5em; }
+.key svg { width: 1.1em; height: 1.1em; overflow: visible; }
+@media (max-width: 899px) { .flight-lab { grid-template-columns: minmax(0, 1fr); } .flight-lab figure { order: -1; margin-inline: calc(-1 * var(--edge)); } .flight-lab figure figcaption { padding-inline: var(--edge); } }

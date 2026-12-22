@@ -1,8 +1,7 @@
 ---
 // v5, M20.2: a figure of labelled rows of dots, one dot per `unit`, rounded to the nearest dot;
-// each label carries the exact value. Panels stack. Filled dots are Signal, or Ember where the
-// quantity is an error (tone="ember", DESIGN.md Colour: Ember is Accent's twin on Paper); the
-// rest are Mist. As it scrolls in, the rows fill dot by dot (v5, M19.1); under reduced motion, or
+// each label carries the exact value. Panels stack. Filled dots are lit, or take the
+// colour of errors where the quantity is one (tone="ember"); the rest are unlit. As it scrolls in, the rows fill dot by dot (v5, M19.1); under reduced motion, or
 // without scroll-driven animations, it is the still final state.
 interface Row { label: string; value: number }
 interface Panel { title: string; unit: number; max: number; rows: Row[] }
@@ -28,18 +27,18 @@ const W = 440, rowH = 44, head = 26;
       </svg>
     );
   })}
-  <figcaption id={`${id}-cap`} class="caption muted">{caption}</figcaption>
+  <figcaption id={`${id}-cap`} class="caption">{caption}</figcaption>
 </figure>
 
 <style>
   svg { display: block; width: 100%; height: auto; overflow: visible; }
-  svg + svg { margin-top: var(--space-m); }
-  .on { fill: var(--signal); }
-  .ember .on { fill: var(--ember); }
-  .off { fill: var(--mist); }
-  text { font: 400 14px Archivo, 'Archivo Fallback', Arial, sans-serif; fill: var(--ink); font-variant-numeric: tabular-nums; }
-  text.title { font-weight: 500; }
-  figcaption { margin-top: var(--space-s); max-width: 52ch; }
+  svg + svg { margin-top: 1.4rem; }
+  .dotbars { max-width: 34rem; }
+  .on { fill: var(--lit); }
+  .ember .on { fill: var(--wrong); }
+  .off { fill: var(--unlit); }
+  text { font: 450 14px Ysabeau, 'Ysabeau Fallback', sans-serif; fill: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
+  text.title { font-weight: 700; }
   /* fills dot by dot as it scrolls in; longhands only (the build's minifier breaks the shorthand) */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
@@ -51,5 +50,5 @@ const W = 440, rowH = 44, head = 26;
       }
     }
   }
-  @keyframes fill-on { from { fill: var(--mist); } }
+  @keyframes fill-on { from { fill: var(--unlit); } }
 </style>

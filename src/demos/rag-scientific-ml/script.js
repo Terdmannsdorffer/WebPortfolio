@@ -46,8 +46,8 @@ async function loadCorpus(){
   const res = await fetch('./corpus.json');
   corpus = await res.json();
   buildIndex();
-  document.getElementById('stat-chunks').textContent = corpus.length + ' chunks';
-  document.getElementById('idx-summary').textContent = corpus.length + ' chunks, BM25';
+  document.getElementById('stat-chunks').textContent = corpus.length + ' passages';
+  document.getElementById('idx-summary').textContent = '';
 }
 function buildIndex(){
   const docs = corpus.map(c => {
@@ -133,7 +133,7 @@ function updateSettingsBar(){
     $('open-cfg').textContent = 'Change the LLM';
   } else {
     bar.classList.remove('ok');
-    $('cfg-summary').textContent = 'extractive mode, no key needed';
+    $('cfg-summary').textContent = 'Answers are quoted from the papers. No key needed.';
     $('open-cfg').textContent = 'Use an LLM';
   }
 }
@@ -157,7 +157,7 @@ $('cfg-clear').onclick = () => {
   cfg = {};
   saveCfg(); updateSettingsBar();
   $('cfg-modal').classList.remove('open');
-  toast('Key cleared, back to extractive mode.');
+  toast('Key cleared. Answers are quoted from the papers again.');
 };
 $('cfg-preset').onchange = e => {
   const p = PRESETS[e.target.value];
@@ -185,10 +185,15 @@ ta.addEventListener('keydown', e => {
 $('send-btn').onclick = ask;
 
 /* ============== RENDERING ============== */
+// "Raissi, Perdikaris, Karniadakis (2019) — Physics-informed neural networks" as who and what
+function source(c){
+  const [by, title] = c.paper.split(' — '), names = by.split(', ');
+  return { title, by: names.length > 2 ? names[0] + ' et al. ' + by.slice(by.indexOf('(')) : names.join(' and ') };
+}
 function renderChunks(results){
   const el = $('chunks-list');
   if(!results.length){
-    el.innerHTML = '<div class="empty-state">No relevant chunks found above the score threshold.</div>';
+    el.innerHTML = '<div class="empty-state">No passage scored high enough.</div>';
     return;
   }
   const top = results[0].score || 1;
@@ -198,11 +203,11 @@ function renderChunks(results){
     return `
       <button type="button" class="chunk-card" data-i="${r.i}" aria-expanded="false">
         <span class="h">
-          <span class="ttl">${escapeHtml(c.paper.split(', ')[0])}</span>
+          <span class="ttl">${escapeHtml(source(c).title)}</span>
           <span class="score">${r.score.toFixed(2)}</span>
         </span>
         <span class="scorebar"><i style="width:${pct}%"></i></span>
-        <span class="sec">${escapeHtml(c.section)}; BM25 ${r.bm25.toFixed(2)}, tags +${r.tagOv}</span>
+        <span class="sec">${escapeHtml(source(c).by)}. ${escapeHtml(c.section)}. BM25 ${r.bm25.toFixed(2)}, tags +${r.tagOv}</span>
         <span class="snip">${escapeHtml(c.text)}</span>
       </button>`;
   }).join('');
@@ -251,7 +256,7 @@ function escapeHtml(s){
 function citationsHtml(results){
   return '<div class="citations">' + results.map((r, i) => {
     const c = corpus[r.i];
-    return `<span class="cite" title="${escapeHtml(c.section)}">[${i+1}] ${escapeHtml(c.paper.split(', ')[0])}</span>`;
+    return `<span class="cite" title="${escapeHtml(c.section)}">[${i+1}] ${escapeHtml(source(c).by)}</span>`;
   }).join('') + '</div>';
 }
 
@@ -284,23 +289,23 @@ async function ask(){
   renderChunks(results);
 
   if(!results.length){
-    $('prompt-preview').textContent = '(no retrieval, query has no high-confidence matches)';
-    appendMsg('assistant', "The corpus doesn't cover this, no relevant chunks were retrieved with high enough confidence. Try asking about PINNs, neural operators, model compression, LLM inference, or cardiac biomechanics.");
+    $('prompt-preview').textContent = 'Nothing scored high enough to send.';
+    appendMsg('assistant', 'These papers don’t cover that. Try PINNs, neural operators, model compression, LLM inference or cardiac biomechanics.');
     $('send-btn').disabled = false;
     return;
   }
 
   const prompt = buildPrompt(q, results);
-  $('prompt-preview').textContent = '── system ──\n' + prompt.system + '\n\n── user ──\n' + prompt.user;
+  $('prompt-preview').textContent = 'System\n' + prompt.system + '\n\nUser\n' + prompt.user;
 
   if(!hasLLM()){
     /* extractive mode: instant, local, honest */
     const ans = extractiveAnswer(q, results) ||
-      'The retrieved passages matched, but no single sentence answers this directly, expand the chunks in the side panel to read them in full.';
+      'The passages matched, but no single sentence answers this. Open them at the side to read them in full.';
     const div = appendMsg('assistant', ans);
     div.insertAdjacentHTML('beforeend',
       citationsHtml(results) +
-      '<div class="modenote">extractive mode: sentences quoted verbatim from the retrieved passages. Configure an LLM for generative answers.</div>');
+      '<div class="modenote">Every sentence is quoted from the passages found. Connect a language model if you want it to write the answer.</div>');
     $('msgs').scrollTop = $('msgs').scrollHeight;
     $('send-btn').disabled = false;
     return;

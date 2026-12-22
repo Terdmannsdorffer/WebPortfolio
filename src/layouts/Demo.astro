@@ -1,18 +1,24 @@
 ---
+// One experiment: its small island at sunset, the instrument, what it teaches, and the next island over.
 import '../styles/demo.css';
-import IslandBanner from '../components/IslandBanner.astro';
 import Base from './Base.astro';
-import Contact from '../components/Contact.astro';
-interface Props { title: string; description: string; css: string; slug: string }
-const { title, description, css, slug } = Astro.props;
-const route = Astro.url.pathname.split('/').filter(Boolean).at(-1);
+import Banner from '../components/Banner.astro';
+import Next from '../components/Next.astro';
+import { STOPS, island, labHref } from '../lib/stops';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const slug = Astro.url.pathname.split('/').filter(Boolean).at(-1)!;
+const { moon, demo, next } = island(slug);
+const lab = STOPS.find((s) => s.id === 'lab')!, after = STOPS[STOPS.indexOf(lab) + 1];
 ---
-<Base title={title} description={description} page="demo" ogImage={`/og/demo-${route}.jpg`}>
-  <Fragment slot="head" set:html={`<style>${css}</style>`} />
-  <IslandBanner slug={slug} />
-  <div class="demo-page" data-experiment={slug}>
-    <slot />
-  </div>
-  <nav class="atlas-end" aria-label="Continue exploring"><a href="/atlas/?map=1">← Map</a><a href="/lab/">All experiments →</a></nav>
-  <Contact />
+<Base title={title} description={description} ogImage={`/og/demo-${slug}.jpg`} hour="sunset" light={lab.light} page="demo">
+  <Banner name={slug} at={lab.at} moon={moon} low tall={47}>
+    <h1>{demo.title}</h1>
+    <p>{demo.intro}</p>
+  </Banner>
+  <noscript><p class="off">This experiment needs JavaScript to run. The explanation below works without it.</p></noscript>
+  <div class="demo-page" data-experiment={slug}><slot /></div>
+  {next
+    ? <Next name={next.slug} title={next.title} href={labHref(next)} at={lab.at} label="Glide over" />
+    : <Next name={after.id} title={after.name} href={after.href} at={after.at} side={after.side} />}
 </Base>

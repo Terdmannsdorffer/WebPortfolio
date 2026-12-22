@@ -1,64 +1,44 @@
 ---
-import '../styles/fonts.css';
-import '../styles/global.css';
-import { tokenCss } from '../lib/tokens';
+// Every page but the homepage. `hour` is the light it is read in: the time of day its island stands in.
+import '../styles/type.css';
+import '../styles/base.css';
+import '../styles/pages.css';
 import Header from '../components/Header.astro';
+import { STOPS, type Hour } from '../lib/stops';
 
-interface Preload { href: string; as: 'image' | 'fetch'; media?: string; type?: string; srcset?: string; sizes?: string }
-interface Props {
-  title: string;
-  description: string;
-  path?: string;
-  ogImage?: string;
-  preloads?: Preload[];
-  jsonLd?: Record<string, unknown>;
-  page?: string;
-  header?: boolean;
-}
-const {
-  title, description, path = Astro.url.pathname, ogImage = '/og/archipelago.jpg',
-  preloads = [], jsonLd, page = 'page', header = true,
-} = Astro.props;
-const site = 'https://tdorffer.com';
-const canonical = new URL(path, site).href;
-const og = new URL(ogImage, site).href;
+interface Props { title: string; description: string; path?: string; ogImage?: string; hour?: Hour; light?: string; page?: string }
+const { title, description, path = Astro.url.pathname, ogImage = '/og/fall.jpg', hour = 'noon', light = STOPS[0].light, page = 'page' } = Astro.props;
+const canonical = new URL(path, Astro.site).href;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-hour={hour}>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title>
-<meta name="description" content={description}>
-<link rel="canonical" href={canonical}>
-<meta name="theme-color" content="#f9f4e6">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Tomás Erdmannsdörffer">
-<meta property="og:title" content={title}>
-<meta property="og:description" content={description}>
-<meta property="og:url" content={canonical}>
-<meta property="og:image" content={og}>
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
-<link rel="preload" href="/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-{preloads.map((p) => (
-  <link rel="preload" href={p.href} as={p.as} media={p.media} type={p.type} imagesrcset={p.srcset} imagesizes={p.sizes} fetchpriority="high" crossorigin={p.as === 'fetch' ? 'anonymous' : undefined} />
-))}
-<style is:inline set:html={tokenCss}></style>
-{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-<slot name="head" />
-<link rel="stylesheet" href="/atlas/interiores.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta name="theme-color" content={light} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tomás Erdmannsdörffer" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={new URL(ogImage, Astro.site)} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" href="/fonts/federo.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/ysabeau-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <slot name="head" />
 </head>
-<body data-page={page} data-atlas-page>
-<a class="skip" href="#main">Skip to content</a>
-{header && <Header />}
-<main id="main">
-<slot />
-</main>
-<slot name="after" />
+<body data-page={page}>
+  <a class="skip" href="#main">Skip to the text</a>
+  <Header />
+  <main id="main"><slot /></main>
+  <slot name="after" />
 </body>
 </html>

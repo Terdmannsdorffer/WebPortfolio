@@ -1,110 +1,91 @@
 ---
-// The index and the island previews share the same recorded experiments.
+// Seven experiments, in the order their islands float around the lab.
 import Base from '../../layouts/Base.astro';
-import Contact from '../../components/Contact.astro';
-import { LAB, labHref } from '../../lib/lab';
-// the composition's order and sizes; the words stay in lib/lab.ts
-const ORDER: [string, 'large' | 'small'][] = [['fluid', 'large'], ['pinn', 'small'], ['rag', 'small'], ['optim', 'large'], ['fno', 'small'], ['ridge', 'large'], ['signal', 'large']];
-const recordingHeights: Record<string, number> = { rag: 570, fno: 652, ridge: 546, signal: 546 };
-const plates = ORDER.map(([id, size]) => ({ d: LAB.find((x) => x.id === id)!, size, height: recordingHeights[id] ?? 702 }));
----
-<Base title="Lab, Tomás Erdmannsdörffer" description="Run seven experiments in your browser, from finding a route across a ridge to training a neural network on a differential equation." page="lab" ogImage="/og/lab.jpg">
-  <div class="lab">
-    <div class="wrap">
-      <h1 class="heading">Lab</h1>
-      <p class="intro">Train a network, find a mountain pass or track a glider on radar. All seven experiments run in your browser. Connecting a language model in Ask the papers is optional.</p>
-      <ul class="plates">
-        {plates.map(({ d, size, height }, i) => (
-          <li class={size} data-id={d.id}>
-            <a class="card-link" href={labHref(d)} aria-label={d.cta}>
-              <span class="pic on-plate"><img src={`/media/loops/${d.id}.avif`} width="1134" height={height} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
-                <video data-src={`/media/loops/${d.id}.mp4`} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span>
-              <span class="t">{d.title}</span>
-            </a>
-            <p class="s">{d.text}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  </div>
-  <Contact />
-</Base>
+import Banner from '../../components/Banner.astro';
+import Next from '../../components/Next.astro';
+import WindFigure from '../../components/WindFigure.astro';
+import { ISLANDS, STOPS, labHref } from '../../lib/stops';
 
+const lab = STOPS.find((s) => s.id === 'lab')!, next = STOPS[STOPS.indexOf(lab) + 1];
+---
+<Base title="Lab, Tomás Erdmannsdörffer" description="Run seven experiments in your browser, from finding a route across a ridge to training a neural network on a differential equation." ogImage="/og/lab.jpg" hour={lab.hour} light={lab.light} page="lab">
+  <Banner name={lab.id} at={lab.at} side={lab.side} scene={lab.scene}>
+    <h1>{lab.name}</h1>
+    <p>Train a network, find a mountain pass or track a glider on radar. All seven experiments run in your browser.</p>
+    <ul class="signs" slot="signs" aria-hidden="true">{ISLANDS.map((d) => <li><a href={labHref(d)} tabindex="-1"><span>{d.title}</span></a></li>)}</ul>
+  </Banner>
+  <ul class="experiments">
+    {ISLANDS.map((d, i) => (
+      <li class:list={{ first: !i }}>
+        <a href={labHref(d)}>
+          <span class="pic">
+            <img src={`/media/loops/${d.id}.avif`} width="1200" height="720" alt="" loading={i > 1 ? 'lazy' : undefined} decoding="async" />
+            <video data-src={`/media/loops/${d.id}.mp4`} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+          </span>
+          <h2>{d.title}</h2>
+        </a>
+        <p>{d.text}</p>
+      </li>
+    ))}
+  </ul>
+  <section class="row" aria-labelledby="wind-title">
+    <h2 id="wind-title">Can a model learn the wind?</h2>
+    <div class="text"><WindFigure /></div>
+  </section>
+  <Next name={next.id} title={next.name} at={next.at} side={next.side} href={next.href} />
+</Base>
 <script>
-  // v5, M19.2: the plate you click carries into its demo's instrument (global.css)
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('.lab .plates a')) {
-    a.addEventListener('click', () => {
-      for (const p of document.querySelectorAll<HTMLElement>('.lab .plates .pic')) p.style.viewTransitionName = '';
-      const pic = a.querySelector<HTMLElement>('.pic');
-      if (pic) pic.style.viewTransitionName = 'lab-demo';
-    });
-  }
-  // v5, M19.3: on touch screens, which have no hover, the plate most in view plays its loop, one at
-  // a time; nothing plays under reduced motion or with Save-Data on
-  if (matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)').matches && !(navigator as any).connection?.saveData) {
-    const seen = new Map<Element, number>();
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) seen.set(e.target, e.intersectionRatio);
-      let best: HTMLVideoElement | null = null, top = 0.6;
-      for (const [pic, ratio] of seen) if (ratio >= top) { top = ratio; best = pic.querySelector('video'); }
-      for (const v of document.querySelectorAll<HTMLVideoElement>('.lab .plates video')) {
-        if (v === best) { if (!v.src) v.src = v.dataset.src!; v.play().then(() => v.classList.add('on')).catch(() => {}); }
-        else { v.pause(); v.classList.remove('on'); }
-      }
-    }, { threshold: [0, 0.6, 0.8, 1] });
-    for (const pic of document.querySelectorAll('.lab .plates .pic')) io.observe(pic);
-  }
-  // v3, M5.5: on hover or focus a plate plays its demo's loop (recorded by scripts/record-demos.mjs);
-  // the video is fetched on the first hover only, and never on touch or under reduced motion
-  if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>('.lab .plates a')) {
-      const v = a.querySelector('video');
-      if (!v) continue;
-      const on = () => { if (!v.src) v.src = v.dataset.src!; v.play().then(() => v.classList.add('on')).catch(() => {}); };
-      const off = () => { v.pause(); v.classList.remove('on'); };
-      a.addEventListener('pointerenter', on); a.addEventListener('focus', on);
-      a.addEventListener('pointerleave', off); a.addEventListener('blur', off);
+  import { carry } from '../../scripts/carry';
+  // a recording plays under the pointer or the focus; on touch screens, the one most in view does
+  const items = [...document.querySelectorAll<HTMLElement>('.experiments li')];
+  const play = (li: HTMLElement | null) => {
+    for (const other of items) {
+      const v = other.querySelector('video')!;
+      if (other === li) { if (!v.src) v.src = v.dataset.src!; v.play().then(() => v.classList.add('on')).catch(() => {}); }
+      else if (v.src) { v.pause(); v.classList.remove('on'); }
+    }
+  };
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches && !(navigator as any).connection?.saveData) {
+    if (matchMedia('(hover: hover)').matches) for (const li of items) {
+      const a = li.querySelector('a')!;
+      a.addEventListener('pointerenter', () => play(li)); a.addEventListener('focus', () => play(li));
+      a.addEventListener('pointerleave', () => play(null)); a.addEventListener('blur', () => play(null));
+    } else {
+      const seen = new Map<Element, number>();
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) seen.set(e.target, e.intersectionRatio);
+        const [best, ratio] = [...seen].reduce((a, b) => (b[1] > a[1] ? b : a));
+        play(ratio >= 0.6 ? best.closest('li') : null);
+      }, { threshold: [0, 0.6, 0.8, 1] });
+      for (const li of items) io.observe(li.querySelector('.pic')!);
     }
   }
+  // the recording you choose grows into the experiment itself
+  for (const li of items) li.querySelector('a')!.addEventListener('click', () => carry({ experiment: li.querySelector('.pic') }));
 </script>
-
 <style>
-  .lab { background: var(--night); color: var(--ice); padding-block: clamp(40px, 7vw, 112px) clamp(64px, 10vw, 160px); }
-  .lab :focus-visible { outline-color: var(--ice); }
-  h1 { font-size: var(--step-6); }
-  .intro { margin-top: var(--space-m); max-width: 52ch; }
-  .plates {
-    margin-top: clamp(40px, 6vw, 96px);
-    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-2xl) var(--gutter);
-    align-items: start;
-  }
-  /* large plates take seven columns, small ones four, set off from the rows' tops */
-  .plates li:nth-child(1) { grid-column: 1 / span 7; }
-  .plates li:nth-child(2) { grid-column: 9 / span 4; margin-top: clamp(80px, 14vw, 240px); }
-  .plates li:nth-child(3) { grid-column: 2 / span 4; margin-top: clamp(40px, 6vw, 96px); }
-  .plates li:nth-child(4) { grid-column: 6 / span 7; }
-  .plates li:nth-child(5) { grid-column: 1 / span 4; margin-top: 5vw; }
-  .plates li:nth-child(6) { grid-column: 6 / span 7; }
-  .plates li:nth-child(7) { grid-column: 2 / span 8; }
-  .plates a { display: block; color: var(--ice); text-decoration: none; }
-  .pic { display: block; overflow: hidden; background: var(--plate); border-radius: var(--radius); }
-  .pic { position: relative; }
+  /* the whole map fits on the first screen, islands and names */
+  :global([data-page=lab] .banner) { min-height: min(100svh, 66rem); }
+  @media (min-width: 800px) { :global([data-page=lab] .banner .sky) { bottom: calc(var(--bank) * -.1); } }
+  :global([data-page=lab] .bank) { bottom: calc(var(--bank) * -.32); }
+  .experiments { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(3rem, 5vw, 5.5rem) clamp(1.5rem, 3.4vw, 4rem); padding-inline: var(--edge); margin-top: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+  .experiments a { display: block; text-decoration: none; }
+  .experiments h2 { margin-top: .55em; font-size: clamp(1.75rem, 2.5vw, 2.75rem); }
+  .experiments a:is(:hover, :focus-visible) h2 { text-decoration: underline var(--saffron) 3px; text-underline-offset: .2em; }
+  .experiments p { margin-top: .5em; max-width: 32em; }
+  .pic { display: block; position: relative; overflow: hidden; background: var(--navy); }
   .pic img { width: 100%; height: auto; }
-  .pic video { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-fast, 0.2s) ease; }
-  .pic video.on { opacity: 1; }
-  .t { display: block; margin-top: var(--space-s); font-size: var(--step-2); font-stretch: 75%; font-weight: var(--heading-wght); }
-  .large .t { font-size: var(--step-3); }
-  .s { margin-top: var(--space-2xs); max-width: 52ch; }
-  @media (max-width: 1023px) {
-    .plates li:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
-    .plates li.small:nth-child(n) { grid-column: span 6; }
-    .plates li:nth-child(2) { grid-column: 7 / span 6; margin-top: var(--space-2xl); }
-    .plates li:nth-child(3) { grid-column: 1 / span 6; }
-    .plates li:nth-child(5) { grid-column: 4 / span 6; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
+  .on { opacity: 1; }
+  @media (min-width: 800px) {
+    .first { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 15fr); column-gap: clamp(1.5rem, 3.4vw, 4rem); }
+    .first a { display: contents; }
+    .first .pic { grid-row: 1 / 3; }
+    .first h2 { align-self: end; margin: 0; }
+    .first p { align-self: start; padding-bottom: 12%; }
   }
-  @media (max-width: 767px) {
-    h1 { font-size: var(--step-4); }
-    .plates li:nth-child(n), .plates li.small:nth-child(n) { grid-column: 1 / -1; margin-top: 0; }
-    .plates li.small:nth-child(n) { margin-left: 16%; }
+  @media (max-width: 799px) {
+    .experiments { grid-template-columns: minmax(0, 1fr); }
+    :global([data-page=lab] .banner) { min-height: 0; }
   }
 </style>

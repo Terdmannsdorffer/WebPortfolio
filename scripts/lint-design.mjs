@@ -26,8 +26,9 @@ if (existsSync(allowFile)) {
   }
 }
 
-// colours may be written raw only in the tokens' own files, SVG, JSON and src/data/
-const hexAllowed = (f) => /(^|\/)(tokens\.[a-z]+)$/.test(f) || f.startsWith('src/data/') || /\.(svg|json)$/.test(f);
+// colours may be written raw only where they get their name: a custom property, the two palettes in
+// src/lib, the tokens' own files, SVG, JSON and src/data/
+const hexAllowed = (f) => /(^|\/)(tokens\.[a-z]+)$/.test(f) || /^src\/lib\/(panel|stops)\.ts$/.test(f) || f.startsWith('src/data/') || /\.(svg|json)$/.test(f);
 // text a visitor reads: in markup, outside tags; in scripts, inside string literals
 const visibleText = (f, line) => {
   if (/\.(astro|md|mdx)$/.test(f)) return line.replace(/<[^>]*>/g, ' ').replace(/\{[^}]*\}/g, ' ');
@@ -43,7 +44,7 @@ const RULES = [
   ['middle dot in text', (f, l) => /·|&middot;/.test(visibleText(f, l))],
   ['emoji', (f, l) => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(l)],
   ['banned words', (f, l) => /passionate|crafting|something amazing/i.test(l)],
-  ['raw hex colour', (f, l) => !hexAllowed(f) && /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])/.test(l.replace(/(href|id|for|aria-[a-z]+)=["'][^"']*["']/g, '').replace(/url\(#[^)]*\)/g, ''))],
+  ['raw hex colour', (f, l) => !hexAllowed(f) && /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])/.test(l.replace(/(href|id|for|aria-[a-z]+)=["'][^"']*["']/g, '').replace(/url\(#[^)]*\)/g, '').replace(/--[\w-]+:\s*#[0-9a-fA-F]{3,8}/g, ''))],
 ];
 
 // rules that need a whole CSS rule, not one line
@@ -67,8 +68,11 @@ const report = (f, n, name, snippet) => {
   found++;
   console.log(`${name.padEnd(24)} ${f}:${n}  ${snippet.trim().slice(0, 120)}`);
 };
+// the island tour that was the homepage in December 2026: kept in the repo, no longer built
+const RETIRED = /^src\/(components\/(Archipelago|IslandBanner|AtlasHeader|Contact)\.astro|styles\/(global|fonts)\.css|lib\/work-figures\.ts)$/;
 for (const p of walk(join(ROOT, 'src'))) {
   const f = rel(p);
+  if (RETIRED.test(f)) continue;
   const text = readFileSync(p, 'utf8');
   text.split(/\r?\n/).forEach((line, i) => {
     for (const [name, test] of RULES) if (test(f, line)) report(f, i + 1, name, line);

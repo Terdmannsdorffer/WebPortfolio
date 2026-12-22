@@ -1,0 +1,113 @@
+/* Reading pages. Each opens on its own stretch of sky and is read in the light of that hour. */
+html { --line: color-mix(in srgb, var(--ink) 38%, transparent); background: var(--ground); color: var(--ink); scrollbar-color: color-mix(in srgb, var(--ink) 55%, transparent) transparent; }
+/* ground and text, unlit and lit marks in a figure, and the colour for what goes wrong */
+html[data-hour=noon]    { --ground: #e6f0fa; --ink: #14284a; --unlit: #c3d6ea; --lit: #1f66b8; --wrong: #b8401f; }
+html[data-hour=dusk]    { --ground: #eee8f6; --ink: #2a2148; --unlit: #d3c7e6; --lit: #6a47a8; --wrong: #b8401f; }
+html[data-hour=sunset]  { --ground: #fbe7e0; --ink: #43202e; --unlit: #f0cabd; --lit: #b4442a; --wrong: #8c2f52; }
+html[data-hour=night]   { --ground: var(--night); --ink: #f1f5ff; --unlit: #2a4676; --lit: #ffb938; --wrong: #ff8f6b; }
+html[data-hour=sunrise] { --ground: #f5e9ef; --ink: #33233f; --unlit: #e3cfdb; --lit: #a14a6c; --wrong: #b8401f; }
+html { --strip: max(100vw, 72rem); --bank: calc(var(--strip) * .215); }
+body { font-weight: 450; font-size: clamp(1.1875rem, 1.08rem + .38vw, 1.4375rem); line-height: 1.5; overflow-x: clip; }
+.top { position: absolute; inset: 0 0 auto; }
+.rest { position: absolute; }
+
+/* ---------- the cloud bank a page is read on: its top under the sky, its underside where the fall goes on ---------- */
+.banner, .next { overflow-x: clip; }
+.bank, .under { position: absolute; left: 0; width: 100%; height: var(--bank); pointer-events: none; background: var(--cloud-strip) 0 0 / var(--strip) 100% repeat-x, var(--ground); background-blend-mode: soft-light; -webkit-mask: var(--cloud-strip) 0 0 / var(--strip) 100% repeat-x; mask: var(--cloud-strip) 0 0 / var(--strip) 100% repeat-x; }
+.bank { view-transition-name: bank; --cloud-strip: url('../assets/nube-cima.webp'); bottom: calc(var(--bank) * -.3); width: calc(100% + var(--strip)); }
+.under { --cloud-strip: url('../assets/nube-base.webp'); z-index: -1; top: calc(var(--bank) * -.3); }
+/* it drifts while the sky behind it is alive, and stops with it */
+.live .bank { animation: drift 300s linear infinite; }
+.banner:has(.rest[aria-pressed=true]) .bank { animation-play-state: paused; }
+@keyframes drift { to { translate: calc(var(--strip) * -1) 0; } }
+
+/* ---------- the sky a page opens on ---------- */
+.banner { position: relative; isolation: isolate; display: grid; min-height: min(84svh, 60rem); color: var(--cloud); }
+.banner.low { min-height: min(66svh, 46rem); }
+.banner .sky { position: absolute; z-index: -1; inset: 0; view-transition-name: sky; }
+.banner ~ * { position: relative; }
+.banner img, .banner canvas, .onward img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x) var(--y); }
+.banner canvas { opacity: 0; transition: opacity .9s; }
+.banner.low picture::after { content: ''; position: absolute; inset: 0 0 auto; height: 8rem; background: var(--foot); mix-blend-mode: multiply; scale: 1 -1; }   /* the still is cut there; the live scene has its own */
+@media (min-aspect-ratio: 17/10) { .banner:not(.low) picture::after { content: ''; position: absolute; inset: 0 0 auto; height: 8rem; background: var(--foot); mix-blend-mode: multiply; scale: 1 -1; } }
+.banner .live canvas { opacity: 1; }
+.banner .words, .onward .words { position: relative; }
+.banner .words { view-transition-name: words; align-self: center; margin: 5.5rem var(--edge) calc(var(--bank) * .56); width: min(33vw, 33rem); font-weight: 500; font-size: clamp(1.1875rem, .95rem + .62vw, 1.625rem); line-height: 1.4; text-shadow: var(--shade); }
+.banner[data-side=right] .words { justify-self: end; width: min(31vw, 31rem); }          /* room for the sail */
+.banner h1 { font-size: clamp(2.5rem, 4.35vw, 4.75rem); }
+.banner h1 + * { margin-top: .7em; }
+.banner p + p { margin-top: .7em; }
+.banner .rest { bottom: calc(var(--bank) * .62); }
+.banner .signs li { position: absolute; }
+
+/* ---------- text: a heading at the side, the words beside it ---------- */
+.row { display: grid; grid-template-columns: minmax(0, 15fr) minmax(0, 34fr); gap: 1.2rem clamp(2rem, 5vw, 6.5rem); padding-inline: var(--edge); margin-top: clamp(3.5rem, 7.5vw, 8rem); scroll-margin-top: 2rem; }
+.banner + .row, .banner + * > .row:first-child { margin-top: clamp(1.5rem, 3vw, 3rem); }
+.row h2 { font-size: clamp(2rem, 2.9vw, 3.25rem); line-height: 1.05; }
+.row h3 { font: 650 1.12em/1.25 Ysabeau, 'Ysabeau Fallback', sans-serif; }
+.text { grid-column: 2; min-width: 0; }
+.text > :is(p, ul, ol, dl) { max-width: 35em; }
+.text > * + * { margin-top: 1em; }
+.text ul:not([class]) { padding-left: 1.1em; list-style: disc; }
+.text ul:not([class]) li + li { margin-top: .35em; }
+.text li::marker { color: var(--lit); }
+.text a:not(.go), .row > p a, .plain a { text-decoration: underline var(--saffron) 2px; text-underline-offset: .22em; transition: text-decoration-color .2s; }
+html:not([data-hour=night]) :is(.text a:not(.go), .row > p a, .plain a) { text-decoration-color: var(--amber); }
+:is(.text a:not(.go), .row > p a, .plain a):hover { text-decoration-color: currentColor; }
+strong, b { font-weight: 700; }
+.lead { font-size: 1.32em; line-height: 1.36; max-width: 27em !important; }
+.facts div + div { margin-top: .8em; }
+.facts dt { font-weight: 700; }
+.small { font-size: .88em; line-height: 1.42; }
+.text figure { margin-top: 1.8em; }
+.text figure + figure { margin-top: 2.4em; }
+figcaption { margin-top: .8em; max-width: 39em; font-size: .88em; line-height: 1.42; }
+.text > figure img, .text .fig img { width: 100%; height: auto; }
+pre { margin: 0; padding: 1.1em 1.2em; background: color-mix(in srgb, var(--unlit) 46%, var(--ground)); font: inherit; font-size: .82em; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { font: inherit; }
+.text-button { border: 0; padding: 0; min-height: 44px; background: none; cursor: pointer; text-decoration: underline var(--saffron) 2px; text-underline-offset: .22em; }
+.text-button:hover { text-decoration-color: currentColor; }
+
+/* ---------- sliders ---------- */
+input[type=range] { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 3px no-repeat; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 29px; height: 23px; background: var(--saffron); border: 1.5px solid rgb(140 72 10 / .7); border-radius: 50% 50% .2em .2em / .5em .5em .25em .25em; transition: scale .25s var(--puff); }
+input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 29px; height: 23px; background: var(--saffron); border: 1.5px solid rgb(140 72 10 / .7); border-radius: 50% 50% .2em .2em / .5em .5em .25em .25em; }
+input[type=range]:hover::-webkit-slider-thumb { scale: 1.12; }
+
+/* ---------- the way on: the next stretch of sky comes up from under the page ---------- */
+.next { position: relative; margin-top: clamp(4.5rem, 9vw, 9.5rem); color: var(--cloud); }
+.onward { position: relative; isolation: isolate; display: grid; align-items: center; min-height: min(88svh, 62rem); text-decoration: none; }
+.onward picture { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
+.onward img { transition: scale 1.4s cubic-bezier(.2, .6, .2, 1); transform-origin: var(--x) var(--y); }
+.onward:hover img { scale: 1.035; }
+.onward:hover .go { background: var(--gold); border-radius: 50% 50% .3em .3em / 1.05em 1.05em .1em .1em; translate: 0 -3px; }
+.onward .words { display: grid; justify-items: start; gap: 1.6rem; margin: calc(var(--bank) * .62) var(--edge) 6rem; width: min(33vw, 33rem); text-shadow: var(--shade); }
+.next[data-side=right] .words { justify-self: end; width: min(31vw, 31rem); }
+.onward strong { font: 400 clamp(2.5rem, 4.7vw, 4.75rem)/1 Federo, 'Federo Fallback', serif; letter-spacing: -.012em; text-wrap: balance; }
+.onward picture::after { content: ''; position: absolute; inset: auto 0 0; height: 12rem; background: var(--foot); mix-blend-mode: multiply; }
+.reach { position: absolute; left: var(--edge); bottom: .9rem; font-weight: 600; text-shadow: var(--shade); }
+
+@media (max-width: 1199px) { :is(.banner, .onward) .words { width: 31vw; } }
+
+/* ---------- small screens: the picture first, then its words on the ground ---------- */
+@media (max-width: 799px) {
+  .banner, .banner.low { display: block; min-height: 0; color: inherit; }
+  .banner .sky { position: relative; height: 60svh; }
+  .banner.low .sky { height: 48svh; }
+  .banner canvas, .banner .rest, .banner .signs { display: none; }
+  .banner picture::after { content: ''; position: absolute; inset: 0 0 auto; height: 9rem; background: var(--foot); mix-blend-mode: multiply; scale: 1 -1; }
+  .banner .words, .banner[data-side=right] .words { width: auto; margin: -2.2rem var(--edge) 0; position: relative; text-shadow: none; }
+  .banner h1 { font-size: clamp(2.5rem, 10.6vw, 4rem); }
+  .banner .words::before { content: none; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .text { grid-column: 1; }
+  .lead { font-size: 1.2em; }
+  .onward { min-height: 100svh; align-items: end; }
+  .onward img { object-position: 50% 0; }
+  .onward .words, .next[data-side=right] .words { width: auto; margin: 0 var(--edge) 8.4rem; justify-self: start; }
+  .high .onward { align-items: start; }
+  .high .onward .words { margin: calc(var(--bank) * .72) var(--edge) 0; }
+  .reach { right: var(--edge); }
+}
+@media (max-width: 599px) { .banner img { object-position: 50% var(--ty, 13%); } }
+@media print { .sky, .next, .rest, .top nav { display: none !important; } .banner { min-height: 0; color: inherit; } .banner .words { text-shadow: none; } }

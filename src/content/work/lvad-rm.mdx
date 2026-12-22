@@ -1,8 +1,9 @@
 ---
 title: Heart-pump speed with reward machines
 context: Course project, IIC3675 Reinforcement Learning, PUC Chile, 2026.
-summary: A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set the pump's speed beat by beat in a JAX model of a failing heart, from the pump's own noisy signals, with a reward machine that counts the beats since the valve last opened. On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician's fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed.
-description: Reinforcement-learning control of an LVAD's speed in a JAX model of a failing heart, with a counting reward machine over the aortic valve's openings and noisy, pump-only signals.
+opening: "I trained a controller to adjust a simulated pump on each beat. Then I changed the pressure and checked which controller held up."
+summary: A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set the pump’s speed beat by beat in a JAX model of a failing heart, from the pump’s own noisy signals, with a reward machine that counts the beats since the valve last opened. On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician’s fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed.
+description: Reinforcement-learning control of an LVAD’s speed in a JAX model of a failing heart, with a counting reward machine over the aortic valve’s openings and noisy, pump-only signals.
 order: 3
 highlight: Across 2,048 simulations, a controller cut long valve closures from 2.80 to 0.18 per 100 beats. Higher blood pressure changed the outcome.
 year: '2026'
@@ -21,16 +22,16 @@ numbers:
   - value: the detector's false positives in about 1 of 3 closed beats under hypertension
     source: lvad-rm, docs/phase5_decisions.md
 role: Solo project. I reimplemented the heart, circulation and pump model in JAX, built the reward machine and the environment, and trained and evaluated every agent.
-result: From pump signals alone, the agents cut the valve's long closures from 2.80 to about 0.2 per 100 beats on unseen patients. An oracle that knows the reward machine's state reaches 0.01, so the gap is in inferring that state, not in the sensor.
+result: From pump signals alone, the agents cut the valve’s long closures from 2.80 to about 0.2 per 100 beats on unseen patients. An oracle that knows the reward machine’s state reaches 0.01, so the gap is in inferring that state, not in the sensor.
 teaser:
-  - "A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set its speed beat by beat in a JAX model of a failing heart, from the pump's own noisy signals, with a reward machine that counts the beats since the valve last opened."
-  - "On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician's fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed."
+  - "A heart pump (LVAD) set to the wrong speed can keep the aortic valve shut. I trained agents that set its speed beat by beat in a JAX model of a failing heart, from the pump’s own noisy signals, with a reward machine that counts the beats since the valve last opened."
+  - "On 2,048 unseen patients the valve stays shut five beats in a row 0.18 times per 100 beats, against 2.80 at the clinician’s fixed speed. Under a hypertension protocol the agents fail almost as badly as the fixed speed."
 links:
   - label: See the code
     href: https://github.com/Terdmannsdorffer/lvad-rm
 credits:
   - "Heart, circulation and pump model: Simaan et al. (2009), reimplemented in JAX."
-  - "Every number here comes from the repository's results (results/phase5 and results/phase6)."
+  - "Every number here comes from the repository’s results (results/phase5 and results/phase6)."
 ---
 
 import CaseSection from '../../components/CaseSection.astro';
@@ -58,7 +59,7 @@ Knowing the machine's state matters: an oracle that sees it almost never lets th
 
 </CaseSection>
 
-<CaseSection title="What didn't work">
+<CaseSection title="What didn’t work">
 
 Under a hypertension protocol, the valve detector gives false positives in about one of three closed beats. The agents believe the valve has just opened, don't slow the pump enough, and the valve stays shut: about 14.5 closures per 100 beats, close to the fixed speed's 15.1.
 
