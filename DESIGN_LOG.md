@@ -12,7 +12,7 @@ Tomás asked how to get more polished models for the trees, the grass and the pe
 
 - **More triangles were not the answer.** What good stylised trees share is one trick: leaves stuck on a round mass and lit as if they were that mass. Good stylised grass is single bent blades that lean together in tufts.
 - **A good figure is made twice**, once in full detail and once light, and the light one wears the detail of the other as a texture. Clothes look right when they are cut and dropped on a body, not modelled in place.
-- **Free packs were looked at and left** (Quaternius, CC0): they bring a second style next to the islands. **Programs that generate models from a picture** were ruled out too: one needs a bigger graphics card and Linux, and the other’s licence leaves out the EU, the UK and South Korea.
+- **Free packs were looked at and left** (Quaternius, CC0): they bring a second style next to the islands. **Programs that generate models from a picture** were ruled out too: one is made for Linux and needs at least 24 GB of graphics memory, and the other’s licence leaves out the EU, the UK and South Korea.
 
 ### What changed
 
