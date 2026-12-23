@@ -30,7 +30,7 @@ node scripts/budget.mjs --headless --idle 6000       # what each page downloads
 
 - `src/lib/stops.ts` is the list of stops: name, island, side of the screen, hour of the day. The homepage, Work and the “Keep falling” links all come from it.
 - `src/components/Fall.astro` is the homepage. `src/scripts/fall.ts` starts the live scene when the browser can run it; otherwise the still pictures stay.
-- `design/estudio/` is the scene. `caida.mjs` puts the fall together and `salto.mjs` runs it, in a worker where the browser allows one. `cornisa.mjs` is the ledge, `cielo.mjs` the sky, the land and the clouds, `viajero.mjs` the person falling, `acabado.mjs` the last pass over the picture.
+- `design/estudio/` is the scene. `caida.mjs` puts the fall together and `salto.mjs` runs it, in a worker where the browser allows one. `cornisa.mjs` is the ledge, `cielo.mjs` the sky, the land and the clouds, `viajero.mjs` the person falling, `follaje.mjs` every tree, vine and blade of grass, `acabado.mjs` the last pass over the picture.
 - The islands are in `jardines.mjs` (with `refugio`, `arquitectura`, `alturas` and the modelling kit in `taller`), the lab’s seven small ones in `expedicion.mjs`, and the six objects on About in `mesa.mjs`.
 - `src/pages/work/` and `src/content/work/` are the case studies. `src/pages/lab/` and `src/demos/` are the experiments.
 
@@ -47,7 +47,18 @@ The tour that was the homepage before this one is no longer on the site. Its fil
 | `python tools/build_stars.py <bsc5.dat.gz>` | The stars over Santiago |
 | `python tools/build_clouds.py` | The bank of cloud the pages rest on |
 | `python tools/build_type.py <folder>` | The two typefaces and `src/styles/type.css` |
-| `blender -b --factory-startup -P design/estudio/viajero/esculpir.py` | The person falling |
+| `follaje/hojas.py`, in Blender and then in Python (its first lines say how) | The sheet of leaves (`follaje/hojas.webp`) |
+| The four steps below | The person falling |
+
+The person falling is made in four steps, from `design/estudio/viajero/`, with any empty folder outside the repo for what passes between them. Blender 4.2 with Cycles; the last step needs numpy, scipy and Pillow. About three minutes in all with a recent graphics card.
+
+```bash
+for g in jacket trousers skirt wrap; do blender -b --factory-startup -P telas.py -- $g <folder>; done   # the clothes, cut loose and let fall
+blender -b --factory-startup -P esculpir.py -- <folder>     # every part, heavy and light (add names to redo only some)
+                                                            # the face is in cara.py, the hair in pelo.py
+blender -b --factory-startup -P hornear.py -- <folder>      # the heavy detail, copied on to the light parts
+python pintar.py <folder>                                   # colour and stitches, and the files the page loads
+```
 
 ## Deploying
 

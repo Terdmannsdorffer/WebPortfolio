@@ -4,6 +4,51 @@ Newest entry first within each phase. Each milestone entry says what was checked
 
 ---
 
+## 2026-12-22 · Better plants and a better person
+
+Tomás asked how to get more polished models for the trees, the grass and the person falling, and then to use what was found. Halfway through, he saw the first new face up close and rejected it: he wanted the style of an animated film.
+
+### What was found
+
+- **More triangles were not the answer.** What good stylised trees share is one trick: leaves stuck on a round mass and lit as if they were that mass. Good stylised grass is single bent blades that lean together in tufts.
+- **A good figure is made twice**, once in full detail and once light, and the light one wears the detail of the other as a texture. Clothes look right when they are cut and dropped on a body, not modelled in place.
+- **Free packs were looked at and left** (Quaternius, CC0): they bring a second style next to the islands. **Programs that generate models from a picture** were ruled out too: one needs a bigger graphics card and Linux, and the other’s licence leaves out the EU, the UK and South Korea.
+
+### What changed
+
+- **Trees, bushes, vines, ferns and grass** (`follaje.mjs`) have leaves and blades that move with the wind, from one sheet of leaves of 136 KB.
+- **The person** (`viajero/`) has new clothes from a cloth solver, new boots, gloves, satchel and sail, 47 joints, and folds, seams and stitches in two small pictures.
+- **The face** starts from the stylised head of Blender Studio’s Human Base Meshes (CC0), with its landmarks moved: eyes a quarter of the face wide and one eye apart, thick brows, a soft nose, a wide closed smile. The hair is 39 locks combed from a parting.
+
+### Decisions that were not obvious
+
+- **The first face failed because it was real.** Wrinkles, pores and stubble copied from a detailed sculpt read as dirt at 30 pixels and as an old man close up. Skin is now clean, and its light is a soft ramp while cloth keeps its two steps.
+- **The eyes are drawn by formula in the shader**, so they are sharp at any size. Their edge is softened by one pixel exactly. At three, the white leaked into the iris and brown eyes turned grey at the size people see them.
+- **The lenses only add their glints.** A tint of 9 % did the same to the eyes in strong light.
+- **The figure now shows its face.** Under the sail it looks at the island beside it, with a wider grip so the arm is not in the way. At the last stop it stands two steps lower, nearer to the camera, with the whole workshop behind it.
+
+### Measured (production build, this PC)
+
+| Check | Before | Now |
+|---|---|---|
+| The person, drawn | 12,123 points, 19,474 triangles | 25,913 points, 32,841 triangles |
+| The person, downloaded | 209 KB | 444 KB in three files |
+| Home, first visit, phone (limit 1.5 MB) | 968 KB | 1.33 MB |
+| Home, first visit, desktop (limit 3 MB) | 996 KB | 1.35 MB |
+| Graphics card, one picture, 1440 × 900 at density 2 | 1.7 to 2.2 ms | 1.8 to 2.8 ms |
+| The same as a phone draws it, 390 × 844 at density 1.6 | not measured | 0.6 to 1.0 ms |
+
+- The page tests pass in Chrome at 390, 768, 1024, 1440 and 1920 px, and in Firefox and WebKit (Safari’s engine) at 390, 768 and 1440 px. Of 3,016 pieces of text none is too faint, and 2 are close to the limit.
+- On a first visit the live scene takes over after 1.3 to 1.5 s, and every island is there by 3.4 s. A steady scroll to the end has one hitch, of 60 to 80 ms.
+
+### Not met, not tested
+
+- PINN Playground and Optimizer Race still load 221 KB and 170 KB of script against a limit of 120 KB.
+- Not tried on a real phone. The figures for a phone come from this PC’s graphics card, which is far faster than one.
+- The WebKit used for testing cannot open AVIF pictures, so it showed the words and links but not the scene.
+
+---
+
 ## 2026-12-22 · The fall
 
 Tomás liked the islands but not the page around them, which looked like many others, and asked for the feeling of *Tears of the Kingdom*, taken here as height, air and seeing where you will land. Two more requests: a falling figure that looks well made, and a new mark in place of the TE monogram.
