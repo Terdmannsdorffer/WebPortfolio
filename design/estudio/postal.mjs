@@ -2,7 +2,7 @@
 import {fall} from './caida.mjs'
 const canvas=document.querySelector('canvas'),q=new URLSearchParams(location.search),moon=q.has('moon')?+q.get('moon'):null
 const unzip=async url=>new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-const files={height:'tierra/altura.webp',color:'tierra/color.avif',relief:'tierra/relieve.avif',streets:'tierra/calles.avif',stars:'tierra/estrellas.bin'}
+const files={height:'tierra/altura.webp',color:'tierra/color.avif',relief:'tierra/relieve.avif',streets:'tierra/calles.avif',leaves:'follaje/hojas.webp',dress:'viajero/viajero-color.avif',folds:'viajero/viajero-datos.avif',stars:'tierra/estrellas.bin'}
 const F=fall(canvas,files,{moon,budget:9e6,heart:new Uint8Array(await unzip('/heart.bin'))})
 F.resize(1280,720,1);while(!F.bake(8)){}
 F.enter(await unzip('viajero/viajero-gz.bin'));await F.ready;F.sky.streets()

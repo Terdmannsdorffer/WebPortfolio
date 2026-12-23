@@ -1,6 +1,7 @@
 import {resident} from './espacio.mjs'
 import * as T from 'three'
-import {Sculpture,group,v,tau,PI,sin,cos,rand,seed,pick,gold,bronze,tree,leaf,cypress,stone,rgb} from './taller.mjs'
+import {Sculpture,group,v,tau,PI,sin,cos,rand,seed,pick,gold,bronze,stone,rgb,skip,apart} from './taller.mjs'
+import {leaf,cypress,cushion,vine,flower,sward} from './follaje.mjs'
 // Locations are fixed in the same coordinate frame as the main islands.
 // Monuments in order: wave, whirlpool, pages, optimizer tracks and twin clocks.
 export const moons=[v(-31,2,-20),v(24,1,-16),v(-30,1,-2),v(-17.7,3.65,-18.8),v(4.5,3,-29),v(6.9,.88,-12),v(-7.45,1.6,-11.9)]
@@ -17,8 +18,9 @@ export function buildMoon(parent,index,mat){
   for(let j=0;j<23;j++){
     const a=j*tau/23,x=r*sin(a),z=r*cos(a)
     ground.rod(v(x*.48,-rand(1.1,2.77),z*.47),v(x,0,z),.066,pick([0x636454,0x3a4a4e,0x535052]),.41,6)
-    ground.gem(v(x,.05,z),.49,.33,.47,pick([0x7ba226,0x97a01a,0xe6ab2d]))
-    for(let k=0;k<5;k++)ground.ball(v(x+rand(-.16,.16),rand(.26,.44),z+rand(-.21,.21)),.06,pick([0xffd000,0xff6c32,0xfffabe]))
+    const hue=pick([0x7ba226,0x97a01a,0xe6ab2d]);skip(20)
+    apart(j*29+index,()=>cushion(ground,v(x,.05,z),.52,.27,hue,{dense:1.2}))
+    for(let k=0;k<5;k++){const p=v(x+rand(-.16,.16),rand(.26,.44),z+rand(-.21,.21)),c=pick([0xffd000,0xff6c32,0xfffabe]);skip(80);apart(j*5+k,()=>flower(ground,v(p.x,.18,p.z),p.y-.06,.062,c))}
     if(j%4===0)cypress(ground,x,.15,z,.5+rand()*.8)
   }
   const origin=v()
@@ -96,20 +98,16 @@ export function buildMoon(parent,index,mat){
     const root=dir.clone().multiplyScalar(2.16)
     if(j%2===0){
       const len=rand(.45,1.31)
-      for(let m=0;m<11;m++){
-        const base=root.clone().multiplyScalar(1.14-.13*m/11)
-        base.y=.11-len*m/11
-        ground.gem(base,.093,.163,.077,pick([0x74aa42,0x50742d,0xa9ae39]),[.66*sin(a*m),a,.19])
-      }
+      skip(231);apart(j*13+index,()=>vine(ground,root.clone().multiplyScalar(1.16).setY(.10),dir,len))
     }
     for(let u=0;u<6;u++){
       const b=point(rand(1.62,2.31),rand(-.18,.18))
       b.y=.227
-      const top=b.clone().add(v(rand(-.26,.26),rand(.18,.44),rand(-.27,.27)))
-      leaf(ground,b,top,.072,rand(0,tau),pick([0xc39e18,0x61872a,0x92b635]))
-      if(u%2)ground.gem(top,.049,.088,.053,pick([0xffeada,0xfee672,0xe24a17]),[.22,0,.24])
+      const top=b.clone().add(v(rand(-.26,.26),rand(.18,.44),rand(-.27,.27)));skip(2)
+      if(u%2){const c=pick([0xffeada,0xfee672,0xe24a17]);skip(20);apart(j*11+u,()=>flower(ground,b,top.y-b.y,.058,c))}
     }
   }
+  apart(index+90,()=>sward(ground,260,()=>{const a=rand(0,tau),r=rand(1.56,2.30);return [cos(a)*r,sin(a)*r,1]},(x,z)=>.17-.5*Math.max(0,Math.hypot(x,z)-2.1),{colors:[0x3c6a2b,0x75993a,0xb0c04b],tall:.36}))
   ground.mesh(p,mat.base)
   const object=crest.mesh(p,mat.brass)
   return {g:p,update(t){

@@ -1,4 +1,5 @@
-import {Sculpture,v,gold,bronze,rand,pick,PI,sin,cos,tau,cypress,tree} from './taller.mjs'
+import {Sculpture,v,gold,bronze,rand,pick,PI,sin,cos,tau} from './taller.mjs'
+import {cypress,tree} from './follaje.mjs'
 
 // A small timber workshop on the lee side of a folded, snow-lined ridge.
 export function refugio(s,g,m,anim){

@@ -1,6 +1,7 @@
 import {resident} from './espacio.mjs'
 import * as T from 'three'
-import {Sculpture,v,group,tau,PI,cos,sin,seed,pick,rand,cypress,stone,tree,gold,bronze,leaf} from './taller.mjs'
+import {Sculpture,v,group,tau,PI,cos,sin,seed,pick,rand,skip,apart,stone,gold,bronze} from './taller.mjs'
+import {tree,cypress,cushion,vine} from './follaje.mjs'
 
 const jade=0x20665c,slate=0x304754,porcelain=0xffe6a9,red=0xbc4219
 // A terraced crag with a lintel or grove, reached by a rising stone viaduct.
@@ -14,16 +15,13 @@ export function heights(g,k,m,anim,falls){
   const base=v(x,y,z)
   // Interlocking faces, talus, moss and hanging roots break up the rock profile.
   s.pillar(v(x,y-1.72,z),1.57,.33,3.24,slate,11)
-  s.pillar(v(x,y-.12,z),1.58,1.69,.29,0x708633,13)
+  s.pillar(v(x,y-.12,z),1.58,1.69,.29,0x5d7530,13)
   for(let i=0;i<20;i++){
     const a=tau*i/20, d=v(cos(a),0,sin(a)), at=base.clone().addScaledVector(d,1.43)
     s.rod(base.clone().addScaledVector(d,rand(.47,1)).add(v(0,-rand(1.55,3.96),0)),at,.08,pick([slate,0x505558,0x706450]),rand(.32,.61),5)
-    s.gem(at,.5,.29,.45,pick([0x729537,0x9faf36,0xd89c23]))
-    if(i%2===0)for(let j=0;j<rand(6,17);j++){
-      const p=at.clone().addScaledVector(d,.43+.11*sin(j*.48))
-      p.y-=j*.142
-      s.gem(p,.105,.188,.12,j%4?0x517639:0xabb832)
-    }
+    const hue=pick([0x729537,0x9faf36,0xd89c23]);skip(20)
+    apart(i*37+k,()=>cushion(s,at,.52,.27,hue,{dense:1.3}))
+    if(i%2===0){let n=0;while(n<rand(6,17)){skip(20);n++}apart(i*41+k,()=>vine(s,at.clone().addScaledVector(d,.44),d,n*.142))}
     if(i%3===1&&d.z<.5)cypress(s,at.x,at.y,at.z,rand(1.2,2.35))
   }
   // Direction and transverse offset of the masonry, including the arched soffit.

@@ -2,7 +2,8 @@ import * as T from 'three'
 import {refugio} from './refugio.mjs'
 import {heights,motes} from './alturas.mjs'
 import {buildings} from './arquitectura.mjs'
-import {Sculpture,group,seed,v,rand,pick,stone,gold,bronze,shade,leaf,frond,cypress,tree,rgb,PI,sin,cos,tau} from './taller.mjs'
+import {Sculpture,group,seed,v,rand,pick,stone,gold,bronze,shade,rgb,skip,apart,PI,sin,cos,tau} from './taller.mjs'
+import {leaf,frond,cypress,tree,cushion,shrub,vine,sward,flower} from './follaje.mjs'
 const bronzeDark=0x683a22,ivory=0xffe1a2,glass=0x164f61,azure=0x24e5fb
 const angleY=[PI/2,0,0],zero=v()
 let heartBytes=null
@@ -17,7 +18,7 @@ function plinth(s,x,y,z,r,h){
 // The cliffs are built from overlapping, irregular basalt columns interrupted by turf shelves.
 function cliff(s,k){
   const faces=[0x5b5e58,0x4b5856,0x44535a,0x685e50,0x8b7360,0x374955,0x56605d]
-  const turf=k===3?[0xdc9330,0xe7a53a,0xaf7e2f]:[0x90a530,0x749731,0xbaba34,0xb2ab23,0x658832]
+  const turf=k===3?[0xdc9330,0xe7a53a,0xaf7e2f]:[0x90a530,0x749731,0xbaba34,0xb2ab23,0x658832],ivy=k===3?[0x5a3b16,0x9a6420,0xcf8f31,0xefc262]:undefined
   s.pillar(v(0,-2.14,0),2.78,.81,2.94,0x344653,11)
   s.pillar(v(0,-1.1,0),3.99,2.42,1.86,0x5d6350,15)
   s.pillar(v(0,-.012,0),3.69,3.66,.226,turf[1],15)
@@ -33,23 +34,18 @@ function cliff(s,k){
       if(j)continue
       if((k===2&&Math.abs(x)<1.26&&z>0)||(k!==2&&Math.abs(x)<.84&&z>0))continue
       const out=v(x+dx*w*.8,top,z+dz*w*.8)
-      s.gem(center,w*1.34,rand(.12,.26),w*1.34,pick(turf),[0,rand(),0])
+      const high=rand(.12,.26),hue=pick(turf);skip(21)
+      apart(i*31+k,()=>cushion(s,center,w*1.30,high*1.15,hue))
       for(let u=0;u<3;u++){
         const start=out.clone().add(v(.33*dz*(u-1),-.05,.33*dx*(1-u)))
         const low=b.clone().add(v(dx*w*.62+dz*(u-1)*.29,rand(-.83,.37),dz*w*.62-dx*(u-1)*.29))
         s.rod(low,start,.038,pick(faces),rand(.12,.27),5)
       }
       for(let q=0;q<4;q++){
-        let point=out.clone().add(v(rand(-.28,.28),rand(-.08,.09),rand(-.28,.28))),bush=rand(.12,.31)
-        s.gem(point,bush,bush*rand(.55,1.15),bush,pick(turf),[0,rand(),0],0,.23)
-        if(rand()>.46){
-          const length=rand(.36,1.88)
-          for(let m=1;m<=11;m++){
-            let u=m/11,d=.12*(1-u*.8)
-            const b=point.clone().add(v(dx*.19+.045*sin(m),-u*length,dz*.19+.06*cos(m)))
-            s.gem(b,d,d*1.68,d,rgb(pick(turf),rand(.48,1.02)),[.1,0,.3*sin(m)])
-          }
-        }
+        const point=out.clone().add(v(rand(-.28,.28),rand(-.08,.09),rand(-.28,.28))),bush=rand(.12,.31);rand()
+        const tone=pick(turf);skip(21)
+        if(q<1||bush>.25)apart(i*53+q*7+k,()=>shrub(s,point,bush*.98,tone))
+        if(rand()>.46){const length=rand(.36,1.88);skip(242);apart(i*71+q*5+k,()=>vine(s,point.clone().add(v(dx*.15,0,dz*.15)),v(dx,0,dz),length,ivy))}
       }
       if(i%3===0){
         const bottom=v(x*.72,-len-1.8,z*.7)
@@ -61,35 +57,17 @@ function cliff(s,k){
     let a=rand(0,tau),r=rand(3.2,5.82),size=rand(.026,.145)
     s.gem(v(sin(a)*r,rand(-3.5,-1.05),cos(a)*r),size,size*rand(1,2),size,pick(faces),[rand(),rand(),0])
   }
-  for(let j=0;j<320;j++){
-    const a=rand(.23,tau-.23),r=rand(3.74,4.24),x=sin(a)*r,z=cos(a)*r
-    if(k===2&&Math.abs(x)<1.3&&z>0)continue
-    let point=v(x,.11,z)
-    for(let l=0;l<5;l++){
-      const size=rand(.16,.48),dir=a+(l-2)*.65
-      leaf(s,point,point.clone().add(v(size*cos(dir),rand(.16,.49),size*sin(dir))),rand(.04,.096),dir+PI/2,pick(turf))
-    }
-    if(j%4===0){
-      const base=v(x,.48,z)
-      s.rod(point,base,.009,0x549940,.01,3)
-      for(let d=0;d<4;d++)s.gem(base.clone().add(v(.062*cos(d*1.57),rand(-.016,.03),.062*sin(d*1.57))),.046,.046,.046,pick([0xffe65a,0xfff8d6,0xffffff]))
-    }
+  // the grass on top: a field that thins out towards the paths, taller at the rim, with flowers in it
+  const field=k===3?[0x8f5c1c,0xcf9130,0xf2c35e]:[0x37672c,0x679538,0xa3b945],wide=k===2?1.86:1.06,onPath=(x,z)=>Math.abs(x)<wide&&z>0
+  const ground=(x,z)=>.10-.55*Math.max(0,Math.hypot(x,z)-3.70)
+  const spot=()=>{const a=rand(0,tau),r=Math.sqrt(rand(3.4,17.2)),x=r*sin(a),z=r*cos(a);return onPath(x,z)?null:[x,z,(r>3.5?1.25:.85)*(Math.abs(x)<wide+.22&&z>0?.6:1)]}
+  sward(s,1500,spot,ground,{colors:field,tall:.36})
+  for(let i=0;i<330;i++){
+    const a=rand(0,tau),r=i%4?rand(3.45,4.18):rand(1.9,3.6),x=r*sin(a)+rand(-.1,.1),z=r*cos(a)+rand(-.1,.1)
+    if(onPath(x,z))continue
+    flower(s,v(x,ground(x,z),z),rand(.20,.40),rand(.046,.070),pick(i%7<5?[0xffffff,0xfff6dc,0xffe466]:[0xff9a2a,0xf2503a,0xfff0a8]))
   }
-  for(let i=0;i<1300;i++){
-    const a=rand(0,tau),r=rand(1.86,4.14),x=r*sin(a),z=r*cos(a)
-    if(Math.abs(x)<(k===2?1.86:1.06)&&z>0)continue
-    let h=rand(.09,.37),base=v(x,.11,z)
-    const c=pick(turf)
-    for(let j=0;j<3;j++){
-      const dir=rand(0,tau),b=base.clone().add(v(.056*cos(dir),0,.056*sin(dir)))
-      s.tri(base,b,b.clone().add(v(.36*h,h,rand(-h,h)*.46)),rgb(c,.53),c,rgb(c,1.6))
-    }
-    if(i%5===0){
-      const tip=v(x,.16+h,z)
-      s.rod(base,tip,.012,0x58722b,.008,3)
-      s.gem(tip,.058,.055,.058,pick([0xfafcee,0xffa20c,0xff4526,0xffffff,0xffef9e]),[0,rand(),rand()])
-    }
-  }
+  seed([1328335083,177155767,1645663246,3204884777,2880159538,232958777,1395437306][k])   // the buildings keep their places
 }
 function arch(s,x,y,z,w,h,depth=.5){
   const r=w*.5,d=.24

@@ -1,8 +1,9 @@
 // The materials every island shares, with wind in the foliage and moving light in the water.
 import * as T from 'three'
 import {finishMaterials} from './patinas.mjs'
+import {garden} from './follaje.mjs'
 export const surface=(opts={})=>new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:6,specular:0x090705,...opts})
-export function palette(){
+export function palette(sheet){
   const materials={
     base:surface(),silk:surface({vertexColors:false,color:0xff4514}),
     red:surface({vertexColors:false,shininess:22,color:0xe02417,specular:0xa24830}),
@@ -11,6 +12,7 @@ export function palette(){
     lamp:surface({emissive:0xff9c1d,emissiveIntensity:.5}),
     water:surface({shininess:38,specular:0x308fbd})}
   const breeze={value:0}
+  if(sheet)materials.base.userData.plant=garden({wind:breeze,sheet})
   // Keep rock and masonry rigid. Only the thin green and yellow foliage catches the wind.
   materials.base.onBeforeCompile=shader=>{
     shader.uniforms.windTime=breeze

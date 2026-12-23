@@ -7,63 +7,84 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,t)=>a+(b-a)*t
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const UNIT=1.8,DEG=PI/180
-export const FEET=.94                               // hips to sole, standing, in metres
 
+// viajero/pintar.py writes it: numbers as the step from the one before, low bytes first and then the high ones, which zips to a third
 function read(buffer){
-  const [nv,nt,nb]=new Uint32Array(buffer,0,3),dv=new DataView(buffer),bones=[]
-  let o=16
+  const [nv,nt,nb,alone,lone]=new Uint32Array(buffer,0,5),dv=new DataView(buffer),raw=new Uint8Array(buffer),bones=[]
+  let o=20
   for(let i=0;i<nb;i++,o+=10)bones.push([dv.getInt16(o,true),...[2,4,6].map(k=>dv.getInt16(o+k,true)/32767*UNIT)])
-  o=(o+3)&~3
-  const xyz=new Int16Array(buffer,o,nv*3);o=(o+nv*6+3)&~3
-  const nk=new Int8Array(buffer,o,nv*4);o+=nv*4
-  const paint=new Uint8Array(buffer,o,nv*4);o+=nv*4
-  const joints=new Uint8Array(buffer,o,nv*4);o+=nv*4
-  const weights=new Uint8Array(buffer,o,nv*4);o+=nv*4
-  const g=new T.BufferGeometry(),normal=new Float32Array(nv*3),color=new Float32Array(nv*3),shade=new Float32Array(nv*2)
-  const linear=Float32Array.from({length:256},(_,i)=>{const c=i/255;return c<.04045?c/12.92:((c+.055)/1.055)**2.4})
-  for(let i=0;i<nv;i++){
-    for(let k=0;k<3;k++){normal[i*3+k]=nk[i*4+k]/127;color[i*3+k]=linear[paint[i*4+k]]}
-    shade[i*2]=paint[i*4+3]/255;shade[i*2+1]=nk[i*4+3]
+  const words=n=>{const a=o,b=o+n;o+=2*n;return i=>raw[a+i]|raw[b+i]<<8}
+  const steps=()=>{const w=words(nv),out=new Int32Array(nv);let x=0;for(let i=0;i<nv;i++){const z=w(i);out[i]=x+=z>>>1^-(z&1)}return out}
+  // boots, gloves and coat tails are stored for one side and drawn on both
+  const twin=names.map((n,i)=>{const j=names.indexOf(n.replace(/[LR]$/,c=>c==='L'?'R':'L'));return j<0?i:j}),N=nv*2-alone,M=nt*2-lone
+  const index=new Uint16Array(M*3),code=words(nt*3);let high=0
+  for(let i=0;i<nt*3;i++){const c=code(i);index[i]=high-c;if(!c)high++}
+  for(let i=lone*3,k=nt*3;i<nt*3;i+=3,k+=3){const a=nv-alone;index[k]=index[i]+a;index[k+1]=index[i+2]+a;index[k+2]=index[i+1]+a}
+  const [x,y,z,s,t,a,b]=Array.from({length:7},steps),kinds=o,at=o+nv,heavy=at+4*nv
+  const position=new Float32Array(N*3),normal=new Float32Array(N*3),uv=new Float32Array(N*2),shade=new Float32Array(N*2),joints=new Uint16Array(N*4),weights=new Float32Array(N*4)
+  for(let k=0;k<N;k++){
+    const i=k<nv?k:k-nv+alone,side=k<nv?1:-1;let nx=a[i]/511,ny=b[i]/511,left=1
+    const nz=1-abs(nx)-abs(ny),f=Math.max(-nz,0);nx+=nx>=0?-f:f;ny+=ny>=0?-f:f;const l=1/hypot(nx,ny,nz)
+    position.set([side*x[i]/4096,y[i]/4096,z[i]/4096],k*3);normal.set([side*nx*l,ny*l,nz*l],k*3);uv.set([s[i]/4096,t[i]/4096],k*2);const kind=raw[kinds+i];shade.set([1,kind===7?4:kind===8?0:kind],k*2)
+    for(let j=0;j<4;j++){const q=raw[at+j*nv+i],w=j<3?raw[heavy+j*nv+i]/255:left;joints[k*4+j]=side>0?q:twin[q];weights[k*4+j]=w;left-=w}
   }
-  g.setAttribute('position',new T.BufferAttribute(Float32Array.from(xyz,x=>x/32767*UNIT),3))
-  g.setAttribute('normal',new T.BufferAttribute(normal,3))
-  g.setAttribute('color',new T.BufferAttribute(color,3))
-  g.setAttribute('shade',new T.BufferAttribute(shade,2))
-  g.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(joints),4))
-  g.setAttribute('skinWeight',new T.BufferAttribute(Float32Array.from(weights,x=>x/255),4))
-  g.setIndex(new T.BufferAttribute(new Uint16Array(buffer,o,nt*3),1))
-  return {g,bones}
+  const g=new T.BufferGeometry()
+  for(const [k,v,n] of [['position',position,3],['normal',normal,3],['uv',uv,2],['shade',shade,2],['skinIndex',joints,4],['skinWeight',weights,4]])g.setAttribute(k,new T.BufferAttribute(v,n))
+  g.setIndex(new T.BufferAttribute(index,1));g.computeTangents()
+  const across=g.attributes.tangent.array                      // plain things (rims, pencils) lie on a single spot of the sheet: any direction will do
+  for(let i=0;i<N;i++)if(!(hypot(across[i*4],across[i*4+1],across[i*4+2])>.5)){const e=v(normal[i*3],normal[i*3+1],normal[i*3+2]),u=v(abs(e.y)<.8?0:1,abs(e.y)<.8?1:0,0).cross(e).normalize();across.set([u.x,u.y,u.z,1],i*4)}
+  const solid=[],fine=[],lines=new T.BufferGeometry()             // the glasses and the lashes are drawn apart: too thin to throw a decent shadow
+  for(let i=0;i<M*3;i+=3){const a=index[i],k=a<nv?a:a-nv+alone;(raw[kinds+k]>6?fine:solid).push(a,index[i+1],index[i+2])}
+  for(const k in g.attributes)lines.setAttribute(k,g.attributes[k])
+  g.setIndex(new T.BufferAttribute(new Uint16Array(solid),1));lines.setIndex(new T.BufferAttribute(new Uint16Array(fine),1))
+  return {g,lines,bones}
 }
 
 // ---------------------------------------------------------------- light: two painted steps, a warm edge to the
-// shadow, a rim from the sky behind. Kinds follow esculpir.py: cloth, skin, hair, leather, metal, silk, eye.
-export function figurePaint({map=null,thin=0,side=T.FrontSide}={}){
-  const u={rim:{value:new T.Color(.4,.55,.8)},rimDir:{value:v(0,.4,-1)},fill:{value:.05},thin:{value:thin},sunView:{value:v(0,1,0)},sunTint:{value:new T.Color(1,1,1)}}
-  const m=new T.MeshPhongMaterial({vertexColors:true,side,map,shininess:12,specular:0xffffff})
-  m.customProgramCacheKey=()=>'viajero'+(map?1:0)+(thin?1:0)
+// shadow, a rim from the sky behind. Kinds follow esqueleto.py: cloth, skin, hair, leather, metal, silk, eye.
+// `folds` is a sheet with the slope of the cloth (red, green) and how open to the sky it is (blue).
+// An eye brings places on its iris instead of places on the sheet: the middle at .5, its edge a sixth away. The iris lies
+// a little behind the surface, so it slides under it when he looks aside, and two lights sit on top.
+const EYE=`
+          vec2 at=vec2(vMapUv.x-.5,.5-vMapUv.y)*6.;vec3 toMe=normalize(vViewPosition);
+          vec2 lean=vec2(dot(toMe,normalize(vTangent)),-dot(toMe,normalize(vBitangent)))/max(.4,dot(toMe,normalize(vNormal))),within=at-lean*.20,glint=at+lean*.10;
+          float far=length(within),turn=atan(within.y,within.x),soft=clamp(.36*length(vec4(dFdx(at),dFdy(at))),.015,.45),ray=.5+.5*sin(turn*19.+2.*sin(turn*5.));
+          vec3 iris=mix(vec3(.075,.026,.010),vec3(.46,.155,.034),smoothstep(-.25,1.05,-within.y)*(.70+.30*ray)*smoothstep(.30,.75,far));
+          iris=mix(iris,vec3(.012,.0045,.0025),smoothstep(.70,.98,far));iris=mix(iris,vec3(.0035,.0018,.0014),1.-smoothstep(.50-soft,.54+soft,far));
+          vec3 white=mix(vec3(.90,.855,.82),vec3(.78,.50,.44),.55*smoothstep(1.05,1.75,abs(at.x)));
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(white,iris,1.-smoothstep(1.-soft,1.+soft,far))*(1.-.50*smoothstep(.35,1.15,at.y)),kEye);
+          shine=kEye*max(1.-smoothstep(.27-soft,.27+soft,length(glint-vec2(-.34,.42))),.75-.75*smoothstep(.11-soft,.11+soft,length(glint-vec2(.36,-.42))));`
+export function figurePaint({map=null,folds=null,thin=0,knit=false,side=T.FrontSide}={}){
+  const u={rim:{value:new T.Color(.4,.55,.8)},rimDir:{value:v(0,.4,-1)},fill:{value:.05},thin:{value:thin},sunView:{value:v(0,1,0)},sunTint:{value:new T.Color(1,1,1)},wire:{value:0}}
+  const m=new T.MeshPhongMaterial({vertexColors:!folds,side,map,normalMap:folds,shininess:12,specular:0xffffff})
+  m.customProgramCacheKey=()=>'viajero'+(map?1:0)+(thin?1:0)+(folds?1:0)+(knit?1:0)
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uRim:u.rim,uRimDir:u.rimDir,uFill:u.fill,uThin:u.thin,uSunView:u.sunView,uSunTint:u.sunTint})
-    s.vertexShader='attribute vec2 shade;varying vec2 vShade;varying vec3 vRaw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShade=shade;vRaw=position;')
-    s.fragmentShader='varying vec2 vShade;varying vec3 vRaw;uniform vec3 uRim,uRimDir,uSunView,uSunTint;uniform float uFill,uThin;float kSkin,kMetal,kHair;\n'+s.fragmentShader
+    Object.assign(s.uniforms,{uRim:u.rim,uRimDir:u.rimDir,uFill:u.fill,uThin:u.thin,uSunView:u.sunView,uSunTint:u.sunTint,uWire:u.wire})
+    s.vertexShader=`attribute vec2 shade;uniform float uWire;varying vec2 vShade;varying vec3 vRaw;${knit?'attribute vec2 weave;varying vec2 vWeave;':''}\n`+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvShade=shade;vRaw=position;transformed+=normal*uWire*(1.-step(.5,abs(shade.y-4.)));${knit?'vWeave=weave;':''}`)
+    s.fragmentShader=(knit?'varying vec2 vWeave;':'')+'varying vec2 vShade;varying vec3 vRaw;uniform vec3 uRim,uRimDir,uSunView,uSunTint;uniform float uFill,uThin;float kSkin,kMetal,kHair,kEye,kFlesh,shine;\n'+s.fragmentShader
       .replace('#include <lights_phong_pars_fragment>',T.ShaderChunk.lights_phong_pars_fragment
         .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',`
           float raw=dot(geometryNormal,directLight.direction);
-          float dotNL=.58*smoothstep(-.03,.15,raw)+.42*smoothstep(.26,.84,raw);
-          float edgeBand=smoothstep(-.22,.02,raw)*(1.-smoothstep(.03,.30,raw));
-          reflectedLight.directDiffuse+=edgeBand*directLight.color*BRDF_Lambert(material.diffuseColor)*mix(vec3(.10,.06,.05),vec3(.42,.13,.06),kSkin);`))
+          float dotNL=mix(.58*smoothstep(-.03,.15,raw)+.42*smoothstep(.26,.84,raw),smoothstep(-.30,.95,raw),kFlesh);      // cloth in two steps, skin without any
+          float edgeBand=smoothstep(-.22-.20*kFlesh,.02,raw)*(1.-smoothstep(.03,.30+.25*kFlesh,raw));
+          reflectedLight.directDiffuse+=edgeBand*directLight.color*BRDF_Lambert(material.diffuseColor)*mix(vec3(.10,.06,.05),vec3(.36,.10,.05),kSkin);`))
+      .replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowIntensity','directionalLightShadow.shadowIntensity*(1.-.55*kFlesh)'))
       .replace('#include <color_fragment>',`#include <color_fragment>
           float kind=vShade.y;
-          kSkin=1.-step(.5,abs(kind-1.));kHair=1.-step(.5,abs(kind-2.));kMetal=1.-step(.5,abs(kind-4.));
+          kSkin=1.-step(.5,abs(kind-1.));kHair=1.-step(.5,abs(kind-2.));kMetal=1.-step(.5,abs(kind-4.));kEye=step(5.5,kind);kFlesh=max(kSkin,kEye);shine=0.;
           float grain=sin(vRaw.x*61.+2.*sin(vRaw.y*47.))*sin(vRaw.y*83.+1.7*sin(vRaw.z*59.))+.6*sin(vRaw.z*131.+vRaw.x*97.+3.*sin(vRaw.y*31.));
-          float broad=sin(vRaw.x*17.+vRaw.y*11.)*sin(vRaw.z*19.-vRaw.y*13.);
-          diffuseColor.rgb*=1.+(1.-kSkin)*(1.-kMetal)*(.045*grain+.06*broad);`)
+          float broad=sin(vRaw.x*17.+vRaw.y*11.)*sin(vRaw.z*19.-vRaw.y*13.),occ=vShade.x;
+          ${folds?EYE:knit?`vec2 st=vec2(vWeave.x/.0105,vWeave.y/.0085);st.y+=abs(fract(st.x)-.5)*1.1;float seen=1.-smoothstep(.22,.60,max(fwidth(st.x),fwidth(st.y)));      // rows of stitches, gone before they are too small to draw
+          diffuseColor.rgb*=1.-.26*seen*(1.-smoothstep(.0,.42,.5-abs(fract(st.x)-.5)))-.13*seen*(.5+.5*cos(6.2832*st.y));`:'diffuseColor.rgb*=1.+(1.-kSkin)*(1.-kMetal)*(.045*grain+.06*broad);'}`)
+      .replace('#include <normal_fragment_maps>',folds?`
+          vec3 cloth=texture2D(normalMap,vNormalMapUv).xyz;vec2 slope=(cloth.xy*2.-1.)*normalScale*(1.-kEye);occ=mix(cloth.z,1.,kEye);
+          normal=normalize(tbn*vec3(slope,sqrt(max(.04,1.-dot(slope,slope)))));`:'')
       .replace('#include <lights_phong_fragment>',`#include <lights_phong_fragment>
-          float gloss=kind<.5?.012:kind<1.5?.04:kind<2.5?.035:kind<3.5?.085:kind<4.5?.9:kind<5.5?.05:.8;
+          float gloss=kind<.5?.012:kind<1.5?.04:kind<2.5?.035:kind<3.5?.085:kind<4.5?.9:kind<5.5?.05:.04;
           material.specularColor=mix(vec3(gloss),diffuseColor.rgb*1.6+.15,kMetal);
           material.specularShininess=kind<1.5?9.:kind<2.5?20.:kind<3.5?14.:kind<4.5?46.:kind<5.5?10.:70.;`)
       .replace('#include <aomap_fragment>',`
-          float occ=vShade.x;
-          reflectedLight.indirectDiffuse*=mix(.46,1.,occ)*1.18;
+          reflectedLight.indirectDiffuse*=mix(.46,1.,occ)*1.18*mix(vec3(1.),vec3(1.16,.93,.82),kSkin);      // blood warms the shade
           reflectedLight.directDiffuse*=mix(.70,1.,occ);`)
       .replace('#include <opaque_fragment>',`
           vec3 look=normalize(vViewPosition);
@@ -71,7 +92,7 @@ export function figurePaint({map=null,thin=0,side=T.FrontSide}={}){
           float behind=smoothstep(-.35,.75,dot(normal,normalize(uRimDir)));
           outgoingLight+=edge*uRim*(.22+.78*behind)*mix(.35,1.,occ)*(1.-.55*kMetal)*(1.-.45*kHair);
           outgoingLight+=kHair*(uRim*.4+vec3(.10,.055,.03))*.55*pow(clamp(1.-abs(dot(normal,normalize(look+vec3(0.,.9,0.)))-.86)*7.,0.,1.),2.)*occ;
-          outgoingLight+=diffuseColor.rgb*uFill*mix(.5,1.,occ);
+          outgoingLight+=diffuseColor.rgb*(uFill*mix(.5,1.,occ)+.10*kEye)+shine;
           outgoingLight+=uThin*diffuseColor.rgb*uSunTint*(.10+.62*pow(clamp(dot(-normal,uSunView)*.6+.42,0.,1.),1.6));
           #include <opaque_fragment>`)
   }
@@ -99,13 +120,13 @@ const POSES={
     arm:both([.46,-.84,-.30],[.42,-.87,-.26]),fore:both([.30,-.92,-.26],[.26,-.94,-.22]),palm:both([-.35,.1,-.93]),curl:both(6),
     leg:both([.07,-.99,-.10],[.05,-.99,-.03]),shin:both([.03,-.96,-.28],[.02,-.98,-.18]),foot:both([.04,-.96,-.26]),clav:both([-6,-14])},
   hang:{pitch:7,ground:0,hips:[7,0,0],spine:[-4,0,0],chest:[-6,0,0],neck:[4,0,0],head:[6,0,0],
-    arm:both([.40,.90,.10]),fore:both([.02,.99,.16]),palm:both([.05,-.1,.99]),curl:both(84),
-    leg:both([.12,-.93,.34],[.10,-.98,.12]),shin:both([.05,-.93,-.36],[.04,-.86,-.50]),foot:both([.10,-.70,.70]),clav:both([26,0])},
+    arm:both([.55,.84,.05]),fore:both([.25,.96,.13]),palm:both([.05,-.1,.99]),curl:both(84),
+    leg:both([.12,-.93,.34],[.10,-.98,.12]),shin:both([.05,-.93,-.36],[.04,-.86,-.50]),foot:both([.10,-.70,.70]),clav:both([20,0])},
   land:{pitch:4,ground:1,hips:[12,0,0],spine:[10,0,0],chest:[6,0,0],neck:[-8,0,0],head:[-14,0,0],
     arm:both([.84,-.36,.22],[.88,-.24,.10]),fore:both([.72,-.18,.62],[.80,.10,.50]),palm:both([-.1,-.98,.1]),curl:both(12),
     leg:both([.28,-.66,.70],[.30,-.74,.58]),shin:both([.02,-.86,-.50],[.04,-.82,-.57]),foot:both([.26,-.06,.97]),clav:both([6,0])},
-  // looks back over one shoulder and lifts a hand
-  hello:{pitch:0,ground:1,hips:[0,0,3],spine:[-3,-4,-3],chest:[-4,-8,-3],neck:[2,-6,3],head:[-4,-10,5],
+  // turns round, looks at whoever is watching and lifts a hand
+  hello:{pitch:0,ground:1,hips:[0,0,3],spine:[-3,2,-3],chest:[-4,4,-3],neck:[2,7,3],head:[-5,11,5],
     arm:both([.26,-.95,.02],[.74,.52,.30]),fore:both([.16,-.93,.30],[.26,.93,.22]),palm:both([-.95,-.1,.1],[0,.05,1]),curl:both(28,4),
     leg:both([.15,-.98,.02],[.10,-.99,.03]),shin:both([.05,-.99,-.10],[.05,-.99,-.09]),foot:both([.34,-.02,.94],[.18,-.02,.98]),clav:both([0,0],[12,0])}
 }
@@ -135,7 +156,7 @@ function solve(P,bones,id){
     // keep the wrist close to what a forearm can do: most of the twist, not all of it
     out[id['hand'+k]].copy(inv.copy(acc).invert().multiply(hand));if(out[id['hand'+k]].w<0)out[id['hand'+k]].set(-out[id['hand'+k]].x,-out[id['hand'+k]].y,-out[id['hand'+k]].z,-out[id['hand'+k]].w)
     out[id['hand'+k]].slerp(Q(),.28)
-    out[id['fing'+k]].setFromAxisAngle(r3.clone().cross(palmRest).normalize(),P.curl[i]*DEG)
+    const knuckle=r3.clone().cross(palmRest).normalize();out[id['fing'+k]].setFromAxisAngle(knuckle,P.curl[i]*.62*DEG);out[id['tip'+k]].setFromAxisAngle(knuckle,P.curl[i]*.9*DEG)
     const hip=at('leg'+k),kn=at('shin'+k),an=at('foot'+k)
     chain(['leg'+k,'shin'+k,'foot'+k],[dir(P.leg[i]),dir(P.shin[i]),dir(P.foot[i])],[kn.clone().sub(hip).normalize(),an.clone().sub(kn).normalize(),v(.17*s,-.02,.98).normalize()],Q())
   }
@@ -202,12 +223,12 @@ function stripMesh(strip,material){
   const cuts=[[0,.70,'saffron'],[.70,.735,'cream'],[.735,.79,'coral'],[.79,.825,'cream'],[.825,.93,'saffron'],[.93,.955,'coral'],[.955,1,'saffron']],rows=[]
   for(const [a,b,c] of cuts){const k=Math.max(1,Math.round((b-a)*26));for(let i=0;i<=k;i++)rows.push([mix(a,b,i/k),c])}
   const cols=5,ring=cols*2,R=rows.length,tass=9,count=R*ring+tass*8
-  const g=new T.BufferGeometry(),pos=new Float32Array(count*3),nor=new Float32Array(count*3),col=new Float32Array(count*3),shade=new Float32Array(count*2),idx=[]
+  const g=new T.BufferGeometry(),pos=new Float32Array(count*3),nor=new Float32Array(count*3),col=new Float32Array(count*3),shade=new Float32Array(count*2),weave=new Float32Array(count*2),idx=[]
   const C={};for(const k in COLORS)C[k]=new T.Color(COLORS[k])
-  rows.forEach(([u,c],i)=>{for(let j=0;j<ring;j++){const a=(i*ring+j)*3,edge=j%cols===0||j%cols===cols-1,q=C[c],f=edge&&c==='saffron'?.86:1;col[a]=q.r*f;col[a+1]=q.g*f;col[a+2]=q.b*f;shade[(i*ring+j)*2]=mix(.62,1,smooth(0,.12,u));shade[(i*ring+j)*2+1]=5}})
+  rows.forEach(([u,c],i)=>{for(let j=0;j<ring;j++){const a=(i*ring+j)*3,edge=j%cols===0||j%cols===cols-1,q=C[c],f=edge&&c==='saffron'?.86:1;col[a]=q.r*f;col[a+1]=q.g*f;col[a+2]=q.b*f;shade[(i*ring+j)*2]=mix(.62,1,smooth(0,.12,u));shade[(i*ring+j)*2+1]=5;weave.set([(j<cols?j:ring-1-j)/(cols-1)*strip.w,u*strip.len],(i*ring+j)*2)}})
   for(let i=0;i<R-1;i++)if(rows[i+1][0]>rows[i][0])for(let j=0;j<ring;j++){const k=(j+1)%ring,a=i*ring+j,b=i*ring+k,c=b+ring,d=a+ring;idx.push(a,b,c,a,c,d)}
   for(let k=0;k<tass;k++){const o=R*ring+k*8,q=k%2?C.coral:C.saffron;for(let j=0;j<8;j++){col.set([q.r,q.g,q.b],(o+j)*3);shade[(o+j)*2]=1;shade[(o+j)*2+1]=5}for(const [a,b,c,d] of [[0,1,3,2],[5,4,6,7]])idx.push(o+a,o+b,o+c,o+a,o+c,o+d)}
-  for(const [k,a,n] of [['position',pos,3],['normal',nor,3],['color',col,3],['shade',shade,2]])g.setAttribute(k,new T.BufferAttribute(a,n))
+  for(const [k,a,n] of [['position',pos,3],['normal',nor,3],['color',col,3],['shade',shade,2],['weave',weave,2]])g.setAttribute(k,new T.BufferAttribute(a,n))
   g.setIndex(idx)
   const mesh=new T.Mesh(g,material);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false
   const at=(i,j,o,k)=>{ // Catmull-Rom along the length
@@ -275,9 +296,9 @@ function buildSail(wood){
     return out
   }
   const s=[],line=[]
-  const bow=new T.CatmullRomCurve3([v(-.60,.13,0),v(-.34,.030,0),v(0,.0,0),v(.34,.030,0),v(.60,.13,0)])
+  const bow=new T.CatmullRomCurve3([v(-.60,.13,0),v(-.34,.036,0),v(0,.018,0),v(.34,.036,0),v(.60,.13,0)])
   const bar=new T.Mesh(new T.TubeGeometry(bow,26,.017,7),wood);bar.castShadow=true;root.add(bar)
-  for(const k of [-1,1]){const grip=new T.Mesh(new T.CylinderGeometry(.024,.024,.13,9),new T.MeshPhongMaterial({color:0x5a3323,shininess:8,specular:0x221108}));grip.position.set(k*.235,.014,0);grip.rotation.z=PI/2+k*.1;root.add(grip)}
+  for(const k of [-1,1]){const grip=new T.Mesh(new T.CylinderGeometry(.024,.024,.13,9),new T.MeshPhongMaterial({color:0x5a3323,shininess:8,specular:0x221108}));grip.position.set(k*.355,.034,0);grip.rotation.z=PI/2+k*.32;root.add(grip)}
   const cords=new T.BufferGeometry(),ends=[[-1,.02],[-1,.95],[1,.02],[1,.95],[-.55,.02],[.55,.02],[-.55,.96],[.55,.96]]
   cords.setAttribute('position',new T.BufferAttribute(new Float32Array(ends.length*6),3))
   const rope=new T.LineSegments(cords,new T.LineBasicMaterial({color:0x4d3324}));rope.frustumCulled=false;root.add(rope)
@@ -294,35 +315,38 @@ function buildSail(wood){
   }}
 }
 
-export function traveller(parent,buffer){
-  const {g,bones}=read(buffer),id=Object.fromEntries(names.map((n,i)=>[n,i]))
-  const paint=figurePaint(),root=new T.Group(),body=new T.Group(),air=new T.Group();parent.add(root,air);root.add(body)
+export function traveller(parent,buffer,dress,folds){
+  const {g,lines,bones}=read(buffer),id=Object.fromEntries(names.map((n,i)=>[n,i]))
+  const paint=figurePaint({map:dress,folds}),root=new T.Group(),body=new T.Group(),air=new T.Group();parent.add(root,air);root.add(body)
   const joints=bones.map(()=>new T.Bone())
   bones.forEach(([p,x,y,z],i)=>{const b=joints[i];b.name=names[i];if(p<0){b.position.set(x,y,z);body.add(b)}else{b.position.set(x-bones[p][1],y-bones[p][2],z-bones[p][3]);joints[p].add(b)}})
   const mesh=new T.SkinnedMesh(g,paint);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;body.add(mesh)
-  body.updateMatrixWorld(true);mesh.bind(new T.Skeleton(joints))
+  const thin=new T.SkinnedMesh(lines,paint);thin.receiveShadow=true;thin.frustumCulled=false;body.add(thin)
+  body.updateMatrixWorld(true);mesh.bind(new T.Skeleton(joints));thin.bind(mesh.skeleton,mesh.bindMatrix)
   const hipRest=v(...bones[0].slice(1))
-  // the lenses, tied to the head
-  const lens=new T.MeshPhongMaterial({color:0xbfe2ff,transparent:true,opacity:.09,shininess:160,specular:0xffffff,side:T.DoubleSide,depthWrite:false})
+  // the lenses, tied to the head where viajero/cara.py hangs their rims
+  // they only add their glints: a tint, however faint, turns his eyes grey in strong light
+  const lens=new T.MeshPhongMaterial({color:0x000000,transparent:true,blending:T.AdditiveBlending,opacity:.07,shininess:160,specular:0xffffff,side:T.DoubleSide,depthWrite:false})
   for(const s of [-1,1]){
-    const o=new T.Mesh(new T.CircleGeometry(.0365*1.13,22),lens),piv=v(0,1.335,-.012)
-    o.position.set(s*.0405,1.4705,.1265).sub(piv).multiplyScalar(1.13).add(piv).sub(v(...bones[id.head].slice(1)));o.rotation.set(4*DEG,s*9*DEG,0,'YXZ');joints[id.head].add(o)
+    const o=new T.Mesh(new T.CircleGeometry(.0438,40),lens)
+    o.position.set(s*.05408,1.49446,.14150).sub(v(...bones[id.head].slice(1)));o.rotation.set(4*DEG,s*9*DEG,0,'YXZ');joints[id.head].add(o)
   }
   const poses=Object.fromEntries(Object.entries(POSES).map(([k,P])=>[k,solve(P,bones,id)]))
 
   // springs: a direction that lags behind the bone and leans into the wind
   const SPRING=[]
-  const spring=(n,dir,len,stiff,drag,wind,limit)=>SPRING.push({b:joints[id[n]],p:joints[id[n]].parent,rest:v(...dir).normalize(),len,stiff,drag,wind,limit:cos(limit*DEG),cur:v(),old:v(),aim:v(),on:false,n})
+  const spring=(n,dir,len,stiff,drag,wind,limit,out=null)=>SPRING.push({b:joints[id[n]],p:joints[id[n]].parent,rest:v(...dir).normalize(),len,stiff,drag,wind,limit:cos(limit*DEG),cur:v(),old:v(),aim:v(),on:false,n,out,leg:out&&'leg'+n[4]})
   for(const [k,s] of [['L',1],['R',-1]]){
-    for(const [n,x,z] of [['F',.36,.85],['S',.96,.05],['B',.42,-.88]]){spring('sk'+n+'0'+k,[x*s*.28,-1,z*.28],.12,.26,.15,.80,n==='F'?26:34);spring('sk'+n+'1'+k,[x*s*.20,-1,z*.20],.12,.14,.11,1.15,46)}
+    for(const [n,x,z] of [['F',.36,.85],['S',.96,.05],['B',.42,-.88]]){const out=v(x*s,0,z).normalize();spring('sk'+n+'0'+k,[x*s*.28,-1,z*.28],.12,.30,.17,.62,n==='F'?20:26,out);spring('sk'+n+'1'+k,[x*s*.20,-1,z*.20],.12,.17,.13,.92,30,out)}
     spring('hF'+k,[.55*s,-.72,.42],.12,.34,.18,.62,64);spring('hS'+k,[.34*s,-.94,.0],.13,.30,.16,.72,62);spring('hB'+k,[.36*s,-.84,-.40],.14,.26,.15,.84,66)
   }
   spring('hF',[.10,-.72,.68],.12,.34,.18,.60,66);spring('hT',[0,.10,-1],.13,.36,.18,.50,44);spring('hB',[0,-.88,-.46],.14,.25,.15,.88,66);spring('hN',[0,-.90,-.42],.14,.22,.14,.95,70)
   spring('bag',[.1,-1,0],.16,.30,.22,.16,34)
 
-  const cloth=figurePaint({thin:.55,side:T.DoubleSide}),tails=[new Strip(1.02,.155,14,.4),new Strip(.84,.145,12,2.9)],scarf=tails.map(s=>{const m=stripMesh(s,cloth);air.add(m);return m})
+  const cloth=figurePaint({thin:.55,knit:true,side:T.DoubleSide}),tails=[new Strip(.80,.140,12,.4),new Strip(.60,.128,10,2.9)],scarf=tails.map(s=>{const m=stripMesh(s,cloth);air.add(m);return m})
   const wood=new T.MeshPhongMaterial({color:0x8a5a34,shininess:10,specular:0x332211}),sail=buildSail(wood);air.add(sail.root)
-  const balls=['head','head','chest','spine','hips'].map((n,i)=>({b:joints[id[n]],o:[v(0,.150,-.005),v(0,.055,-.055),v(0,.07,-.01),v(0,.02,-.03),v(0,-.05,0)][i],r:[.186,.158,.156,.150,.160][i],x:0,y:0,z:0,w:0}))
+  // round things the scarf slides off: head, trunk and the sail on the back while it is rolled up
+  const balls=[['head',0,.158,-.008,.206],['head',0,.055,-.055,.158],['chest',0,.07,-.01,.156],['spine',0,.02,-.03,.150],['hips',0,-.05,0,.160],...[-.2,-.1,0,.1,.2].map(d=>['chest',.788*d,.035-.616*d,-.176,.058,1])].map(([n,x,y,z,r,roll])=>({n,o:v(x,y,z),r,roll,x:0,y:0,z:0,w:0}))
 
   const q=Q(),qs=Q(),W=v(),D=v(),E=v(),H=v(),m4=new T.Matrix4(),wind=v(),A=v(),B=v(),knot=v(),up=v(),sideV=v()
   const rel=new T.Matrix4(),world=joints.map(()=>new T.Matrix4()),rot=joints.map(()=>Q())
@@ -362,7 +386,7 @@ export function traveller(parent,buffer){
     root.quaternion.setFromEuler(euler.set((pitch+state.pitch)*DEG,state.yaw,state.roll*DEG))
     // stand on the ground when the pose has one: the lowest sole touches it
     body.position.set(0,-hipRest.y,0);forward()
-    let low=Infinity;for(const k of ['L','R'])for(const [dy,dz] of [[-.098,.135],[-.098,-.045]]){H.set(0,dy,dz).applyMatrix4(world[id['foot'+k]]);low=Math.min(low,H.y)}
+    let low=Infinity;for(const k of ['L','R'])for(const [dy,dz] of [[-.1,.15],[-.1,-.06]]){H.set(0,dy,dz).applyMatrix4(world[id['foot'+k]]);low=Math.min(low,H.y)}
     const lift=-low*ground;air.position.copy(state.at);air.position.y+=lift*state.scale
     root.position.copy(air.position);root.scale.setScalar(state.scale);air.scale.setScalar(state.scale)
     return ground
@@ -388,23 +412,28 @@ export function traveller(parent,buffer){
       s.cur.sub(H).normalize()
       const c=s.cur.dot(s.aim)
       if(c<s.limit){E.copy(s.cur).addScaledVector(s.aim,-c).normalize();s.cur.copy(s.aim).multiplyScalar(s.limit).addScaledVector(E,sqrt(1-s.limit*s.limit))}
+      if(s.out){                                                       // the coat hangs outside the legs, however hard it blows
+        E.copy(s.out).applyQuaternion(rot[0]);const thigh=B.set(0,-1,.03).applyQuaternion(rot[id[s.leg]]),in_=thigh.dot(E)+.17-s.cur.dot(E)
+        if(in_>0)s.cur.addScaledVector(E,in_).normalize()
+      }
       D.copy(s.cur).applyQuaternion(q.copy(pq).invert());s.b.quaternion.setFromUnitVectors(s.rest,D)
       s.cur.multiplyScalar(s.len).add(H)
       rot[i].multiplyQuaternions(pq,s.b.quaternion);world[i].makeRotationFromQuaternion(rot[i]).setPosition(H)
     }
   }
   function scarfStep(dt,t){
-    for(const b of balls){A.copy(b.o).applyMatrix4(world[names.indexOf(b.b.name)]);b.x=A.x;b.y=A.y;b.z=A.z;b.w=b.r}
+    for(const b of balls){A.copy(b.o).applyMatrix4(world[id[b.n]]);b.x=A.x;b.y=A.y;b.z=A.z;b.w=b.roll&&state.sail>.06?0:b.r}
     const nq=rot[id.neck],nm=world[id.neck],blow=wind.length();W.copy(wind).multiplyScalar(blow>5?(5+(blow-5)*.12)/blow:1)
     tails.forEach((s,i)=>{
-      knot.set(.062+(i?-.030:.012),-.004-(i?.014:0),-.116).applyMatrix4(nm);sideV.set(.80,i?.52:-.30,.32).applyQuaternion(nq).normalize();up.set(.25,-.35,-.9).applyQuaternion(nq).normalize()
+      knot.set(.074+(i?-.030:.010),.018-(i?.012:0),-.100).applyMatrix4(nm);sideV.set(.80,i?.52:-.30,.32).applyQuaternion(nq).normalize();up.set(.25,-.35,-.9).applyQuaternion(nq).normalize()
       s.pin(knot,sideV,up);s.step(dt,W,state.gust*5.2,t,balls)
     })
   }
   return {root,air,state,mesh,poses:Object.keys(POSES),height:1.72,
     point(n,out){return pointOf(n,out).multiplyScalar(state.scale).add(root.position)},
     // paint the figure with the light of the scene it is in
-    light({rim,rimDir,fill,sunView,sunTint}){for(const m of [paint,cloth,sail.mat]){const u=m.userData.u;u.rim.value.copy(rim);u.rimDir.value.copy(rimDir);u.fill.value=fill;u.sunView.value.copy(sunView);u.sunTint.value.copy(sunTint)}},
+    // `pixel` is how wide one is where he stands: the rims of his glasses are never drawn thinner, or they break into dots
+    light({rim,rimDir,fill,sunView,sunTint,pixel=0}){paint.userData.u.wire.value=Math.max(0,.62*pixel-.0015);for(const m of [paint,cloth,sail.mat]){const u=m.userData.u;u.rim.value.copy(rim);u.rimDir.value.copy(rimDir);u.fill.value=fill;u.sunView.value.copy(sunView);u.sunTint.value.copy(sunTint)}},
     reset(){for(const s of SPRING)s.on=false;for(const s of tails)s.ready=false},
     update(dt,still=false){
       time+=still?0:dt
@@ -418,7 +447,7 @@ export function traveller(parent,buffer){
       const l=pointOf('fingL',A),r=pointOf('fingR',B)
       if(state.sail>.004){
         sideV.copy(l).sub(r).normalize();up.set(0,1,0).applyQuaternion(root.quaternion);D.copy(sideV).cross(up).normalize();up.crossVectors(D,sideV)
-        sail.root.position.copy(l).add(r).multiplyScalar(.5).addScaledVector(up,-.012);sail.root.quaternion.setFromRotationMatrix(m4.makeBasis(sideV,up,D))
+        sail.root.position.copy(l).add(r).multiplyScalar(.5).addScaledVector(up,-.046).addScaledVector(D,.012);sail.root.quaternion.setFromRotationMatrix(m4.makeBasis(sideV,up,D))
       }
       sail.update(time,state.sail)
       joints[id.roll].scale.setScalar(1-smooth(0,.12,state.sail)+.0001)

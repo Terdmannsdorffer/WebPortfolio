@@ -69,6 +69,7 @@ html { background: var(--day); transition: background-color .6s; color: var(--cl
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) { .live .words::before { opacity: 1; } }
 @media (max-width: 480px) {
   h1 { font-size: 12.2vw; }
+  .ground p { padding-right: 2.4rem; }
   .islands:not(.signs) { gap: 0 1em; max-width: none; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {

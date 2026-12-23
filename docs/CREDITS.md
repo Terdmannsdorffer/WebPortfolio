@@ -10,11 +10,12 @@ Everything on the site that Tomás didn’t make, with its source and licence. V
 | Mountains and coast | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/): SRTM and GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) | Open data, credit requested | Height and relief (`tierra/altura.webp`, `relieve.avif`) |
 | Stars | Yale Bright Star Catalogue, 5th edition | Public domain | The sky over Santiago past midnight in late December (`tierra/estrellas.bin`, `tools/build_stars.py`) |
 | Heart | The average four-chamber mesh of Rodero et al. 2021, “Linking statistical shape models and simulated function in the healthy adult human heart”, PLOS Comput Biol. [Zenodo 4593739](https://doi.org/10.5281/zenodo.4593739) | CC BY 4.0 | Simplified, on the heart pump’s island (`public/data/heart/occluder.bin`) |
+| Head and hands of the person falling | [Human Base Meshes](https://www.blender.org/download/demo-files/) 1.4.1, Blender Studio | CC0 1.0, credit not required | Reshaped into Tomás’s face and gloved hands (`design/estudio/viajero/base.npz`, then `viajero-gz.bin`) |
 | Typeface Federo | Cyreal | SIL Open Font License 1.1, reserved name | Self-hosted, whole (`public/fonts/federo.woff2`) |
 | Typeface Ysabeau | Christian Thalmann (Catharsis Fonts) | SIL Open Font License 1.1 | Self-hosted subsets (`tools/build_type.py`) |
 | Three.js | [threejs.org](https://threejs.org/) | MIT (`public/licenses/three.txt`) | Draws the fall |
 
-Tomás’s own: the photo on About (`media/me.jpg`), the islands, the ledge, the person falling, the clouds and the objects, all modelled in code in `design/estudio/`.
+Tomás’s own: the photo on About (`media/me.jpg`), the islands, the ledge, the trees and the grass, the clothes and the rest of the person falling, the clouds and the objects, all made in code in `design/estudio/`.
 
 ## Not on any page now
 

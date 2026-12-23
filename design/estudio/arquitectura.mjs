@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {Sculpture,v,seed,rand,pick,PI,tau,sin,cos,stone,gold,bronze,leaf,frond,rgb} from './taller.mjs'
+import {Sculpture,v,seed,rand,pick,PI,tau,sin,cos,stone,gold,bronze,rgb} from './taller.mjs'
+import {leaf} from './follaje.mjs'
 const ink=0x183348, ivory=0xf3dbaf, wood=0x6e3422, gilt=0xf9aa28, teal=0x107577
 const radial=(a,r,y)=>v(r*sin(a),y,r*cos(a))
 const flat=[PI*.5,0,0]

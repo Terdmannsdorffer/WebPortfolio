@@ -6,15 +6,18 @@ import color from '../../design/estudio/tierra/color.avif?url';
 import relief from '../../design/estudio/tierra/relieve.avif?url';
 import streets from '../../design/estudio/tierra/calles.avif?url';
 import stars from '../../design/estudio/tierra/estrellas.bin?url';
+import leaves from '../../design/estudio/follaje/hojas.webp?url';
 import figure from '../../design/estudio/viajero/viajero-gz.bin?url';
+import dress from '../../design/estudio/viajero/viajero-color.avif?url';
+import folds from '../../design/estudio/viajero/viajero-datos.avif?url';
 
 type Message = { type: string; [key: string]: any };
 interface View { only?: number; moon?: number; s?: number; heard: (m: Message) => void }
 
 const full = (u: string) => new URL(u, location.href).href;
 const files = {
-  height: full(height), color: full(color), relief: full(relief), streets: full(streets), stars: full(stars),
-  figure: full(figure), heart: full('/data/heart/occluder.bin'),
+  height: full(height), color: full(color), relief: full(relief), streets: full(streets), stars: full(stars), leaves: full(leaves),
+  figure: full(figure), dress: full(dress), folds: full(folds), heart: full('/data/heart/occluder.bin'),
 };
 
 export function able() {
